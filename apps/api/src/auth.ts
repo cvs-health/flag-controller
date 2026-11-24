@@ -245,7 +245,7 @@ export const auth = betterAuth({
     ...(ssoConfig ? [createSsoPlugin(ssoConfig)] : []),
   ],
   // Leaving the organization deletes the caller's team memberships, and Better Auth runs no hook for it.
-  disabledPaths: authConfig.identity.modes.memberships === 'external' ? ['/organization/leave'] : [],
+  disabledPaths: authConfig.identity.modes.teams === 'external' ? ['/organization/leave'] : [],
   // Only a private-network IdP (local Keycloak, VPN) is trusted: trusted origins skip better-auth's SSRF checks.
   trustedOrigins: [
     ...getCorsOrigins(),
