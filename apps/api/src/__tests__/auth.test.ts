@@ -3,6 +3,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
+import { APIError } from 'better-auth/api';
 
 import { SYSTEM } from '../constants/common.js';
 import { afterCreateTeam, auth, beforeCreateTeam, organizationRoles } from '../auth.js';
@@ -11,28 +12,23 @@ import { mockRepositories } from 'test/testUtils.js';
 const mocks = vi.hoisted(() => ({
   betterAuth: vi.fn(),
   drizzle: vi.fn(),
-  getBySlug: vi.fn(),
-  getTeamByName: vi.fn(),
-  addMembers: vi.fn(),
+  lockClient: { connect: vi.fn(), query: vi.fn(), end: vi.fn() },
+}));
+
+vi.mock('pg', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('pg')>()),
+  Client: class {
+    connect = mocks.lockClient.connect;
+    query = mocks.lockClient.query;
+    end = mocks.lockClient.end;
+  },
 }));
 
 vi.mock('../utils/createRepositories.js', () => ({
   default: vi.fn(() => ({
+    organizationsRepository: mockRepositories.organizationsRepository,
     teamsRepository: mockRepositories.teamsRepository,
     logsRepository: mockRepositories.logsRepository,
-  })),
-}));
-
-vi.mock('../services/organizationsService.js', () => ({
-  default: vi.fn(() => ({
-    getBySlug: mocks.getBySlug,
-  })),
-}));
-
-vi.mock('../services/teamsService.js', () => ({
-  default: vi.fn(() => ({
-    getTeamByName: mocks.getTeamByName,
-    addMembers: mocks.addMembers,
   })),
 }));
 
@@ -72,66 +68,194 @@ describe('auth database hooks', () => {
   });
 
   describe('session create before hook', () => {
-    it('sets the default organization as the active organization', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+    const { getBySlug, hasMember } = mockRepositories.organizationsRepository;
+    const { findByName, addMember: addTeamMember } = mockRepositories.teamsRepository;
+    const defaultOrganization = { id: 'org-1', name: 'default' };
+    const defaultTeam = {
+      ...team,
+      name: 'default',
+      memberCount: 1,
+      createdAt: new Date(),
+      updatedAt: null,
+      deletedAt: null,
+    };
+
+    it('adds a new user to the existing default organization and team without taking the lock', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(false);
 
       const result = await hooks.session.create.before(session);
 
       expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
-    });
-
-    it('leaves the active organization unset when the default organization is missing', async () => {
-      const updatedSession = { ...session, activeOrganizationId: 'existing-org' };
-      mocks.getBySlug.mockResolvedValue(null);
-
-      const result = await hooks.session.create.before(updatedSession);
-
-      expect(result).toEqual({ data: { ...updatedSession, activeOrganizationId: null } });
-    });
-  });
-
-  describe('user create after hook', () => {
-    it('adds the user to the default organization when it exists', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
-      mocks.getTeamByName.mockResolvedValue({ id: 'team-1' });
-
-      await hooks.user.create.after(user);
-
+      expect(findByName).toHaveBeenCalledExactlyOnceWith('org-1', 'default');
+      expect(hasMember).toHaveBeenCalledExactlyOnceWith('org-1', session.userId);
       expect(auth.api.addMember).toHaveBeenCalledExactlyOnceWith({
         body: {
           organizationId: 'org-1',
           role: 'member',
-          userId: user.id,
+          userId: session.userId,
         },
       });
-      expect(auth.api.createOrganization).not.toHaveBeenCalled();
+      expect(addTeamMember).toHaveBeenCalledExactlyOnceWith('team-1', session.userId);
+      expect(mocks.lockClient.connect).not.toHaveBeenCalled();
     });
 
-    it('adds the user to the default team when the organization and team exist', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
-      mocks.getTeamByName.mockResolvedValue({ id: 'team-1' });
+    it('skips the organization membership but still ensures the team membership for an existing member', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(true);
 
-      await hooks.user.create.after(user);
+      const result = await hooks.session.create.before(session);
 
-      expect(mocks.getTeamByName).toHaveBeenCalledExactlyOnceWith('default');
-      expect(mocks.addMembers).toHaveBeenCalledExactlyOnceWith('team-1', [user.id], user.id);
+      expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+      expect(auth.api.addMember).not.toHaveBeenCalled();
+      expect(addTeamMember).toHaveBeenCalledExactlyOnceWith('team-1', session.userId);
     });
 
-    it('creates the default organization when it is missing', async () => {
-      mocks.getBySlug.mockResolvedValue(null);
+    describe('when a concurrent sign-in adds the same user first', () => {
+      const alreadyAMember = APIError.from('BAD_REQUEST', {
+        code: 'USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION',
+        message: 'User is already a member of this organization',
+      });
+      const uniqueViolation = Object.assign(new Error('duplicate key value violates unique constraint'), {
+        code: '23505',
+      });
 
-      await hooks.user.create.after(user);
+      it.each([
+        ['Better Auth already-a-member error', alreadyAMember],
+        ['unique violation', uniqueViolation],
+        ['wrapped unique violation', new Error('Failed query', { cause: uniqueViolation })],
+      ])('signs in when addMember rejects with a %s and the membership now exists', async (_name, error) => {
+        getBySlug.mockResolvedValue(defaultOrganization);
+        findByName.mockResolvedValue(defaultTeam);
+        hasMember.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+        vi.mocked(auth.api.addMember).mockRejectedValueOnce(error);
 
+        const result = await hooks.session.create.before(session);
+
+        expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+        expect(addTeamMember).toHaveBeenCalledExactlyOnceWith('team-1', session.userId);
+      });
+
+      it('rethrows when addMember fails with a unique violation but the membership still does not exist', async () => {
+        getBySlug.mockResolvedValue(defaultOrganization);
+        findByName.mockResolvedValue(defaultTeam);
+        hasMember.mockResolvedValue(false);
+        vi.mocked(auth.api.addMember).mockRejectedValueOnce(uniqueViolation);
+
+        await expect(hooks.session.create.before(session)).rejects.toBe(uniqueViolation);
+        expect(addTeamMember).not.toHaveBeenCalled();
+      });
+
+      it('rethrows an unrelated addMember error without re-checking the membership', async () => {
+        getBySlug.mockResolvedValue(defaultOrganization);
+        findByName.mockResolvedValue(defaultTeam);
+        hasMember.mockResolvedValue(false);
+        vi.mocked(auth.api.addMember).mockRejectedValueOnce(new Error('connection terminated unexpectedly'));
+
+        await expect(hooks.session.create.before(session)).rejects.toThrow('connection terminated unexpectedly');
+        expect(hasMember).toHaveBeenCalledOnce();
+      });
+    });
+
+    it('creates the default organization with the first user as owner, under an advisory lock', async () => {
+      getBySlug.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(true);
+
+      const result = await hooks.session.create.before(session);
+
+      expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+      expect(mocks.lockClient.query).toHaveBeenCalledExactlyOnceWith('select pg_advisory_lock(hashtext($1))', [
+        'organization:default',
+      ]);
       expect(auth.api.createOrganization).toHaveBeenCalledExactlyOnceWith({
         body: {
           name: 'default',
           slug: 'default',
-          userId: user.id,
+          userId: session.userId,
         },
       });
+      expect(auth.api.createTeam).not.toHaveBeenCalled();
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
       expect(auth.api.addMember).not.toHaveBeenCalled();
-      expect(mocks.getTeamByName).not.toHaveBeenCalled();
-      expect(mocks.addMembers).not.toHaveBeenCalled();
+    });
+
+    it('restores a soft-deleted default team instead of using it or creating another', async () => {
+      const deletedTeam = { ...defaultTeam, deletedAt: new Date() };
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValueOnce(deletedTeam).mockResolvedValueOnce(deletedTeam).mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(true);
+
+      const result = await hooks.session.create.before(session);
+
+      expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+      expect(mockRepositories.teamsRepository.restoreById).toHaveBeenCalledExactlyOnceWith('team-1');
+      expect(auth.api.createTeam).not.toHaveBeenCalled();
+      expect(auth.api.createOrganization).not.toHaveBeenCalled();
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
+      expect(addTeamMember).toHaveBeenCalledExactlyOnceWith('team-1', session.userId);
+    });
+
+    it('takes the lock when the default team is soft-deleted', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValue({ ...defaultTeam, deletedAt: new Date() });
+
+      await expect(hooks.session.create.before(session)).rejects.toThrow(
+        'Default organization bootstrap did not create the organization and team',
+      );
+      expect(mocks.lockClient.connect).toHaveBeenCalledOnce();
+    });
+
+    it('recreates a missing default team under the existing organization', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(false);
+
+      const result = await hooks.session.create.before(session);
+
+      expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+      expect(auth.api.createTeam).toHaveBeenCalledExactlyOnceWith({
+        body: { name: 'default', organizationId: 'org-1' },
+      });
+      expect(auth.api.createOrganization).not.toHaveBeenCalled();
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
+      expect(auth.api.addMember).toHaveBeenCalledOnce();
+      expect(addTeamMember).toHaveBeenCalledExactlyOnceWith('team-1', session.userId);
+    });
+
+    it('uses the organization and team another sign-in finished while it waited for the lock', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValueOnce(null).mockResolvedValue(defaultTeam);
+      hasMember.mockResolvedValue(false);
+
+      const result = await hooks.session.create.before(session);
+
+      expect(result).toEqual({ data: { ...session, activeOrganizationId: 'org-1' } });
+      expect(auth.api.createOrganization).not.toHaveBeenCalled();
+      expect(auth.api.createTeam).not.toHaveBeenCalled();
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
+      expect(auth.api.addMember).toHaveBeenCalledOnce();
+    });
+
+    it('releases the lock when creating the default organization fails', async () => {
+      getBySlug.mockResolvedValue(null);
+      vi.mocked(auth.api.createOrganization).mockRejectedValue(new Error('boom'));
+
+      await expect(hooks.session.create.before(session)).rejects.toThrow('boom');
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
+    });
+
+    it('fails the sign-in when bootstrap still leaves the default team missing', async () => {
+      getBySlug.mockResolvedValue(defaultOrganization);
+      findByName.mockResolvedValue(null);
+
+      await expect(hooks.session.create.before(session)).rejects.toThrow(
+        'Default organization bootstrap did not create the organization and team',
+      );
+      expect(mocks.lockClient.end).toHaveBeenCalledOnce();
+      expect(auth.api.addMember).not.toHaveBeenCalled();
     });
   });
 
