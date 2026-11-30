@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 'use client';
-import { AnalyzesData, DesignResearch, FaceVeryDissatisfied } from '@carbon/pictograms-react';
+import NextLink from 'next/link';
 import type { ReactNode } from 'react';
+import { AnalyzesData, DesignResearch, FaceVeryDissatisfied } from '@carbon/pictograms-react';
 import { Scope } from 'shared-types';
 import { useSearchParams } from 'next/navigation';
 
@@ -73,10 +74,13 @@ export function SegmentsTable({ children = null }: SegmentsTableProps) {
     !getSegmentsQuery.data?.data.length &&
     (tableParams.search || tableParams.filters)
   );
-  const noLogsFoundCopy =
+  const noSegmentsFoundCopy =
     tableParams.scope === Scope.Me ? (
       <>
-        Search <Link href={`/segments?${updateSearchParams(searchParams, [['scope', Scope.All]])}`}>All segments</Link>{' '}
+        Search{' '}
+        <Link as={NextLink} href={`/segments?${updateSearchParams(searchParams, [['scope', Scope.All]])}`}>
+          All segments
+        </Link>{' '}
         instead
       </>
     ) : (
@@ -140,7 +144,7 @@ export function SegmentsTable({ children = null }: SegmentsTableProps) {
           body="We were unable to connect to the service. Please try again later."
         />
       )}
-      {noResults ? <EmptyState icon={DesignResearch} title="No segments found" body={noLogsFoundCopy} /> : null}
+      {noResults ? <EmptyState icon={DesignResearch} title="No segments found" body={noSegmentsFoundCopy} /> : null}
       {getSegmentsQuery.isSuccess && !getSegmentsQuery.data?.data.length && !tableParams.search ? (
         <EmptyState
           icon={AnalyzesData}
