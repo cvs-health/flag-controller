@@ -5,6 +5,7 @@ import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { Pool } from 'pg';
 import { APIError } from 'better-auth/api';
 import { sso } from '@better-auth/sso';
+import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
 import { eq } from 'drizzle-orm';
@@ -224,8 +225,11 @@ export const auth = betterAuth({
     }),
     ...(ssoConfig ? [createSsoPlugin(ssoConfig)] : []),
   ],
-  // Trusting the issuer lets the plugin reach an IdP on a private network.
-  trustedOrigins: [...getCorsOrigins(), ...(ssoConfig ? [ssoConfig.issuerOrigin] : [])],
+  // Only a private-network IdP (local Keycloak, VPN) is trusted: trusted origins skip better-auth's SSRF checks.
+  trustedOrigins: [
+    ...getCorsOrigins(),
+    ...(ssoConfig && !isPublicRoutableHost(new URL(ssoConfig.issuerOrigin).hostname) ? [ssoConfig.issuerOrigin] : []),
+  ],
   ...(process.env.AUTH_COOKIE_DOMAIN
     ? {
         advanced: {

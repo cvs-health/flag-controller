@@ -66,10 +66,12 @@ describe('auth with AUTH_PROVIDER=sso', () => {
     });
   });
 
-  it('trusts the issuer origin so the plugin can reach the IdP', async () => {
-    const { options } = await loadAuthWithSso();
+  it('trusts only a private issuer origin, so the plugin can reach an IdP on a private network', async () => {
+    const { options: publicIssuer } = await loadAuthWithSso();
+    const { options: privateIssuer } = await loadAuthWithSso({ SSO_ISSUER: 'http://localhost:8081/realms/demo' });
 
-    expect(options.trustedOrigins).toContain('https://sso.example.com');
+    expect(publicIssuer.trustedOrigins).not.toContain('https://sso.example.com');
+    expect(privateIssuer.trustedOrigins).toContain('http://localhost:8081');
   });
 
   it('turns on database transactions, which resolveUser requires', async () => {
