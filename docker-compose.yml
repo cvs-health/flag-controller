@@ -4,8 +4,6 @@ services:
     build:
       context: .
       dockerfile: ./apps/ui/Dockerfile
-      args:
-        - NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8080
     env_file:
       - ./apps/ui/.env
     environment:

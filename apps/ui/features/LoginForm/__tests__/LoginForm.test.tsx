@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginForm } from '../LoginForm';
 import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
-import { authClient } from '../../../lib/auth-client';
+
+const mocks = vi.hoisted(() => ({ signIn: vi.fn() }));
+
+vi.mock('better-auth/react', () => ({
+  createAuthClient: () => ({ signIn: { social: mocks.signIn } }),
+}));
 
 const githubConfig = {
   authProviders: [{ id: 'github', label: 'GitHub', kind: 'social' }],
@@ -16,6 +21,10 @@ const githubConfig = {
 };
 
 describe('LoginForm', () => {
+  beforeEach(() => {
+    mocks.signIn.mockReset();
+  });
+
   it('signs in with the provider the API reports', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
     render(
@@ -27,7 +36,7 @@ describe('LoginForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Login with GitHub' }));
 
     await waitFor(() =>
-      expect(authClient.signIn.social).toHaveBeenCalledWith({
+      expect(mocks.signIn).toHaveBeenCalledWith({
         provider: 'github',
         callbackURL: 'http://localhost:3000/flags',
       }),
@@ -50,7 +59,7 @@ describe('LoginForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Login with GitLab' }));
 
     await waitFor(() =>
-      expect(authClient.signIn.social).toHaveBeenCalledWith({
+      expect(mocks.signIn).toHaveBeenCalledWith({
         provider: 'gitlab',
         callbackURL: 'http://localhost:3000/flags',
       }),
@@ -75,7 +84,7 @@ describe('LoginForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
     await waitFor(() =>
-      expect(authClient.signIn.social).toHaveBeenCalledWith({
+      expect(mocks.signIn).toHaveBeenCalledWith({
         provider: 'github',
         callbackURL: 'http://localhost:3000/flags',
       }),
@@ -95,7 +104,7 @@ describe('LoginForm', () => {
 
   it('shows an error when login fails', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
-    vi.mocked(authClient.signIn.social).mockRejectedValueOnce(new Error('Authentication failed'));
+    mocks.signIn.mockRejectedValueOnce(new Error('Authentication failed'));
     render(
       <TestProviders>
         <LoginForm />

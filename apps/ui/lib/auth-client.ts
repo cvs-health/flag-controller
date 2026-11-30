@@ -5,11 +5,11 @@ import { createAuthClient } from 'better-auth/react';
 import { organizationClient } from 'better-auth/client/plugins';
 import { organizationPluginOptions } from 'shared-constants';
 
-// BETTER_AUTH_URL is server-only and absent on the client.
-// This authClient supports server actions and browser components.
-const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL;
+export function createAppAuthClient(baseURL: string) {
+  return createAuthClient({
+    baseURL,
+    plugins: [organizationClient(organizationPluginOptions)],
+  });
+}
 
-export const authClient = createAuthClient({
-  baseURL: baseURL || 'http://localhost:8080',
-  plugins: [organizationClient(organizationPluginOptions)],
-});
+export type AuthClient = ReturnType<typeof createAppAuthClient>;
