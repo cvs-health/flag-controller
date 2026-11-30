@@ -233,6 +233,8 @@ The client's redirect URI is `<BETTER_AUTH_URL>/api/auth/sso/callback/sso`, for 
 
 At startup the API fetches `<SSO_ISSUER>/.well-known/openid-configuration`. If that fails, startup stops with the IdP's error. Endpoints in that document may live on other public HTTPS hosts than the issuer (Google uses `oauth2.googleapis.com`, `www.googleapis.com` and `openidconnect.googleapis.com`); they are accepted without further configuration. Only an IdP on a private network or plain `http` (a local Keycloak) must keep all of its endpoints on the `SSO_ISSUER` origin. Don't add IdP hosts to better-auth's `trustedOrigins`: a trusted origin is exempt from its SSRF checks.
 
+**Behind a corporate proxy.** Some networks (for example Cisco Secure Access, Zscaler or Netskope) answer DNS lookups for IdP hosts with private addresses. Sign-in then fails with `resolves to a non-publicly-routable address`. better-auth blocks those addresses to prevent SSRF attacks. For local testing only, add the hosts named in the error to `trustedOrigins` in `src/auth.ts`.
+
 | IdP | `SSO_ISSUER` |
 | --- | --- |
 | Entra ID | `https://login.microsoftonline.com/<tenant>/v2.0` |
