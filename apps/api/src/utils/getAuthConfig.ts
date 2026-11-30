@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { discoverOIDCConfig } from '@better-auth/sso';
+import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import type { PublicConfig } from 'shared-types';
 
 const DEFAULT_AUTH_PROVIDER = 'github';
@@ -30,6 +31,15 @@ function readList(name: string) {
     ?.split(',')
     .map((value) => value.trim())
     .filter(Boolean);
+}
+
+// Google serves endpoints from several googleapis.com hosts; a private IdP must stay on the issuer origin.
+function createDiscoveryOriginCheck(issuerOrigin: string) {
+  return (url: string) => {
+    const parsed = new URL(url);
+
+    return parsed.origin === issuerOrigin || (parsed.protocol === 'https:' && isPublicRoutableHost(parsed.hostname));
+  };
 }
 
 function joinNames(names: string[]) {
@@ -74,7 +84,7 @@ async function readSsoConfig() {
 
   const discovery = await discoverOIDCConfig({
     issuer,
-    isTrustedOrigin: (url) => new URL(url).origin === issuerOrigin,
+    isTrustedOrigin: createDiscoveryOriginCheck(issuerOrigin),
   }).catch((error) => fail(`OpenID Connect discovery for ${issuer} failed: ${error.message}`));
 
   return {

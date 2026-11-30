@@ -88,13 +88,17 @@ describe('getAuthConfig with AUTH_PROVIDER=sso', () => {
     });
   });
 
-  it('only trusts the issuer origin during discovery', async () => {
+  it('trusts the issuer origin and public HTTPS hosts during discovery', async () => {
+    const privateIssuer = 'http://localhost:8081/realms/demo';
+    stubSsoEnv({ SSO_ISSUER: privateIssuer });
     await initializeAuthConfig();
 
     const { isTrustedOrigin } = vi.mocked(discoverOIDCConfig).mock.calls[0][0];
 
-    expect(isTrustedOrigin?.(discovery.discoveryEndpoint)).toBe(true);
-    expect(isTrustedOrigin?.('https://attacker.example.net/certs')).toBe(false);
+    expect(isTrustedOrigin?.(`${privateIssuer}/protocol/openid-connect/certs`)).toBe(true);
+    expect(isTrustedOrigin?.('https://oauth2.googleapis.com/token')).toBe(true);
+    expect(isTrustedOrigin?.('http://sso.example.com/certs')).toBe(false);
+    expect(isTrustedOrigin?.('https://169.254.169.254/latest/meta-data')).toBe(false);
   });
 
   it('reads the optional settings', async () => {

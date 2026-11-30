@@ -18,6 +18,7 @@
     "update:schemas": "pnpm --dir ../.. schema:sync"
   },
   "dependencies": {
+    "@better-auth/core": "1.7.7",
     "@better-auth/drizzle-adapter": "1.7.7",
     "@better-auth/sso": "1.7.7",
     "@fastify/autoload": "^6.0.0",

@@ -231,7 +231,7 @@ SSO_CLIENT_SECRET=...
 
 The client's redirect URI is `<BETTER_AUTH_URL>/api/auth/sso/callback/sso`, for example `http://localhost:8080/api/auth/sso/callback/sso`. The optional variables are described in `.env.example`.
 
-At startup the API fetches `<SSO_ISSUER>/.well-known/openid-configuration`. If that fails, startup stops with the IdP's error.
+At startup the API fetches `<SSO_ISSUER>/.well-known/openid-configuration`. If that fails, startup stops with the IdP's error. Endpoints in that document may live on other public HTTPS hosts than the issuer (Google uses `oauth2.googleapis.com`, `www.googleapis.com` and `openidconnect.googleapis.com`); they are accepted without further configuration. Only an IdP on a private network or plain `http` (a local Keycloak) must keep all of its endpoints on the `SSO_ISSUER` origin. Don't add IdP hosts to better-auth's `trustedOrigins`: a trusted origin is exempt from its SSRF checks.
 
 | IdP | `SSO_ISSUER` |
 | --- | --- |
