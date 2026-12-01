@@ -4,8 +4,11 @@
 import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { Pool } from 'pg';
 import { APIError } from 'better-auth/api';
+import { sso } from '@better-auth/sso';
+import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { organization, type OrganizationOptions } from 'better-auth/plugins';
@@ -13,14 +16,15 @@ import { organizationPluginOptions } from 'shared-constants';
 
 import * as schema from './db/schema/auth.js';
 import createRepositories from 'utils/createRepositories.js';
-import createTeamsService from 'services/teamsService.js';
 import createServices from 'utils/createServices.js';
-import { getAuthConfig } from './utils/getAuthConfig.js';
+import createTeamsService from 'services/teamsService.js';
 import getCorsOrigins from './utils/getCorsOrigins.js';
 import normalizeTeamName from 'utils/normalizeTeamName.js';
 import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
+import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
+import { getAuthConfig, type SsoConfig } from './utils/getAuthConfig.js';
 import { poolSettings } from './plugins/drizzle.js';
 
 type HookParameters<T extends keyof NonNullable<OrganizationOptions['organizationHooks']>> = Parameters<
@@ -29,10 +33,30 @@ type HookParameters<T extends keyof NonNullable<OrganizationOptions['organizatio
 
 // Initialized by main() before this module loads.
 const authConfig = getAuthConfig();
+const ssoConfig = 'sso' in authConfig ? authConfig.sso : undefined;
 
 const pool = new Pool(poolSettings);
 const db = drizzle(pool);
 const withTransaction = createWithTransaction(db);
+
+function createSsoPlugin(config: SsoConfig) {
+  return sso({
+    defaultSSO: [
+      {
+        providerId: config.providerId,
+        domain: new URL(config.issuerOrigin).hostname,
+        oidcConfig: config.oidcConfig,
+      },
+    ],
+    // The provider comes from the environment only; registering one through the API is disabled.
+    providersLimit: 0,
+    resolveUser: createResolveSsoUser(config),
+    provisionUser: createProvisionSsoUser(config, (userId, externalId) =>
+      db.update(schema.users).set({ externalId }).where(eq(schema.users.id, userId)),
+    ),
+    provisionUserOnEveryLogin: true,
+  });
+}
 
 /**
  * Team membership is what grants write access (see `authorizationService.assertCanWrite`), so
@@ -105,7 +129,13 @@ async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typ
 }
 
 export const auth = betterAuth({
-  database: drizzleAdapter(db, { provider: 'pg', usePlural: true, schema }),
+  // The SSO plugin's resolveUser requires native transactions; after-hooks still run post-commit.
+  database: drizzleAdapter(db, { provider: 'pg', usePlural: true, schema, transaction: true }),
+  user: {
+    additionalFields: {
+      externalId: { type: 'string', required: false, input: false },
+    },
+  },
   databaseHooks: {
     session: {
       create: {
@@ -120,6 +150,20 @@ export const auth = betterAuth({
               activeOrganizationId: organization ? organization.id : null,
             },
           };
+        },
+        // The SSO callback creates a user and their session in one transaction, so the first
+        // user's session is created before user.create.after has made the default organization.
+        after: async (session, ctx) => {
+          if (session.activeOrganizationId || !ctx) {
+            return;
+          }
+          const organization = await ctx.context.adapter.findOne<{ id: string }>({
+            model: 'organization',
+            where: [{ field: 'slug', value: DEFAULT_ORGANIZATION.slug }],
+          });
+          if (organization) {
+            await ctx.context.internalAdapter.updateSession(session.token, { activeOrganizationId: organization.id });
+          }
         },
       },
     },
@@ -163,8 +207,13 @@ export const auth = betterAuth({
         afterCreateTeam,
       },
     }),
+    ...(ssoConfig ? [createSsoPlugin(ssoConfig)] : []),
   ],
-  trustedOrigins: getCorsOrigins(),
+  // Only a private-network IdP (local Keycloak, VPN) is trusted: trusted origins skip better-auth's SSRF checks.
+  trustedOrigins: [
+    ...getCorsOrigins(),
+    ...(ssoConfig && !isPublicRoutableHost(new URL(ssoConfig.issuerOrigin).hostname) ? [ssoConfig.issuerOrigin] : []),
+  ],
   ...(process.env.AUTH_COOKIE_DOMAIN
     ? {
         advanced: {
@@ -175,5 +224,5 @@ export const auth = betterAuth({
         },
       }
     : {}),
-  socialProviders: authConfig.socialProviders,
+  socialProviders: 'socialProviders' in authConfig ? authConfig.socialProviders : {},
 });
