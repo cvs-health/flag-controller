@@ -4,8 +4,7 @@
 'use client';
 import { Add } from '@carbon/icons-react';
 import { Scope } from 'shared-types';
-import { useRouter } from 'next/navigation';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 import styles from './page.module.scss';
