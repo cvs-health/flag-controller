@@ -94,7 +94,7 @@ describe('flagEnvironmentsService', () => {
       await service.provisionForFlag(input);
 
       expect(mockRepositories.environmentsRepository.list).toHaveBeenCalledExactlyOnceWith({
-        filters: { applicationId: input.applicationId },
+        filters: { applicationIds: [input.applicationId] },
         pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
       });
     });

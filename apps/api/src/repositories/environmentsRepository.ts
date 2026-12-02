@@ -19,7 +19,7 @@ export type EnvironmentInsert = Omit<typeof environments.$inferInsert, 'id' | 'c
 export type EnvironmentsRepository = ReturnType<typeof createEnvironmentsRepository>;
 
 export interface EnvironmentFilters {
-  applicationId?: string;
+  applicationIds?: string[];
   environmentIds?: string[];
   search?: string;
   keys?: EnvironmentKey[];
@@ -27,8 +27,8 @@ export interface EnvironmentFilters {
 
 function buildListConditions(filters?: EnvironmentFilters) {
   const conditions: SQLWrapper[] = [];
-  if (filters?.applicationId) {
-    conditions.push(eq(environments.applicationId, filters.applicationId));
+  if (filters?.applicationIds?.length) {
+    conditions.push(inArray(environments.applicationId, filters.applicationIds));
   }
   if (filters?.search) {
     conditions.push(ilike(environments.key, `%${filters.search}%`));

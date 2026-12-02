@@ -12,7 +12,7 @@ import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMembe
 const applicationId = 'app-1';
 const environmentKey = EnvironmentKey.Development;
 const featureFlagKey = 'flag-key';
-const actor = { id: 'user-1', email: 'user@example.com' };
+const actorId = 'user-1';
 
 const baseApplication = {
   createdAt: new Date('2024-01-01T00:00:00Z'),
@@ -90,7 +90,7 @@ describe('featureFlagService', () => {
 
   describe('createFeatureFlag', () => {
     const createPayload = {
-      actor,
+      actorId,
       applicationId,
       defaultVariationKey: 'on',
       description: 'new feature flag',
@@ -132,7 +132,7 @@ describe('featureFlagService', () => {
       ]);
       vi.mocked(mockRepositories.logsRepository.create).mockResolvedValue({
         id: 'log-1',
-        actorId: actor.id,
+        actorId,
         action: ActionType.Create,
         applicationId,
         environmentId: baseEnvironment.id,
