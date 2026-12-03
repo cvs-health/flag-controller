@@ -120,7 +120,7 @@ For details on how the API handles auth (route handling, session validation, etc
 
 [lib/auth-client.ts](./lib/auth-client.ts) creates Better Auth clients with the `organizationClient()` plugin.
 
-- Browser components and hooks use `useAuthClient()` from [providers/auth-provider.tsx](./providers/auth-provider.tsx). The root layout supplies the required `PUBLIC_BETTER_AUTH_URL` to its provider; the provider defaults to `http://localhost:8080` when used without a URL.
+- Browser components and hooks use `useAuthClient()` from [providers/AuthProvider.tsx](./providers/AuthProvider.tsx). The root layout supplies the required `PUBLIC_BETTER_AUTH_URL` to its provider; the provider defaults to `http://localhost:8080` when used without a URL.
 - Server actions use the client in [lib/auth-server-client.ts](./lib/auth-server-client.ts), configured with `BETTER_AUTH_URL` (or `http://localhost:8080` when unset).
 
 For example, a Client Component can obtain the client with:
@@ -128,7 +128,7 @@ For example, a Client Component can obtain the client with:
 ```tsx
 'use client';
 
-import { useAuthClient } from '../../providers/auth-provider';
+import { useAuthClient } from '../../providers/AuthProvider';
 
 function Example() {
   const authClient = useAuthClient();
