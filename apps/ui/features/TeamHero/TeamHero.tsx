@@ -12,7 +12,7 @@ import useGetUserTeamsQuery, { getUserTeamsQueryKey } from '../../api/queries/us
 import { Hero } from '../../components/Hero/Hero';
 import { MenuButton, MenuItem } from '../../components/Carbon';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 import { getTeamsQueryKey } from '../../api/queries/useGetTeamsQuery';
 
 interface TeamHeroProps {
@@ -20,6 +20,7 @@ interface TeamHeroProps {
 }
 
 export function TeamHero({ teamName }: TeamHeroProps) {
+  const authClient = useAuthClient();
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = authClient.useSession();
