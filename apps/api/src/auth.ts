@@ -180,7 +180,9 @@ export const auth = betterAuth({
                 userId: user.id,
               },
             });
-            await addUserToDefaultTeam(user.id, repositories);
+            if (authConfig.identity.defaultTeam) {
+              await addUserToDefaultTeam(user.id, repositories);
+            }
           } else {
             // Creates the default organization and team of the same name
             await auth.api.createOrganization({
@@ -198,6 +200,11 @@ export const auth = betterAuth({
   plugins: [
     organization({
       ...organizationPluginOptions,
+      // Better Auth puts the organization's creator in the default team, so the setting must reach it too.
+      teams: {
+        ...organizationPluginOptions.teams,
+        defaultTeam: { enabled: authConfig.identity.defaultTeam },
+      },
       roles: organizationRoles,
       membershipLimit: 1000000,
       organizationHooks: {

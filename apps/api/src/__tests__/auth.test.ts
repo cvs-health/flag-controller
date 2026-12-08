@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 
 import { SYSTEM } from '../constants/common.js';
@@ -162,6 +162,29 @@ describe('auth database hooks', () => {
       expect(auth.api.addMember).not.toHaveBeenCalled();
       expect(mocks.getTeamByName).not.toHaveBeenCalled();
       expect(mocks.addMembers).not.toHaveBeenCalled();
+    });
+
+    describe('with IDENTITY_DEFAULT_TEAM=false', () => {
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      it('neither creates nor joins the default team', async () => {
+        vi.stubEnv('IDENTITY_DEFAULT_TEAM', 'false');
+        // auth.ts reads the config once on load, so load it again with the new setting.
+        vi.resetModules();
+        const { initializeAuthConfig } = await import('../utils/getAuthConfig.js');
+        await initializeAuthConfig();
+        const plugins = await import('better-auth/plugins');
+        const reloaded = await import('../auth.js');
+        mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+
+        await reloaded.auth.options.databaseHooks.user.create.after(user);
+
+        expect(vi.mocked(plugins.organization).mock.calls[0]?.[0]?.teams?.defaultTeam).toEqual({ enabled: false });
+        expect(reloaded.auth.api.addMember).toHaveBeenCalledOnce();
+        expect(mocks.addMembers).not.toHaveBeenCalled();
+      });
     });
   });
 

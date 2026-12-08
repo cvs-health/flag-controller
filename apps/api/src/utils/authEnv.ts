@@ -16,3 +16,25 @@ export function readList(name: string) {
     .filter(Boolean);
 }
 
+export function readBoolean(name: string, fallback: boolean) {
+  const value = readEnv(name);
+
+  if (value === undefined) {
+    return fallback;
+  }
+  if (value !== 'true' && value !== 'false') {
+    fail(`${name} must be true or false, got "${value}"`);
+  }
+
+  return value === 'true';
+}
+
+export function readChoice<T extends string>(name: string, choices: readonly T[], fallback: T) {
+  const value = readEnv(name) ?? fallback;
+
+  if (!choices.includes(value as T)) {
+    fail(`${name} must be one of ${choices.join(', ')}, got "${value}"`);
+  }
+
+  return value as T;
+}
