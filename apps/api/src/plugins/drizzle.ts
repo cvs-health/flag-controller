@@ -49,23 +49,18 @@ export const pool = new Pool(poolSettings);
  * Connects to the database and makes the Drizzle Client available through the fastify server instance
  */
 const drizzlePlugin = fp(async (server) => {
-  try {
-    pool.on('error', (err) => {
-      server.log.error(err, 'Unexpected error on idle client');
-    });
+  pool.on('error', (err) => {
+    server.log.error(err, 'Unexpected error on idle client');
+  });
 
-    const db = drizzle(pool);
+  const db = drizzle(pool);
 
-    server.decorate('drizzle', db);
-    server.decorate('pool', pool);
+  server.decorate('drizzle', db);
+  server.decorate('pool', pool);
 
-    server.addHook('onClose', async (instance) => {
-      await instance.pool.end();
-    });
-  } catch (error) {
-    server.log.error(error, 'Error connecting to database');
-    throw error;
-  }
+  server.addHook('onClose', async (instance) => {
+    await instance.pool.end();
+  });
 });
 
 export default drizzlePlugin;
