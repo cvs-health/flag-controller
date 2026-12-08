@@ -23,6 +23,7 @@ describe('getAuthConfig', () => {
         github: { clientId: 'test-github-client-id', clientSecret: 'test-github-client-secret' },
       },
       identity: { modes: LOCAL_IDENTITY_MODES, defaultTeam: true },
+      identityPolicy: expect.objectContaining({ assertLocallyManaged: expect.any(Function) }),
     });
   });
 
@@ -94,6 +95,7 @@ describe('getAuthConfig with AUTH_PROVIDER=sso', () => {
         },
       },
       identity: { modes: LOCAL_IDENTITY_MODES, defaultTeam: true },
+      identityPolicy: expect.objectContaining({ assertLocallyManaged: expect.any(Function) }),
     });
   });
 

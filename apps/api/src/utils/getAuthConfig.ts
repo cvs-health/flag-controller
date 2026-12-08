@@ -6,6 +6,7 @@ import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import type { PublicConfig } from 'shared-types';
 
 import { fail, readEnv, readList } from './authEnv.js';
+import { createIdentityPolicy } from '../services/identityPolicy.js';
 import { readIdentityConfig } from './readIdentityConfig.js';
 
 const DEFAULT_AUTH_PROVIDER = 'github';
@@ -104,7 +105,7 @@ async function readAuthConfig() {
 
   const identity = readIdentityConfig();
 
-  return { ...(await AUTH_PROVIDERS[id]()), identity };
+  return { ...(await AUTH_PROVIDERS[id]()), identity, identityPolicy: createIdentityPolicy(identity.modes) };
 }
 
 export async function initializeAuthConfig() {

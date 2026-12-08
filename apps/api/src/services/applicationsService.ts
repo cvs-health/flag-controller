@@ -26,6 +26,7 @@ function createApplicationsService({
   repositories,
   withTransaction,
   services,
+  identityPolicy,
 }: ServiceDependencies<'applicationsService'>) {
   return {
     listApplications: async (
@@ -87,6 +88,7 @@ function createApplicationsService({
     },
     createApplication: async (payload: ApplicationInsert, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'team', payload.teamId);
+      identityPolicy.assertLocallyManaged('applications');
 
       const existing = await repositories.applicationsRepository.findByName(payload.name);
 
@@ -148,6 +150,7 @@ function createApplicationsService({
 
     updateApplication: async (id: string, payload: Partial<ApplicationInsert>, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'application', id);
+      identityPolicy.assertLocallyManaged('applications');
 
       const existingApplication = await repositories.applicationsRepository.findById(id);
 
@@ -179,6 +182,7 @@ function createApplicationsService({
 
     deleteApplication: async (applicationId: string, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'application', applicationId);
+      identityPolicy.assertLocallyManaged('applications');
 
       const existingApplication = await repositories.applicationsRepository.findById(applicationId);
 

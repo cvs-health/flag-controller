@@ -121,6 +121,7 @@ async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typ
     withTransaction,
     // No caller to authorize against here; see hooks below. Don't reuse this instance elsewhere.
     services: { ...services, authorizationService: { assertCanWrite: () => Promise.resolve() } },
+    identityPolicy: authConfig.identityPolicy,
   });
   const defaultTeam = await teamService.getTeamByName(DEFAULT_ORGANIZATION.slug);
   await teamService.addMembers(defaultTeam.id, [userId], userId);

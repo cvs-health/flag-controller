@@ -38,6 +38,7 @@ describe('createServices', () => {
       expect(creator).toHaveBeenCalledExactlyOnceWith({
         repositories: mockRepositories,
         withTransaction: mockWithTransaction,
+        identityPolicy: expect.objectContaining({ assertLocallyManaged: expect.any(Function) }),
         services: otherServices,
       });
       expect(Object.keys(vi.mocked(creator).mock.calls[0][0].services).sort()).toEqual(
