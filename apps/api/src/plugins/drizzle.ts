@@ -42,12 +42,14 @@ export const poolSettings: PoolConfig = {
   ...connectionSettings,
 };
 
+// Shared by the API and Better Auth (auth.ts), so DB_POOL_MAX caps the whole process.
+export const pool = new Pool(poolSettings);
+
 /**
  * Connects to the database and makes the Drizzle Client available through the fastify server instance
  */
 const drizzlePlugin = fp(async (server) => {
   try {
-    const pool = new Pool(poolSettings);
     pool.on('error', (err) => {
       server.log.error(err, 'Unexpected error on idle client');
     });
