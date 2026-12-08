@@ -54,7 +54,7 @@ function Segments() {
           <ToggletipButton label="What is a segment?">
             <Information size={16} />
           </ToggletipButton>
-          <ToggletipContent className={styles.tipContent}>
+          <ToggletipContent>
             <p>
               A segment is a reusable group of users or contexts, defined by shared attributes or an explicit list, that
               you can target in feature flag rules.
