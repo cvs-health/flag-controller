@@ -252,6 +252,20 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 - [better-auth SSO plugin](https://www.better-auth.com/docs/plugins/sso)
 - [OpenID Connect Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html)
 
+#### Identity ownership modes
+
+Each entity has a mode that says whether Flag Controller or the identity provider owns it. The modes come from `IDENTITY_USERS_MODE`, `IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE`, and each is `local` (the default) or `external`. The teams mode covers team memberships too, because an identity provider that owns teams also owns who is in them.
+
+- **local**: managed in Flag Controller, as before.
+- **external**: owned by the identity provider. Writes to that entity return `403` with the problem code `IDENTITY_MANAGED` (type `urn:fliposs:error:identity-managed`), and the UI disables the create buttons, with a tooltip that names where the action happens, and hides the team's Actions menu and the actions on each table row. With external users, sign-in can't create an account the directory didn't provision, and `/update-user` is disabled, so users can't change the name and image the identity provider owns.
+
+The modes are enforced in `src/services/identityPolicy.ts`, which the team and application services call before every write. The same policy guards Better Auth's own team, membership and organization endpoints through the hooks in `src/utils/identityHooks.ts`, because org admins can reach those directly. With external teams, deleting the organization is refused, since it deletes every team. Adding and removing team members and creating invitations are refused too, and `/organization/leave` and `/organization/remove-member` are disabled, since each of these changes team memberships. `GET /api/config` returns the modes so the UI can follow them.
+
+Startup rejects combinations that can't work:
+
+- Any external mode needs a provisioning source (SCIM or the bulk endpoint). None exists yet, so for now every external mode stops startup.
+- `IDENTITY_DEFAULT_TEAM=true` needs local teams. When it is false, which is the default with external teams, the organization starts without a default team and new users join no team.
+
 #### Auth route handler (passthrough to better-auth)
 
 `src/utils/authHandler.ts` acts as a bridge between Fastify and better-auth's web-standard `Request`/`Response` API:
