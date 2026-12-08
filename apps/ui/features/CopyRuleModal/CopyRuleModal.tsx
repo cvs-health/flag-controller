@@ -1,40 +1,49 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { EnvironmentKey } from 'shared-types';
-import type { FeatureFlagRule } from '../../typings/featureFlag';
 import { Button, ComposedModal, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import { useActionState } from 'react';
 
-import type { ActionStatus } from '../../typings/common';
-import { SubmitButton, SubmitButtonVariant } from '../SubmitButton/SubmitButton';
+import copyRule, { type CopyRuleActionState } from '../../actions/copyRule';
+import type { Environment } from '../../typings/environments';
+import { ActionStatus } from '../../typings/common';
+import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
 import { environmentLabels } from '../../constants/common';
 
 type PrimaryActionHandler = (data: FormData) => void;
+
+interface Rule {
+  id: string;
+  key: string;
+  summary: unknown;
+}
 
 interface CopyRuleModalProps {
   onClose: () => void;
   onSuccess: () => void;
   open: boolean;
-  copyStatus: ActionStatus;
-  environment: EnvironmentKey;
-  rule: FeatureFlagRule;
+  environment: Environment;
+  existingRule: Rule;
 }
 
-const initialActionState: CreateTeamActionState = {
-  form: {
-    teamName: '',
-  },
-  status: ActionStatus.Idle,
-};
-
-export function CopyRuleModal({ rule, onClose, onSuccess, open, environment }: CopyRuleModalProps) {
-  const environmentLabel = environmentLabels[environment];
+export function CopyRuleModal({ existingRule, onClose, onSuccess, open, environment }: CopyRuleModalProps) {
+  console.log('the rule...', existingRule);
+  const initialActionState: CopyRuleActionState = {
+    form: {
+      newRuleKey: '',
+      existingRuleId: existingRule.id,
+      toEnvironmentId: environment.id,
+    },
+    status: ActionStatus.Idle,
+  };
+  const environmentLabel = environmentLabels[environment.key];
   const [formState, formAction] = useActionState(copyRule, initialActionState);
   // const teamNameInputValidation = useInputValidation({
   //   serverError: formState.errors?.fieldErrors?.teamName,
   //   schema: createTeamSchema.shape.teamName,
   // });
+
+  console.log('formState:', formState);
 
   function handleSubmitDone() {
     onSuccess();
@@ -48,7 +57,6 @@ export function CopyRuleModal({ rule, onClose, onSuccess, open, environment }: C
         onClose={onClose}
         open={open}
         preventCloseOnClickOutside
-        size="sm"
       >
         <ModalHeader title={`Are you sure you want to copy this rule to ${environmentLabel}?`} />
         <ModalBody>
@@ -56,6 +64,8 @@ export function CopyRuleModal({ rule, onClose, onSuccess, open, environment }: C
             The rule will appear at the bottom of your {environmentLabel} rule list with -copy appended, and will be
             saved to the target environment.
           </p>
+          <input type="hidden" name="newRuleKey" readOnly value={`${existingRule.key}-copy`} />
+          <input type="hidden" name="toEnvironmentId" readOnly value={environment.id} />
         </ModalBody>
         <ModalFooter>
           <Button kind="secondary" onClick={onClose}>

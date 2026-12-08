@@ -36,12 +36,13 @@ import { FeatureFlagRulesSidebar } from '../../components/FeatureFlagRulesSideba
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 import { UnsavedChangesModal } from '../../components/UnsavedChangesModal/UnsavedChangesModal';
 import { EnvironmentSwitcher } from '../EnvironmentSwitcher/EnvironmentSwitcher';
+import type { Environment } from '../../typings/environments';
 
 interface FeatureFlagRulesFormProps {
   applicationId: string;
   defaultVariationId: string;
+  environment: Environment;
   environments?: FeatureFlagEnvironmentsJoined[];
-  environmentId: string;
   existingRules: RulesJoined[];
   featureFlagId: string;
   featureFlagType: FeatureFlagType;
@@ -57,7 +58,7 @@ interface FeatureFlagRulesFormProps {
 export function FeatureFlagRulesForm({
   applicationId,
   defaultVariationId,
-  environmentId,
+  environment,
   environments = [],
   existingRules,
   featureFlagId,
@@ -90,7 +91,7 @@ export function FeatureFlagRulesForm({
     errorMessage: '',
     form: {
       applicationId,
-      environmentId,
+      environmentId: environment.id,
       featureFlagId,
     },
   };
@@ -112,7 +113,7 @@ export function FeatureFlagRulesForm({
     setRules([
       {
         conditions: [],
-        environmentId,
+        environmentId: environment.id,
         flagId: featureFlagId,
         id: id(),
         key: '',
@@ -196,7 +197,7 @@ export function FeatureFlagRulesForm({
       <Stack orientation="horizontal" gap={7} className={styles.content}>
         <div>
           <div className={styles.toolbar}>
-            <EnvironmentSwitcher environments={normalizedEnvironments} environmentId={environmentId} />
+            <EnvironmentSwitcher environments={normalizedEnvironments} environmentId={environment.id} />
           </div>
           {formState.status === ActionStatus.Error && (
             <InlineNotification
@@ -215,18 +216,19 @@ export function FeatureFlagRulesForm({
               rules={rules}
               segments={segments}
               variations={variations}
+              environment={{ id: environment.id, key: environment.key }}
             />
           )}
           <input type="hidden" name="applicationId" value={applicationId} readOnly />
           <input type="hidden" name="flagId" value={featureFlagId} readOnly />
-          <input type="hidden" name="environmentId" value={environmentId} readOnly />
+          <input type="hidden" name="environmentId" value={environment.id} readOnly />
           <input type="hidden" name="rules" value={JSON.stringify(existingRules)} readOnly />
         </div>
         <FeatureFlagRulesSidebar
           applicationId={applicationId}
           className={styles.sidebar}
           defaultVariationKey={defaultVariationKey}
-          environmentId={environmentId}
+          environmentId={environment.id}
           featureFlagType={featureFlagType}
           onAddRule={handleAddRule}
           onReorderRules={handleReorderRules}

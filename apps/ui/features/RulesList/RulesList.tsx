@@ -5,21 +5,31 @@ import { Activity, Fragment, useMemo, useState } from 'react';
 import type { FlagVariationsTableColumns, SegmentsTableColumns } from 'shared-types';
 import { Stack } from '@carbon/react';
 
-import type { PendingFeatureFlagRule } from '../../typings/rules';
+import type { FeatureFlagRuleSummary, PendingFeatureFlagRule } from '../../typings/rules';
 import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
 import { DefaultRule } from '../DefaultRule/DefaultRule';
 import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
 import generateConditionId from '../../utils/generateConditionId';
+import { CopyRuleModal } from '../CopyRuleModal/CopyRuleModal';
+import type { Environment } from '../../typings/environments';
 
 interface RulesListProps {
   defaultVariationId: string;
   rules: PendingFeatureFlagRule[];
   segments: SegmentsTableColumns[];
   variations: FlagVariationsTableColumns[];
+  environment: Environment;
 }
 
-export default function RulesList({ defaultVariationId, rules, segments, variations }: RulesListProps) {
+interface RuleToCopy {
+  id: string;
+  key: string;
+  summary: FeatureFlagRuleSummary;
+}
+
+export default function RulesList({ defaultVariationId, rules, segments, variations, environment }: RulesListProps) {
   const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
+  const [ruleToCopy, setRuleToCopy] = useState<RuleToCopy | null>(null);
   const rulesWithIdConditions = useMemo(
     () =>
       rules.map((rule) => ({
@@ -40,6 +50,31 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: false });
   }
 
+  function handleCloseCopyRuleModal() {
+    setRuleToCopy(null);
+  }
+
+  function handleCopyRuleSuccess() {
+    setRuleToCopy(null);
+    // show toast refetch that environment's data if not already refreshed on save, verify that the new rules exists just by
+    // changing the environment
+  }
+
+  function handleCopyRule(ruleId: string) {
+    const rule = rules.find((rule) => rule.id === ruleId);
+    console.log('the rule to copy', rule);
+
+    setRuleToCopy({
+      id: rule?.id ?? '',
+      key: rule?.key ?? '',
+      summary: {
+        conditions: rule?.conditions ?? [],
+        serveVariationId: rule?.serveVariationId ?? null,
+        serveFractional: rule?.serveFractional ?? null,
+      },
+    });
+  }
+
   return (
     <Stack gap={7}>
       {rulesWithIdConditions.map((rule, index) => {
@@ -58,6 +93,7 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
                 defaultConditions={rule.conditions}
                 id={rule.id}
                 newRule={newRule}
+                onCopyRule={handleCopyRule}
                 onRemoveRule={handleRemoveRule}
                 orderPosition={index}
                 segments={segments}
@@ -88,6 +124,15 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
       })}
 
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
+      {ruleToCopy && (
+        <CopyRuleModal
+          existingRule={ruleToCopy}
+          onClose={handleCloseCopyRuleModal}
+          onSuccess={handleCopyRuleSuccess}
+          open
+          environment={environment}
+        />
+      )}
     </Stack>
   );
 }

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "rules_environment_id_flag_id_key_uidx" ON "rules" USING btree ("environment_id","flag_id","key") WHERE "rules"."flag_id" IS NOT NULL AND "rules"."deleted_at" IS NULL;

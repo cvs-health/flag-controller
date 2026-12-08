@@ -67,5 +67,8 @@ export const rules = pgTable(
     uniqueIndex('rules_segment_id_environment_id_uidx')
       .on(table.segmentId, table.environmentId)
       .where(sql`${table.segmentId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+    uniqueIndex('rules_environment_id_flag_id_key_uidx')
+      .on(table.environmentId, table.flagId, table.key)
+      .where(sql`${table.flagId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
   ],
 );

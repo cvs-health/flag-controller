@@ -33,7 +33,7 @@ import generateConditionId from '../../utils/generateConditionId';
 import getCurrentTimeZone from '../../utils/getCurrentTimeZone';
 import mapIdTo from '../../utils/mapIdTo';
 import styles from './FeatureFlagRule.module.scss';
-import type { RuleConditionWithId } from '../../typings/rules';
+import type { RuleConditionWithId, FeatureFlagRuleSummary } from '../../typings/rules';
 import { ContextRuleCondition } from '../../components/ContextRuleCondition/ContextRuleCondition';
 import { RuleConditional, SegmentRuleConditional } from '../../typings/rules';
 import { RuleKeyInput } from '../../components/RuleKeyInput/RuleKeyInput';
@@ -51,17 +51,13 @@ interface FeatureFlagRuleProps {
   defaultConditions: RuleConditionWithId[];
   id: string;
   newRule?: boolean;
+  onCopyRule: (ruleId: string) => void;
   onRemoveRule: (ruleId: string) => void;
   orderPosition: number;
   segments: SegmentsTableColumns[];
   serveFractional: FractionalsTableColumns | null;
   serveVariationId: string | null;
   variations: FlagVariationsTableColumns[];
-}
-interface Summary {
-  conditions: RuleConditionWithId[];
-  serveVariationId: string | null;
-  serveFractional: Pick<FractionalsTableColumns, 'var' | 'weights'> | null;
 }
 
 export function FeatureFlagRule({
@@ -70,6 +66,7 @@ export function FeatureFlagRule({
   defaultConditions = [],
   id,
   newRule = false,
+  onCopyRule,
   onRemoveRule,
   orderPosition,
   serveVariationId = null,
@@ -78,14 +75,13 @@ export function FeatureFlagRule({
   segments = [],
 }: FeatureFlagRuleProps) {
   const [conditions, setConditions] = useState<RuleConditionWithId[]>(defaultConditions);
-  const [summary, setSummary] = useState<Summary>({
+  const [summary, setSummary] = useState<FeatureFlagRuleSummary>({
     conditions,
     serveVariationId,
     serveFractional: serveFractional ? { var: serveFractional.var, weights: serveFractional.weights } : null,
   });
   const [formInvalid, setFormInvalid] = useState(false);
   const [expanded, setExpanded] = useState(newRule);
-  const [showCopyRuleModal, setShowCopyRuleModal] = useState(false);
   const [serveType, setServeType] = useState(serveFractional ? RuleServeType.Fractional : RuleServeType.Variation);
   const segmentsById = useMemo(() => {
     return mapIdTo(segments, 'key');
@@ -178,7 +174,7 @@ export function FeatureFlagRule({
   }
 
   function handleCopyRule() {
-    setShowCopyRuleModal(true);
+    onCopyRule(id);
   }
 
   return (
@@ -187,9 +183,9 @@ export function FeatureFlagRule({
         hasErrors={formInvalid}
         heading={newRule ? 'New Rule' : assignedKey}
         label="Rule key"
+        onCopy={handleCopyRule}
         onEdit={toggleExpanded}
         onRemove={handleRemoveRule}
-        onCopy={handleCopyRule}
       />
       <ExpandableTile onClick={toggleExpanded} expanded={expanded}>
         <TileAboveTheFoldContent>

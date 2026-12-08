@@ -5,35 +5,25 @@
 
 import { z } from 'zod';
 
-import postFeatureFlag from '../api/requests/postFeatureFlag';
-import { copyRuleSchema, type CreateFeatureFlagForm } from '../schemas/copyRule';
-import { type ActionState, ActionStatus } from '../typings/common';
+import postCopyRule from '../api/requests/postCopyRule';
 import { actionErrorsFrom } from '../utils/actionErrorsFrom';
-import featureFlagVariationsFromFormData from '../utils/featureFlagVariationsFromFormData';
+import { type ActionState, ActionStatus } from '../typings/common';
+import { type CopyRuleForm, copyRuleSchema } from '../schemas/copyRule';
 
-export type CreateFeatureFlagActionState = ActionState<CreateFeatureFlagForm>;
+export type CopyRuleActionState = ActionState<CopyRuleForm>;
 
-async function copyRule(
-  prevState: CreateFeatureFlagActionState,
-  formData: FormData,
-): Promise<CreateFeatureFlagActionState> {
+async function copyRule(prevState: CopyRuleActionState, formData: FormData): Promise<CopyRuleActionState> {
   const rawFormData = Object.fromEntries(formData.entries());
   const validatedFields = copyRuleSchema.safeParse({
-    applicationId: rawFormData.applicationId,
-    defaultVariationKey: rawFormData.defaultVariationKey,
-    description: rawFormData.description,
-    key: rawFormData.key,
-    type: rawFormData.type,
-    variationKey1: rawFormData.variationKey1,
-    variationKey2: rawFormData.variationKey2,
-    variationValue1: rawFormData.variationValue1,
-    variationValue2: rawFormData.variationValue2,
+    existingRuleId: rawFormData.existingRuleId,
+    newRuleKey: rawFormData.newRuleKey,
+    toEnvironmentId: rawFormData.toEnvironmentId,
   });
 
   if (!validatedFields.success) {
     return {
       ...prevState,
-      form: rawFormData as CreateFeatureFlagForm,
+      form: rawFormData as CopyRuleForm,
       errors: z.flattenError(validatedFields.error),
       status: ActionStatus.Error,
     };
@@ -42,27 +32,11 @@ async function copyRule(
   const parsedFormData = validatedFields.data;
 
   try {
-    const variations = featureFlagVariationsFromFormData(
-      {
-        [parsedFormData.variationKey1]: parsedFormData.variationValue1,
-        [parsedFormData.variationKey2]: parsedFormData.variationValue2,
-      },
-      parsedFormData.type,
-    );
-
-    const requestPayload = {
-      applicationId: parsedFormData.applicationId,
-      body: {
-        defaultVariationKey: parsedFormData.defaultVariationKey,
-        description: parsedFormData.description,
-        enabled: false,
-        key: parsedFormData.key,
-        type: parsedFormData.type,
-        variations: variations,
-      },
-    };
-
-    await postFeatureFlag(requestPayload);
+    await postCopyRule({
+      existingRuleId: parsedFormData.existingRuleId,
+      newRuleKey: parsedFormData.newRuleKey,
+      toEnvironmentId: parsedFormData.toEnvironmentId,
+    });
 
     return {
       form: parsedFormData,
@@ -72,7 +46,7 @@ async function copyRule(
     return {
       ...prevState,
       form: parsedFormData,
-      errors: actionErrorsFrom<CreateFeatureFlagForm>(error, { title: 'System error' }),
+      errors: actionErrorsFrom<CopyRuleForm>(error, { title: 'System error' }),
       status: ActionStatus.Error,
     };
   }
