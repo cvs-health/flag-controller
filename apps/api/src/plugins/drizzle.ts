@@ -7,7 +7,7 @@ import { Pool, type PoolConfig } from 'pg';
 
 function getSslConfig() {
   return {
-    rejectUnauthorized: false,
+    rejectUnauthorized: !!process.env.DB_CA_CERT,
     ca: process.env.DB_CA_CERT?.replace(/\\n/g, '\n'),
     key: process.env.DB_SSL_KEY?.replace(/\\n/g, '\n'),
     cert: process.env.DB_SSL_CERT?.replace(/\\n/g, '\n'),
