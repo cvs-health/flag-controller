@@ -4,9 +4,10 @@
 'use client';
 
 import classNames from 'classnames';
-import { Edit, TrashCan } from '@carbon/icons-react';
-import { IconButton, InlineNotification, Section, Stack, Tile } from '@carbon/react';
+import { Delete, Edit, Copy } from '@carbon/icons-react';
+import { InlineNotification, OverflowMenu, Section, Tile } from '@carbon/react';
 
+import { OverflowIconMenuItem } from '../OverflowIconMenuItem/OverflowIconMenuItem';
 import styles from './RuleHeadingTile.module.scss';
 
 interface RuleHeadingTileProps {
@@ -14,6 +15,7 @@ interface RuleHeadingTileProps {
   heading: string;
   label: string;
   markedForRemoval?: boolean;
+  onCopy?: () => void;
   onEdit?: () => void;
   onRemove?: () => void;
 }
@@ -23,6 +25,7 @@ export default function RuleHeadingTile({
   heading,
   label,
   markedForRemoval = false,
+  onCopy,
   onEdit,
   onRemove,
 }: RuleHeadingTileProps) {
@@ -51,18 +54,20 @@ export default function RuleHeadingTile({
           <span className={classNames('cds--label', styles.label)}>{label}</span>
           <div className={styles.key}>{heading}</div>
         </div>
-        <Stack gap={5} orientation="horizontal">
-          {onEdit ? (
-            <IconButton label="Edit rule" kind="ghost" onClick={onEdit} disabled={markedForRemoval}>
-              <Edit />
-            </IconButton>
-          ) : null}
-          {onRemove ? (
-            <IconButton label="Remove rule" kind="ghost" onClick={onRemove} disabled={markedForRemoval}>
-              <TrashCan />
-            </IconButton>
-          ) : null}
-        </Stack>
+        <OverflowMenu menuOptionsClass={styles.menuOptions}>
+          {onEdit && <OverflowIconMenuItem disabled={markedForRemoval} icon={Edit} itemText="Edit" onClick={onEdit} />}
+          {onCopy && (
+            <OverflowIconMenuItem
+              disabled={markedForRemoval}
+              icon={Copy}
+              itemText="Copy to Production"
+              onClick={onCopy}
+            />
+          )}
+          {onRemove && (
+            <OverflowIconMenuItem disabled={markedForRemoval} icon={Delete} itemText="Delete" onClick={onRemove} />
+          )}
+        </OverflowMenu>
       </Section>
     </Tile>
   );

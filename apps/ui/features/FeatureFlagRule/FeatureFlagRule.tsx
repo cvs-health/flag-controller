@@ -85,6 +85,7 @@ export function FeatureFlagRule({
   });
   const [formInvalid, setFormInvalid] = useState(false);
   const [expanded, setExpanded] = useState(newRule);
+  const [showCopyRuleModal, setShowCopyRuleModal] = useState(false);
   const [serveType, setServeType] = useState(serveFractional ? RuleServeType.Fractional : RuleServeType.Variation);
   const segmentsById = useMemo(() => {
     return mapIdTo(segments, 'key');
@@ -176,6 +177,10 @@ export function FeatureFlagRule({
     }
   }
 
+  function handleCopyRule() {
+    setShowCopyRuleModal(true);
+  }
+
   return (
     <div id={`rule-${id}`} className={classNames(styles.root, className)}>
       <RuleHeadingTile
@@ -184,6 +189,7 @@ export function FeatureFlagRule({
         label="Rule key"
         onEdit={toggleExpanded}
         onRemove={handleRemoveRule}
+        onCopy={handleCopyRule}
       />
       <ExpandableTile onClick={toggleExpanded} expanded={expanded}>
         <TileAboveTheFoldContent>

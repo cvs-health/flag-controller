@@ -4,6 +4,7 @@
 import { OverflowMenu, OverflowMenuItem, type OverflowMenuItemProps, TableCell } from '@carbon/react';
 import type { CarbonIconType } from '@carbon/icons-react';
 
+import { OverflowIconMenuItem } from '../OverflowIconMenuItem/OverflowIconMenuItem';
 import styles from './ActionTableCell.module.scss';
 
 interface ActionTableCellItem extends Omit<OverflowMenuItemProps, 'onClick'> {
@@ -26,24 +27,26 @@ export function ActionTableCell({ rowId, items }: ActionTableCellProps) {
 
   return (
     <TableCell>
-      <OverflowMenu aria-label="Actions" size="md" autoAlign>
-        {items.map(({ icon: Icon, label, ...rest }) => (
-          <OverflowMenuItem
-            {...rest}
-            onClick={handleMenuItemClick(rest.onClick)}
-            key={`${rowId}-action-${label}`}
-            itemText={
-              Icon ? (
-                <span className={styles.menuItem}>
-                  {label}
-                  <Icon size={16} aria-label={label} />
-                </span>
-              ) : (
-                label
-              )
-            }
-          />
-        ))}
+      <OverflowMenu aria-label="Actions" size="md" autoAlign menuOptionsClass={styles.menu}>
+        {items.map(({ icon: Icon, label, ...rest }) =>
+          Icon ? (
+            <OverflowIconMenuItem
+              {...rest}
+              icon={Icon}
+              itemText={label}
+              key={`${rowId}-action-${label}`}
+              onClick={handleMenuItemClick(rest.onClick)}
+            />
+          ) : (
+            <OverflowMenuItem
+              {...rest}
+              className={styles.menuItem}
+              itemText={label}
+              key={`${rowId}-action-${label}`}
+              onClick={handleMenuItemClick(rest.onClick)}
+            />
+          ),
+        )}
       </OverflowMenu>
     </TableCell>
   );
