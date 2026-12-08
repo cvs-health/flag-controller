@@ -27,6 +27,8 @@ import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCel
 import { AddMembersModal } from '../AddMembersModal/AddMembersModal';
 import { ColumnSortingDirection } from '../../typings/api';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedTooltip } from '../../components/IdentityManagedTooltip/IdentityManagedTooltip';
+import { useIsIdentityManaged } from '../IdentityModes/IdentityModes';
 import { RemoveMemberModal } from '../RemoveMemberModal/RemoveMemberModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -45,6 +47,7 @@ export function MembersTable({ teamId }: MembersTableProps) {
   const [removeMemberId, setRemoveMemberId] = useState('');
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
   const getTeamMembersQuery = useGetTeamMembersQuery(teamId, tableParams.pagination);
+  const membershipsManaged = useIsIdentityManaged('teams');
   const members = getTeamMembersQuery.data?.data || [];
   const memberToRemove = members.find((m) => m.id === removeMemberId);
 
@@ -79,9 +82,14 @@ export function MembersTable({ teamId }: MembersTableProps) {
       <TableContainer title="Members">
         <TableToolbar>
           <TableToolbarContent>
-            <Button type="button" renderIcon={Add} onClick={toggleAddMembersModal}>
-              Add members
-            </Button>
+            <IdentityManagedTooltip
+              label="Team members are added in your identity provider"
+              managed={membershipsManaged}
+            >
+              <Button disabled={membershipsManaged} type="button" renderIcon={Add} onClick={toggleAddMembersModal}>
+                Add members
+              </Button>
+            </IdentityManagedTooltip>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={members} headers={headers} size="xl">
@@ -94,12 +102,12 @@ export function MembersTable({ teamId }: MembersTableProps) {
                       {header.header}
                     </TableHeader>
                   ))}
-                  <TableHeader>Action</TableHeader>
+                  {!membershipsManaged && <TableHeader>Action</TableHeader>}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {getTeamMembersQuery.fetchStatus === 'fetching' ? (
-                  <SkeletonTable rowCount={10} columnCount={headers.length + 1} />
+                  <SkeletonTable rowCount={10} columnCount={headers.length + (membershipsManaged ? 0 : 1)} />
                 ) : (
                   rows.map((row) => {
                     return (
@@ -107,18 +115,20 @@ export function MembersTable({ teamId }: MembersTableProps) {
                         {row.cells.map((cell) => (
                           <TableCell key={cell.id}>{cell.value}</TableCell>
                         ))}
-                        <ActionTableCell
-                          key={`${row.id}-actions`}
-                          rowId={row.id}
-                          items={[
-                            {
-                              label: 'Remove member',
-                              isDelete: true,
-                              icon: Delete,
-                              onClick: () => handleRemoveMember(row.id),
-                            },
-                          ]}
-                        />
+                        {!membershipsManaged && (
+                          <ActionTableCell
+                            key={`${row.id}-actions`}
+                            rowId={row.id}
+                            items={[
+                              {
+                                label: 'Remove member',
+                                isDelete: true,
+                                icon: Delete,
+                                onClick: () => handleRemoveMember(row.id),
+                              },
+                            ]}
+                          />
+                        )}
                       </TableRow>
                     );
                   })
@@ -131,7 +141,9 @@ export function MembersTable({ teamId }: MembersTableProps) {
           <EmptyState
             icon={User}
             title="There are no members assigned to this team yet"
-            body="Get started by adding members."
+            body={
+              membershipsManaged ? 'Your identity provider assigns team members.' : 'Get started by adding members.'
+            }
           />
         ) : null}
       </TableContainer>

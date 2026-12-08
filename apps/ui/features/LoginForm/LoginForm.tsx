@@ -5,7 +5,7 @@
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
 import classNames from 'classnames';
-import { SignInErrorCode } from 'shared-types';
+import { ErrorCode, SignInErrorCode } from 'shared-types';
 
 import styles from './LoginForm.module.scss';
 import { ActionStatus } from '../../typings/common';
@@ -33,10 +33,15 @@ const signInErrorMessages: Record<string, string> = {
     'Your identity provider did not send an account identifier. Contact your administrator.',
   [SignInErrorCode.ProtocolNotSupported]:
     'Your identity provider uses a sign-in protocol this deployment does not support. Contact your administrator.',
+  [ErrorCode.IdentityManaged]:
+    'Your account has not been provisioned by your identity provider. Contact your administrator.',
   // Better Auth's own code: SSO sends it with spaces, the GitHub callback with underscores.
   'account not linked': accountNotLinked,
   account_not_linked: accountNotLinked,
-} satisfies Record<SignInErrorCode | 'account not linked' | 'account_not_linked', string>;
+} satisfies Record<
+  SignInErrorCode | typeof ErrorCode.IdentityManaged | 'account not linked' | 'account_not_linked',
+  string
+>;
 
 export function LoginForm({ className, signInError }: LoginFormProps) {
   const [submitStatus, setSubmitStatus] = useState(ActionStatus.Idle);

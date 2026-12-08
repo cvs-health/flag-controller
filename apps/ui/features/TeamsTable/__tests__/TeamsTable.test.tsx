@@ -4,6 +4,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import TestProviders from '../../../test/TestProviders';
 import TestQueryClientProvider from '../../../test/TestQueryClientProvider';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
 import { TeamsTable } from '../TeamsTable';
@@ -59,5 +60,40 @@ describe('TeamsTable', () => {
     );
 
     expect(await screen.findByText('There are no teams assigned to you yet')).toBeInTheDocument();
+  });
+
+  describe('identity modes', () => {
+    const team = { id: 'b7Rt3Wz8YcD1', name: 'payments-platform', applications: [] };
+
+    function renderTeamsTable(teams: 'local' | 'external') {
+      vi.spyOn(global, 'fetch').mockResolvedValueOnce(
+        resolvePromiseWithData({ data: [team], metadata: { totalRecords: 1 } }),
+      );
+      render(
+        <TestProviders identityModes={{ teams }}>
+          <TeamsTable />
+        </TestProviders>,
+      );
+    }
+
+    it('offers create and remove when Flag Controller manages teams', async () => {
+      renderTeamsTable('local');
+
+      expect(await screen.findByRole('link', { name: team.name })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Create team' })).toBeEnabled();
+      expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+      expect(screen.queryByText('Teams are created in your identity provider')).not.toBeInTheDocument();
+    });
+
+    it('disables create and hides remove when the identity provider manages teams', async () => {
+      renderTeamsTable('external');
+
+      expect(await screen.findByRole('link', { name: team.name })).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: 'Create team', description: 'Teams are created in your identity provider' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
+      expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
+    });
   });
 });

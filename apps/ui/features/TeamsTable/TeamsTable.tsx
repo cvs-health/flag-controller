@@ -30,6 +30,8 @@ import useTableParams from '../../hooks/useTableParams';
 import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCell';
 import { CreateTeamModal } from '../CreateTeamModal/CreateTeamModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedTooltip } from '../../components/IdentityManagedTooltip/IdentityManagedTooltip';
+import { useIsIdentityManaged } from '../IdentityModes/IdentityModes';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -38,6 +40,7 @@ export function TeamsTable() {
   const queryClient = useQueryClient();
   const tableParams = useTableParams();
   const getTeamsQuery = useGetTeamsQuery(tableParams.pagination);
+  const teamsManaged = useIsIdentityManaged('teams');
   const [createTeamModalOpen, setCreateTeamModalOpen] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<Pick<Team, 'id' | 'name'> | null>(null);
   const rows =
@@ -93,9 +96,11 @@ export function TeamsTable() {
       <TableContainer title="All Teams">
         <TableToolbar>
           <TableToolbarContent>
-            <Button type="button" onClick={toggleCreateTeamModal} size="lg" renderIcon={Add}>
-              Create team
-            </Button>
+            <IdentityManagedTooltip label="Teams are created in your identity provider" managed={teamsManaged}>
+              <Button disabled={teamsManaged} type="button" onClick={toggleCreateTeamModal} size="lg" renderIcon={Add}>
+                Create team
+              </Button>
+            </IdentityManagedTooltip>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={rows} headers={headers} size="xl">
@@ -108,30 +113,32 @@ export function TeamsTable() {
                       {header.header}
                     </TableHeader>
                   ))}
-                  <TableHeader>Actions</TableHeader>
+                  {!teamsManaged && <TableHeader>Actions</TableHeader>}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {getTeamsQuery.fetchStatus === 'fetching' ? (
-                  <SkeletonTable rowCount={10} columnCount={headers.length + 1} />
+                  <SkeletonTable rowCount={10} columnCount={headers.length + (teamsManaged ? 0 : 1)} />
                 ) : (
                   rows.map((row) => (
                     <TableRow {...getRowProps({ row })} key={row.id}>
                       {row.cells.map((cell) => (
                         <TableCell key={cell.id}>{cell.value}</TableCell>
                       ))}
-                      <ActionTableCell
-                        key={`${row.id}-actions`}
-                        rowId={row.id}
-                        items={[
-                          {
-                            label: 'Remove team',
-                            icon: Delete,
-                            onClick: () => handleRemoveTeamClick(row.id),
-                            isDelete: true,
-                          },
-                        ]}
-                      />
+                      {!teamsManaged && (
+                        <ActionTableCell
+                          key={`${row.id}-actions`}
+                          rowId={row.id}
+                          items={[
+                            {
+                              label: 'Remove team',
+                              icon: Delete,
+                              onClick: () => handleRemoveTeamClick(row.id),
+                              isDelete: true,
+                            },
+                          ]}
+                        />
+                      )}
                     </TableRow>
                   ))
                 )}
@@ -157,7 +164,11 @@ export function TeamsTable() {
           <EmptyState
             icon={Group}
             title="There are no teams assigned to you yet"
-            body="Create a new team and add an application to start creating flags."
+            body={
+              teamsManaged
+                ? 'Your identity provider assigns teams.'
+                : 'Create a new team and add an application to start creating flags.'
+            }
           />
         ) : null}
         <Pagination

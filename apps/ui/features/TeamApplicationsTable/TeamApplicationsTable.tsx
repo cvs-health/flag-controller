@@ -31,6 +31,8 @@ import useTableParams from '../../hooks/useTableParams';
 import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCell';
 import { CreateApplicationModal } from '../CreateApplicationModal/CreateApplicationModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedTooltip } from '../../components/IdentityManagedTooltip/IdentityManagedTooltip';
+import { APPLICATIONS_MANAGED_LABEL, useIsIdentityManaged } from '../IdentityModes/IdentityModes';
 import { RemoveApplicationModal } from '../RemoveApplicationModal/RemoveApplicationModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -46,6 +48,7 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
     enabled: !!teamId,
   });
   const [showCreateApplicationModal, setShowCreateApplicationModal] = useState(false);
+  const applicationsManaged = useIsIdentityManaged('applications');
   const [applicationToRemove, setApplicationToRemove] = useState<ApplicationsTableColumns | null>(null);
   const headers = [
     {
@@ -109,9 +112,16 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
               placeholder="Search by application name"
               defaultValue={searchApplicationName}
             />
-            <Button type="button" renderIcon={Add} onClick={toggleCreateApplicationModal}>
-              Create application
-            </Button>
+            <IdentityManagedTooltip label={APPLICATIONS_MANAGED_LABEL} managed={applicationsManaged}>
+              <Button
+                disabled={applicationsManaged}
+                type="button"
+                renderIcon={Add}
+                onClick={toggleCreateApplicationModal}
+              >
+                Create application
+              </Button>
+            </IdentityManagedTooltip>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={filteredRows} headers={headers} size="xl">
@@ -124,30 +134,32 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
                       {header.header}
                     </TableHeader>
                   ))}
-                  <TableHeader>Action</TableHeader>
+                  {!applicationsManaged && <TableHeader>Action</TableHeader>}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {getTeamApplicationsQuery.isPending ? (
-                  <SkeletonTable rowCount={10} columnCount={headers.length + 1} />
+                  <SkeletonTable rowCount={10} columnCount={headers.length + (applicationsManaged ? 0 : 1)} />
                 ) : (
                   rows.map((row) => (
                     <TableRow {...getRowProps({ row })} key={row.id}>
                       {row.cells.map((cell) => (
                         <TableCell key={cell.id}>{cell.value}</TableCell>
                       ))}
-                      <ActionTableCell
-                        key={`${row.id}-actions`}
-                        rowId={row.id}
-                        items={[
-                          {
-                            label: 'Remove application',
-                            icon: Delete,
-                            onClick: handleRemoveApplication,
-                            isDelete: true,
-                          },
-                        ]}
-                      />
+                      {!applicationsManaged && (
+                        <ActionTableCell
+                          key={`${row.id}-actions`}
+                          rowId={row.id}
+                          items={[
+                            {
+                              label: 'Remove application',
+                              icon: Delete,
+                              onClick: handleRemoveApplication,
+                              isDelete: true,
+                            },
+                          ]}
+                        />
+                      )}
                     </TableRow>
                   ))
                 )}
@@ -173,7 +185,11 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
           <EmptyState
             icon={ContainerizedApplications}
             title="There are no applications assigned to this team yet"
-            body="Create a new application to start creating flags."
+            body={
+              applicationsManaged
+                ? 'Your identity provider assigns applications to teams.'
+                : 'Create a new application to start creating flags.'
+            }
           />
         ) : null}
         <Pagination
