@@ -21,6 +21,7 @@ import getCorsOrigins from './utils/getCorsOrigins.js';
 import normalizeTeamName from 'utils/normalizeTeamName.js';
 import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
+import { createIdentityHooks, identityDisabledPaths } from 'utils/identityHooks.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
 import { getAuthConfig, type SsoConfig } from './utils/getAuthConfig.js';
@@ -36,6 +37,7 @@ const ssoConfig = 'sso' in authConfig ? authConfig.sso : undefined;
 
 const db = drizzle(pool);
 const withTransaction = createWithTransaction(db);
+const identityHooks = createIdentityHooks(authConfig.identityPolicy);
 
 function createSsoPlugin(config: SsoConfig) {
   return sso({
@@ -70,6 +72,8 @@ export const organizationRoles = {
 
 // Exported for direct unit testing since better-auth does not expose plugin hook options on `auth.options`.
 export async function beforeCreateTeam({ team }: HookParameters<'beforeCreateTeam'>) {
+  await identityHooks.organizationHooks.beforeCreateTeam();
+
   const name = normalizeTeamName(team.name);
   const repositories = createRepositories(db);
   const existingTeam = await repositories.teamsRepository.findByName(team.organizationId, name);
@@ -168,6 +172,7 @@ export const auth = betterAuth({
     },
     user: {
       create: {
+        before: identityHooks.beforeCreateUser,
         after: async (user) => {
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;
@@ -209,12 +214,14 @@ export const auth = betterAuth({
       roles: organizationRoles,
       membershipLimit: 1000000,
       organizationHooks: {
+        ...identityHooks.organizationHooks,
         beforeCreateTeam,
         afterCreateTeam,
       },
     }),
     ...(ssoConfig ? [createSsoPlugin(ssoConfig)] : []),
   ],
+  disabledPaths: identityDisabledPaths(authConfig.identity.modes),
   // Only a private-network IdP (local Keycloak, VPN) is trusted: trusted origins skip better-auth's SSRF checks.
   trustedOrigins: [
     ...getCorsOrigins(),

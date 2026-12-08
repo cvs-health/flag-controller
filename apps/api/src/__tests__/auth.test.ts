@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { organization } from 'better-auth/plugins';
 import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 
 import { SYSTEM } from '../constants/common.js';
 import { afterCreateTeam, auth, beforeCreateTeam, organizationRoles } from '../auth.js';
+import type { createIdentityHooks } from '../utils/identityHooks.js';
 import { mockRepositories } from 'test/testUtils.js';
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +16,28 @@ const mocks = vi.hoisted(() => ({
   getBySlug: vi.fn(),
   getTeamByName: vi.fn(),
   addMembers: vi.fn(),
+  identityHooks: undefined as ReturnType<typeof createIdentityHooks> | undefined,
+  disabledPaths: undefined as string[] | undefined,
 }));
+
+vi.mock('../utils/identityHooks.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/identityHooks.js')>();
+
+  return {
+    ...actual,
+    createIdentityHooks: (...args: Parameters<typeof actual.createIdentityHooks>) => {
+      mocks.identityHooks = actual.createIdentityHooks(...args);
+      return mocks.identityHooks;
+    },
+    identityDisabledPaths: (...args: Parameters<typeof actual.identityDisabledPaths>) => {
+      mocks.disabledPaths = actual.identityDisabledPaths(...args);
+      return mocks.disabledPaths;
+    },
+  };
+});
+
+// auth.ts builds the plugin once on load, and the clearAllMocks calls below would drop this call.
+const organizationOptions = vi.mocked(organization).mock.calls[0]?.[0];
 
 vi.mock('../utils/createRepositories.js', () => ({
   default: vi.fn(() => ({
@@ -165,8 +188,13 @@ describe('auth database hooks', () => {
     });
 
     describe('with IDENTITY_DEFAULT_TEAM=false', () => {
+      const { identityHooks: loadedHooks, disabledPaths: loadedPaths } = mocks;
+
       afterEach(() => {
         vi.unstubAllEnvs();
+        // Reloading auth.ts below replaced the hooks and paths the later tests compare against.
+        mocks.identityHooks = loadedHooks;
+        mocks.disabledPaths = loadedPaths;
       });
 
       it('neither creates nor joins the default team', async () => {
@@ -270,6 +298,43 @@ describe('auth database hooks', () => {
         subjectType: SubjectType.Team,
       });
     });
+  });
+});
+
+describe('identity modes in the Better Auth options', () => {
+  function identityHooks() {
+    if (!mocks.identityHooks) {
+      throw new Error('auth.ts did not create the identity hooks');
+    }
+    return mocks.identityHooks;
+  }
+
+  it('refuses sign-ups through the user create hook', () => {
+    expect(auth.options.databaseHooks.user.create.before).toBe(identityHooks().beforeCreateUser);
+  });
+
+  it('turns off the endpoints the identity modes disable', () => {
+    expect(mocks.disabledPaths).toBeDefined();
+    expect(auth.options.disabledPaths).toBe(mocks.disabledPaths);
+  });
+
+  it('passes every identity hook to the plugin', () => {
+    // auth.ts's own beforeCreateTeam runs the identity check, so the next test checks it by calling it.
+    const { beforeCreateTeam: _ownHook, ...hooks } = identityHooks().organizationHooks;
+
+    expect(organizationOptions?.organizationHooks).toMatchObject(hooks);
+  });
+
+  it('runs the identity check when Better Auth creates a team', async () => {
+    const check = vi.spyOn(identityHooks().organizationHooks, 'beforeCreateTeam');
+    const organization = { createdAt: new Date(), id: 'org-1', name: 'default', slug: 'default' };
+
+    await organizationOptions?.organizationHooks?.beforeCreateTeam?.({
+      team: { name: 'payments-platform', organizationId: organization.id },
+      organization,
+    });
+
+    expect(check).toHaveBeenCalledOnce();
   });
 });
 

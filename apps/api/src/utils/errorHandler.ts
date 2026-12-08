@@ -62,7 +62,7 @@ function toAppError(error: unknown) {
 }
 
 /** 5xx at `error` with the original error; 4xx at `info`, so alerts are not swamped by client errors. */
-function logAppError(request: FastifyRequest, appError: AppError, original: unknown) {
+export function logAppError(request: FastifyRequest, appError: AppError, original: unknown) {
   const payload = {
     code: appError.code,
     status: appError.status,
