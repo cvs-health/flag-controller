@@ -5,7 +5,6 @@
 
 import type { CarbonIconType } from '@carbon/icons-react';
 import { OverflowMenuItem, type OverflowMenuItemProps } from '@carbon/react';
-import classNames from 'classnames';
 
 import styles from './OverflowIconMenuItem.module.scss';
 
@@ -18,7 +17,6 @@ export function OverflowIconMenuItem({ icon: Icon, itemText, ...rest }: Overflow
   return (
     <OverflowMenuItem
       {...rest}
-      className={classNames(rest.className, styles.menuItem)}
       itemText={
         <span className={styles.itemText}>
           <Icon size={16} aria-label={itemText} />

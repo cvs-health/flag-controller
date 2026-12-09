@@ -27,7 +27,7 @@ export function ActionTableCell({ rowId, items }: ActionTableCellProps) {
 
   return (
     <TableCell>
-      <OverflowMenu aria-label="Actions" size="md" autoAlign menuOptionsClass={styles.menu}>
+      <OverflowMenu aria-label="Actions" size="md" autoAlign>
         {items.map(({ icon: Icon, label, ...rest }) =>
           Icon ? (
             <OverflowIconMenuItem

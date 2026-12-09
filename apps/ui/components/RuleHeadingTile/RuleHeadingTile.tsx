@@ -3,31 +3,26 @@
 
 'use client';
 
+import type { ReactNode } from 'react';
 import classNames from 'classnames';
-import { Delete, Edit, Copy } from '@carbon/icons-react';
-import { InlineNotification, OverflowMenu, Section, Tile } from '@carbon/react';
+import { InlineNotification, Section, Tile } from '@carbon/react';
 
-import { OverflowIconMenuItem } from '../OverflowIconMenuItem/OverflowIconMenuItem';
 import styles from './RuleHeadingTile.module.scss';
 
 interface RuleHeadingTileProps {
+  actions?: ReactNode;
   hasErrors?: boolean;
   heading: string;
   label: string;
   markedForRemoval?: boolean;
-  onCopy?: () => void;
-  onEdit?: () => void;
-  onRemove?: () => void;
 }
 
 export default function RuleHeadingTile({
+  actions,
   hasErrors = false,
   heading,
   label,
   markedForRemoval = false,
-  onCopy,
-  onEdit,
-  onRemove,
 }: RuleHeadingTileProps) {
   return (
     <Tile className={styles.root}>
@@ -54,20 +49,7 @@ export default function RuleHeadingTile({
           <span className={classNames('cds--label', styles.label)}>{label}</span>
           <div className={styles.key}>{heading}</div>
         </div>
-        <OverflowMenu menuOptionsClass={styles.menuOptions}>
-          {onEdit && <OverflowIconMenuItem disabled={markedForRemoval} icon={Edit} itemText="Edit" onClick={onEdit} />}
-          {onCopy && (
-            <OverflowIconMenuItem
-              disabled={markedForRemoval}
-              icon={Copy}
-              itemText="Copy to Production"
-              onClick={onCopy}
-            />
-          )}
-          {onRemove && (
-            <OverflowIconMenuItem disabled={markedForRemoval} icon={Delete} itemText="Delete" onClick={onRemove} />
-          )}
-        </OverflowMenu>
+        {actions}
       </Section>
     </Tile>
   );

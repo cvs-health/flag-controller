@@ -39,6 +39,7 @@ async function postCopyRule(fastify: FastifyInstance) {
     Body: FromSchema<typeof bodySchema>;
     Params: FromSchema<typeof paramsSchema>;
   }>('/rules/:ruleId/copy', { schema }, async (request, reply) => {
+    console.log('post copy rule', request.params.ruleId, request.body);
     const result = await fastify.services.rulesService.duplicateRule(
       {
         existingRuleId: request.params.ruleId,

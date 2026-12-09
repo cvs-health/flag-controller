@@ -212,11 +212,12 @@ export function FeatureFlagRulesForm({
             <SkeletonPlaceholder className={styles.skeleton} />
           ) : (
             <RulesList
+              environment={environment}
+              environments={normalizedEnvironments}
               defaultVariationId={defaultVariationId}
               rules={rules}
               segments={segments}
               variations={variations}
-              environment={{ id: environment.id, key: environment.key }}
             />
           )}
           <input type="hidden" name="applicationId" value={applicationId} readOnly />

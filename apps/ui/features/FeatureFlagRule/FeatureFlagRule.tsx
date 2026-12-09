@@ -8,12 +8,12 @@ import {
   Button,
   ExpandableTile,
   Layer,
-  MenuButton,
   MenuItem,
+  OverflowMenu,
   Stack,
   TileAboveTheFoldContent,
   TileBelowTheFoldContent,
-} from '../../components/Carbon';
+} from '@carbon/react';
 import {
   type FlagVariationsTableColumns,
   type FractionalsTableColumns,
@@ -25,6 +25,7 @@ import {
   Clause,
 } from 'shared-types';
 import { type ChangeEvent, type FocusEvent, useMemo, useState } from 'react';
+import { Delete, Edit, Copy } from '@carbon/icons-react';
 
 import CircleBadge from '../../components/CircleBadge/CircleBadge';
 import Divider from '../../components/Divider/Divider';
@@ -33,8 +34,11 @@ import generateConditionId from '../../utils/generateConditionId';
 import getCurrentTimeZone from '../../utils/getCurrentTimeZone';
 import mapIdTo from '../../utils/mapIdTo';
 import styles from './FeatureFlagRule.module.scss';
+import type { Environment } from '../../typings/environments';
 import type { RuleConditionWithId, FeatureFlagRuleSummary } from '../../typings/rules';
 import { ContextRuleCondition } from '../../components/ContextRuleCondition/ContextRuleCondition';
+import { MenuButton } from '../../components/Carbon';
+import { OverflowIconMenuItem } from '../../components/OverflowIconMenuItem/OverflowIconMenuItem';
 import { RuleConditional, SegmentRuleConditional } from '../../typings/rules';
 import { RuleKeyInput } from '../../components/RuleKeyInput/RuleKeyInput';
 import { RuleServeSelect } from '../../components/RuleServeSelect/RuleServeSelect';
@@ -43,11 +47,13 @@ import { SegmentRuleCondition } from '../../components/SegmentRuleCondition/Segm
 import { TimeRuleCondition } from '../../components/TimeRuleCondition/TimeRuleCondition';
 import { WEIGHTED_ROLLOUT_ID } from '../../constants/rules';
 import { WeightRollout } from '../WeightRollout/WeightRollout';
+import { environmentLabels } from '../../constants/common';
 import { parseFeatureFlagRule } from '../../utils/parseFeatureFlagRule';
 
 interface FeatureFlagRuleProps {
   assignedKey: string;
   className?: string;
+  copyToEnvironment: Environment;
   defaultConditions: RuleConditionWithId[];
   id: string;
   newRule?: boolean;
@@ -63,6 +69,7 @@ interface FeatureFlagRuleProps {
 export function FeatureFlagRule({
   assignedKey,
   className = '',
+  copyToEnvironment,
   defaultConditions = [],
   id,
   newRule = false,
@@ -180,22 +187,32 @@ export function FeatureFlagRule({
   return (
     <div id={`rule-${id}`} className={classNames(styles.root, className)}>
       <RuleHeadingTile
+        actions={
+          <OverflowMenu>
+            <OverflowIconMenuItem icon={Edit} itemText="Edit" onClick={toggleExpanded} />
+            {!newRule && (
+              <OverflowIconMenuItem
+                icon={Copy}
+                itemText={`Copy to ${environmentLabels[copyToEnvironment.key]}`}
+                onClick={handleCopyRule}
+              />
+            )}
+            <OverflowIconMenuItem icon={Delete} itemText="Delete" onClick={handleRemoveRule} />
+          </OverflowMenu>
+        }
         hasErrors={formInvalid}
         heading={newRule ? 'New Rule' : assignedKey}
         label="Rule key"
-        onCopy={handleCopyRule}
-        onEdit={toggleExpanded}
-        onRemove={handleRemoveRule}
       />
       <ExpandableTile onClick={toggleExpanded} expanded={expanded}>
         <TileAboveTheFoldContent>
           <div className={styles.above}>
             <RuleSummary
-              segments={segmentsById}
               conditions={summary.conditions}
-              variations={variations}
-              serveVariationId={summary.serveVariationId}
+              segments={segmentsById}
               serveFractional={summary.serveFractional}
+              serveVariationId={summary.serveVariationId}
+              variations={variations}
             />
             {expanded && (
               <Button

@@ -2,34 +2,37 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Activity, Fragment, useMemo, useState } from 'react';
-import type { FlagVariationsTableColumns, SegmentsTableColumns } from 'shared-types';
+import { EnvironmentKey, type FlagVariationsTableColumns, type SegmentsTableColumns } from 'shared-types';
 import { Stack } from '@carbon/react';
 
-import type { FeatureFlagRuleSummary, PendingFeatureFlagRule } from '../../typings/rules';
-import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
-import { DefaultRule } from '../DefaultRule/DefaultRule';
-import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
 import generateConditionId from '../../utils/generateConditionId';
-import { CopyRuleModal } from '../CopyRuleModal/CopyRuleModal';
 import type { Environment } from '../../typings/environments';
+import type { PendingFeatureFlagRule } from '../../typings/rules';
+import { CopyRuleModal, type RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
+import { DefaultRule } from '../DefaultRule/DefaultRule';
+import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
+import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
+import { createPortal } from 'react-dom';
 
 interface RulesListProps {
   defaultVariationId: string;
+  environment: Environment;
+  environments: Environment[];
   rules: PendingFeatureFlagRule[];
   segments: SegmentsTableColumns[];
   variations: FlagVariationsTableColumns[];
-  environment: Environment;
 }
 
-interface RuleToCopy {
-  id: string;
-  key: string;
-  summary: FeatureFlagRuleSummary;
-}
-
-export default function RulesList({ defaultVariationId, rules, segments, variations, environment }: RulesListProps) {
-  const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
+export default function RulesList({
+  defaultVariationId,
+  environment,
+  environments,
+  rules,
+  segments,
+  variations,
+}: RulesListProps) {
   const [ruleToCopy, setRuleToCopy] = useState<RuleToCopy | null>(null);
+  const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
   const rulesWithIdConditions = useMemo(
     () =>
       rules.map((rule) => ({
@@ -41,6 +44,13 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
       })),
     [rules],
   );
+  const copyToEnvironment = useMemo(() => {
+    const copyToEnvironmentKey =
+      environment.key === EnvironmentKey.Development ? EnvironmentKey.Production : EnvironmentKey.Development;
+    const copyToEnvironment = environments.find((environment) => environment.key === copyToEnvironmentKey);
+
+    return copyToEnvironment || environment;
+  }, [environment, environments]);
 
   function handleRemoveRule(ruleId: string) {
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: true });
@@ -93,6 +103,7 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
                 defaultConditions={rule.conditions}
                 id={rule.id}
                 newRule={newRule}
+                copyToEnvironment={copyToEnvironment}
                 onCopyRule={handleCopyRule}
                 onRemoveRule={handleRemoveRule}
                 orderPosition={index}
@@ -122,17 +133,20 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
           </Fragment>
         );
       })}
-
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
-      {ruleToCopy && (
-        <CopyRuleModal
-          existingRule={ruleToCopy}
-          onClose={handleCloseCopyRuleModal}
-          onSuccess={handleCopyRuleSuccess}
-          open
-          environment={environment}
-        />
-      )}
+      {ruleToCopy &&
+        createPortal(
+          <CopyRuleModal
+            existingRule={ruleToCopy}
+            onClose={handleCloseCopyRuleModal}
+            onSuccess={handleCopyRuleSuccess}
+            open
+            environment={copyToEnvironment}
+            variations={variations}
+            segments={segments}
+          />,
+          window.document.body,
+        )}
     </Stack>
   );
 }

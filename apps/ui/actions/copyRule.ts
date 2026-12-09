@@ -19,6 +19,8 @@ async function copyRule(prevState: CopyRuleActionState, formData: FormData): Pro
     newRuleKey: rawFormData.newRuleKey,
     toEnvironmentId: rawFormData.toEnvironmentId,
   });
+  console.log('raw form data', rawFormData);
+  console.log('validated fields', validatedFields);
 
   if (!validatedFields.success) {
     return {
@@ -30,8 +32,10 @@ async function copyRule(prevState: CopyRuleActionState, formData: FormData): Pro
   }
 
   const parsedFormData = validatedFields.data;
+  console.log('parsed form data', parsedFormData);
 
   try {
+    console.log('calling');
     await postCopyRule({
       existingRuleId: parsedFormData.existingRuleId,
       newRuleKey: parsedFormData.newRuleKey,
@@ -43,6 +47,7 @@ async function copyRule(prevState: CopyRuleActionState, formData: FormData): Pro
       status: ActionStatus.Success,
     };
   } catch (error) {
+    console.log('error', error);
     return {
       ...prevState,
       form: parsedFormData,

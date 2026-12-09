@@ -15,7 +15,7 @@ async function postCopyRule(requestPayload: CopyRulePayload) {
   return await apiRequest(postCopyRuleUrl(requestPayload.existingRuleId), {
     method: 'POST',
     body: {
-      ruleKey: requestPayload.newRuleKey,
+      newRuleKey: requestPayload.newRuleKey,
       toEnvironmentId: requestPayload.toEnvironmentId,
     },
   });
