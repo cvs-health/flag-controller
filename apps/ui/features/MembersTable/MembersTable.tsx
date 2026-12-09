@@ -6,7 +6,6 @@
 import { useState } from 'react';
 import { Add, Delete } from '@carbon/icons-react';
 import {
-  Button,
   DataTable,
   Table,
   TableBody,
@@ -27,6 +26,8 @@ import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCel
 import { AddMembersModal } from '../AddMembersModal/AddMembersModal';
 import { ColumnSortingDirection } from '../../typings/api';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
+import { useIsIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveMemberModal } from '../RemoveMemberModal/RemoveMemberModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -44,6 +45,7 @@ export function MembersTable({ teamId }: MembersTableProps) {
   const tableParams = useTableParams('name', ColumnSortingDirection.ASC);
   const [removeMemberId, setRemoveMemberId] = useState('');
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
+  const membersManaged = useIsIdentityManaged('teams');
   const getTeamMembersQuery = useGetTeamMembersQuery(teamId, tableParams.pagination);
   const members = getTeamMembersQuery.data?.data || [];
   const memberToRemove = members.find((m) => m.id === removeMemberId);
@@ -79,9 +81,15 @@ export function MembersTable({ teamId }: MembersTableProps) {
       <TableContainer title="Members">
         <TableToolbar>
           <TableToolbarContent>
-            <Button type="button" renderIcon={Add} onClick={toggleAddMembersModal}>
+            <IdentityManagedButton
+              managed={membersManaged}
+              reason="Team members are added in your identity provider"
+              type="button"
+              renderIcon={Add}
+              onClick={toggleAddMembersModal}
+            >
               Add members
-            </Button>
+            </IdentityManagedButton>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={members} headers={headers} size="xl">
@@ -114,6 +122,7 @@ export function MembersTable({ teamId }: MembersTableProps) {
                             {
                               label: 'Remove member',
                               isDelete: true,
+                              disabled: membersManaged,
                               icon: Delete,
                               onClick: () => handleRemoveMember(row.id),
                             },

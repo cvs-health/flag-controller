@@ -8,7 +8,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Button,
   DataTable,
   Pagination,
   Table,
@@ -30,6 +29,8 @@ import useTableParams from '../../hooks/useTableParams';
 import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCell';
 import { CreateTeamModal } from '../CreateTeamModal/CreateTeamModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
+import { useIsIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -37,6 +38,7 @@ export function TeamsTable() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const tableParams = useTableParams();
+  const teamsManaged = useIsIdentityManaged('teams');
   const getTeamsQuery = useGetTeamsQuery(tableParams.pagination);
   const [createTeamModalOpen, setCreateTeamModalOpen] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<Pick<Team, 'id' | 'name'> | null>(null);
@@ -93,9 +95,16 @@ export function TeamsTable() {
       <TableContainer title="All Teams">
         <TableToolbar>
           <TableToolbarContent>
-            <Button type="button" onClick={toggleCreateTeamModal} size="lg" renderIcon={Add}>
+            <IdentityManagedButton
+              managed={teamsManaged}
+              reason="Teams are created in your identity provider"
+              type="button"
+              onClick={toggleCreateTeamModal}
+              size="lg"
+              renderIcon={Add}
+            >
               Create team
-            </Button>
+            </IdentityManagedButton>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={rows} headers={headers} size="xl">
@@ -129,6 +138,7 @@ export function TeamsTable() {
                             icon: Delete,
                             onClick: () => handleRemoveTeamClick(row.id),
                             isDelete: true,
+                            disabled: teamsManaged,
                           },
                         ]}
                       />
