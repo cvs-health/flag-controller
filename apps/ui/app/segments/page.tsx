@@ -37,6 +37,7 @@ function Segments() {
   const scope = searchParams.get('scope') === Scope.All ? Scope.All : Scope.Me;
   const router = useRouter();
   const [showCreateSegmentModal, setShowCreateSegmentModal] = useState(false);
+  const segmentsDocumentationUrl = t(($) => $.ui.segmentsDocumentationUrl);
 
   function toggleCreateSegmentModal() {
     setShowCreateSegmentModal(!showCreateSegmentModal);
@@ -59,15 +60,17 @@ function Segments() {
               A segment is a reusable group of users or contexts, defined by shared attributes or an explicit list, that
               you can target in feature flag rules.
             </p>
-            <ToggletipActions>
-              <Link
-                href={t(($) => $.ui.segmentsDocumentationUrl)}
-                target="_blank"
-                aria-label="Learn more about segments (opens in a new tab)"
-              >
-                Learn more
-              </Link>
-            </ToggletipActions>
+            {segmentsDocumentationUrl ? (
+              <ToggletipActions>
+                <Link
+                  href={segmentsDocumentationUrl}
+                  target="_blank"
+                  aria-label="Learn more about segments (opens in a new tab)"
+                >
+                  Learn more
+                </Link>
+              </ToggletipActions>
+            ) : null}
           </ToggletipContent>
         </Toggletip>
       </Stack>
