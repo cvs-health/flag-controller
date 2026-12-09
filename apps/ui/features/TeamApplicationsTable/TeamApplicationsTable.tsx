@@ -12,7 +12,6 @@ import { type ChangeEvent, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
-  Button,
   DataTable,
   Pagination,
   Table,
@@ -31,6 +30,8 @@ import useTableParams from '../../hooks/useTableParams';
 import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCell';
 import { CreateApplicationModal } from '../CreateApplicationModal/CreateApplicationModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
+import { APPLICATIONS_MANAGED_LABEL, useIsIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveApplicationModal } from '../RemoveApplicationModal/RemoveApplicationModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -42,6 +43,7 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
   const router = useRouter();
   const tableParams = useTableParams();
   const [searchApplicationName, setSearchApplicationName] = useState('');
+  const applicationsManaged = useIsIdentityManaged('applications');
   const getTeamApplicationsQuery = useGetTeamApplicationsQuery(teamId, tableParams.pagination, {
     enabled: !!teamId,
   });
@@ -109,9 +111,15 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
               placeholder="Search by application name"
               defaultValue={searchApplicationName}
             />
-            <Button type="button" renderIcon={Add} onClick={toggleCreateApplicationModal}>
+            <IdentityManagedButton
+              managed={applicationsManaged}
+              reason={APPLICATIONS_MANAGED_LABEL}
+              type="button"
+              renderIcon={Add}
+              onClick={toggleCreateApplicationModal}
+            >
               Create application
-            </Button>
+            </IdentityManagedButton>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={filteredRows} headers={headers} size="xl">
@@ -145,6 +153,7 @@ export function TeamApplicationsTable({ teamId = '' }: TeamApplicationsTableProp
                             icon: Delete,
                             onClick: handleRemoveApplication,
                             isDelete: true,
+                            disabled: applicationsManaged,
                           },
                         ]}
                       />
