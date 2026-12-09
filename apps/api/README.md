@@ -252,6 +252,12 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 - [better-auth SSO plugin](https://www.better-auth.com/docs/plugins/sso)
 - [OpenID Connect Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html)
 
+#### Identity ownership modes
+
+`IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
+
+With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
+
 #### Auth route handler (passthrough to better-auth)
 
 `src/utils/authHandler.ts` acts as a bridge between Fastify and better-auth's web-standard `Request`/`Response` API:

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FastifyInstance } from 'fastify';
+import { IdentityMode } from 'shared-types';
 
 import { getPublicConfig } from '../../../utils/getAuthConfig.js';
 
@@ -24,7 +25,7 @@ const schema = {
           },
         },
         features: { type: 'object', additionalProperties: true },
-        modes: { type: 'object', additionalProperties: true },
+        modes: { type: 'object', additionalProperties: { type: 'string', enum: Object.values(IdentityMode) } },
       },
       required: ['authProviders', 'features', 'modes'],
     },

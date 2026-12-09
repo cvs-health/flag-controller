@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import { type IdentityModes, LOCAL_IDENTITY_MODES } from 'shared-types';
 import { vi } from 'vitest';
 
 import createApplicationsService from 'services/applicationsService.js';
@@ -53,6 +54,7 @@ const serviceConfig = {
     usersService: mockServices.users,
     variationsService: mockServices.variations,
   },
+  identityModes: LOCAL_IDENTITY_MODES,
 };
 
 export const createServiceWithMocks = {
@@ -70,3 +72,10 @@ export const createServiceWithMocks = {
   users: createUsersService(serviceConfig),
   variations: createVariationsService(serviceConfig),
 };
+
+/** Services whose writes follow the given identity modes, for per-mode tests. Unset entities stay local. */
+export function createServicesWithModes(modes: Partial<IdentityModes>) {
+  const config = { ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } };
+
+  return { applications: createApplicationsService(config), teams: createTeamsService(config) };
+}
