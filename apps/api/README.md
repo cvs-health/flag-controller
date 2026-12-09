@@ -254,9 +254,13 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 #### Identity ownership modes
 
-`IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
+`IDENTITY_USERS_MODE`, `IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
 
-With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
+With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. With external users, sign-in can't create an account the directory didn't provision, and `/update-user` is refused.
+
+The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATHS`. Add new Better Auth write endpoints to that list when upgrading. Server-side `auth.api` calls skip the check, so provisioning can use them. `GET /api/config` returns the modes to the UI.
+
+`IDENTITY_DEFAULT_TEAM=true` needs local teams. It defaults to false with external teams, and then new users join no team.
 
 | Set to `external` | API refuses | UI disables |
 | --- | --- | --- |

@@ -22,7 +22,7 @@ describe('getAuthConfig', () => {
       socialProviders: {
         github: { clientId: 'test-github-client-id', clientSecret: 'test-github-client-secret' },
       },
-      identity: { modes: LOCAL_IDENTITY_MODES },
+      identity: { modes: LOCAL_IDENTITY_MODES, defaultTeam: true },
     });
   });
 
@@ -87,7 +87,7 @@ describe('getAuthConfig with AUTH_PROVIDER=sso', () => {
           overrideUserInfo: true,
         },
       },
-      identity: { modes: LOCAL_IDENTITY_MODES },
+      identity: { modes: LOCAL_IDENTITY_MODES, defaultTeam: true },
     });
   });
 
@@ -172,7 +172,7 @@ describe('getPublicConfig', () => {
     const publicConfig = JSON.stringify(getPublicConfig());
 
     expect(publicConfig).toBe(
-      '{"authProviders":[{"id":"sso","kind":"oidc"}],"features":{},"modes":{"teams":"local","applications":"local"}}',
+      '{"authProviders":[{"id":"sso","kind":"oidc"}],"features":{},"modes":{"users":"local","teams":"local","applications":"local"}}',
     );
     expect(publicConfig).not.toContain(clientSecret);
     expect(publicConfig).not.toContain('sso.example.com');
@@ -180,21 +180,28 @@ describe('getPublicConfig', () => {
 });
 
 describe('identity config', () => {
+  async function readIdentity() {
+    return (await initializeAuthConfig()).identity;
+  }
+
   it('defaults every mode to local when unset', async () => {
+    vi.stubEnv('IDENTITY_USERS_MODE', undefined);
     vi.stubEnv('IDENTITY_TEAMS_MODE', undefined);
     vi.stubEnv('IDENTITY_APPLICATIONS_MODE', undefined);
 
-    expect((await initializeAuthConfig()).identity.modes).toEqual(LOCAL_IDENTITY_MODES);
+    expect((await readIdentity()).modes).toEqual(LOCAL_IDENTITY_MODES);
   });
 
   it('accepts explicit local modes', async () => {
+    vi.stubEnv('IDENTITY_USERS_MODE', 'local');
     vi.stubEnv('IDENTITY_TEAMS_MODE', 'local');
     vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'local');
 
-    expect((await initializeAuthConfig()).identity.modes).toEqual(LOCAL_IDENTITY_MODES);
+    expect((await readIdentity()).modes).toEqual(LOCAL_IDENTITY_MODES);
   });
 
   it.each([
+    ['IDENTITY_USERS_MODE', 'users'],
     ['IDENTITY_TEAMS_MODE', 'teams'],
     ['IDENTITY_APPLICATIONS_MODE', 'applications'],
   ])('fails startup when %s is external and no source provisions %s', async (name, entity) => {
@@ -212,11 +219,22 @@ describe('identity config', () => {
     await expect(initializeAuthConfig()).rejects.toThrow('IDENTITY_TEAMS_MODE=external needs a provisioning source');
   });
 
-  it('fails startup on an invalid mode', async () => {
-    vi.stubEnv('IDENTITY_TEAMS_MODE', 'blended');
+  it('lets IDENTITY_DEFAULT_TEAM=false turn the default team off', async () => {
+    vi.stubEnv('IDENTITY_DEFAULT_TEAM', 'false');
 
-    await expect(initializeAuthConfig()).rejects.toThrow(
-      'IDENTITY_TEAMS_MODE must be local or external, got "blended"',
-    );
+    expect((await readIdentity()).defaultTeam).toBe(false);
+  });
+
+  it.each([
+    [{ IDENTITY_TEAMS_MODE: 'blended' }, 'IDENTITY_TEAMS_MODE must be local or external, got "blended"'],
+    [{ IDENTITY_DEFAULT_TEAM: 'yes' }, 'IDENTITY_DEFAULT_TEAM must be true or false, got "yes"'],
+    [
+      { IDENTITY_TEAMS_MODE: 'external', IDENTITY_DEFAULT_TEAM: 'true' },
+      'IDENTITY_DEFAULT_TEAM=true needs IDENTITY_TEAMS_MODE=local',
+    ],
+  ])('fails startup on %o', async (env, message) => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+
+    await expect(initializeAuthConfig()).rejects.toThrow(message);
   });
 });

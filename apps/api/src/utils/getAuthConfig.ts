@@ -35,9 +35,20 @@ function readList(name: string) {
     .filter(Boolean);
 }
 
+function readBoolean(name: string, fallback: boolean) {
+  const value = readEnv(name) ?? String(fallback);
+
+  if (value !== 'true' && value !== 'false') {
+    fail(`${name} must be true or false, got "${value}"`);
+  }
+
+  return value === 'true';
+}
+
 type IdentityModeEnvName = `IDENTITY_${Uppercase<keyof IdentityModes>}_MODE`;
 
 const IDENTITY_MODE_ENV = {
+  users: 'IDENTITY_USERS_MODE',
   teams: 'IDENTITY_TEAMS_MODE',
   applications: 'IDENTITY_APPLICATIONS_MODE',
 } as const satisfies Record<keyof IdentityModes, IdentityModeEnvName>;
@@ -48,10 +59,6 @@ function readIdentityMode(entity: keyof IdentityModes) {
 
   if (value !== IdentityMode.Local && value !== IdentityMode.External) {
     fail(`${name} must be local or external, got "${value}"`);
-  }
-
-  if (value === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
-    fail(`${name}=external needs a provisioning source for ${entity}, and none is registered`);
   }
 
   return value;
@@ -133,11 +140,22 @@ function isAuthProviderId(id: string): id is keyof typeof AUTH_PROVIDERS {
 
 function readIdentityConfig() {
   const modes: IdentityModes = {
+    users: readIdentityMode('users'),
     teams: readIdentityMode('teams'),
     applications: readIdentityMode('applications'),
   };
+  const defaultTeam = readBoolean('IDENTITY_DEFAULT_TEAM', modes.teams === IdentityMode.Local);
 
-  return { modes };
+  if (defaultTeam && modes.teams === IdentityMode.External) {
+    fail('IDENTITY_DEFAULT_TEAM=true needs IDENTITY_TEAMS_MODE=local');
+  }
+  for (const entity of Object.keys(modes) as (keyof IdentityModes)[]) {
+    if (modes[entity] === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
+      fail(`${IDENTITY_MODE_ENV[entity]}=external needs a provisioning source for ${entity}, and none is registered`);
+    }
+  }
+
+  return { modes, defaultTeam };
 }
 
 async function readAuthConfig() {

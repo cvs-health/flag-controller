@@ -1,9 +1,30 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { IDENTITY_MANAGED_DETAILS, IdentityMode, type IdentityModes } from 'shared-types';
+import { APIError } from 'better-auth/api';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, IdentityMode, type IdentityModes } from 'shared-types';
 
 import { IdentityManagedError } from '../errors/AppError.js';
+
+// Better Auth endpoints that write what the identity provider owns. Server-side auth.api calls don't
+// go through authHandler, so provisioning can still use them.
+const AUTH_PATHS: Record<keyof IdentityModes, string[]> = {
+  users: ['/update-user'],
+  teams: [
+    '/organization/create-team',
+    '/organization/update-team',
+    '/organization/remove-team',
+    '/organization/add-team-member',
+    '/organization/remove-team-member',
+    // Each of these also changes team memberships.
+    '/organization/delete',
+    '/organization/invite-member',
+    '/organization/accept-invitation',
+    '/organization/leave',
+    '/organization/remove-member',
+  ],
+  applications: [],
+};
 
 /**
  * Entities a registered provisioning source (SCIM, the bulk endpoint) can manage. Startup refuses an
@@ -23,5 +44,21 @@ export function assertLocallyManaged(modes: IdentityModes, entity: keyof Identit
       detail: IDENTITY_MANAGED_DETAILS[entity],
       context: { entity },
     });
+  }
+}
+
+/** Refuses a Better Auth endpoint, given its path below the auth base path, that writes an entity the identity provider owns. */
+export function assertAuthPathLocallyManaged(modes: IdentityModes, path: string) {
+  for (const [entity, paths] of Object.entries(AUTH_PATHS)) {
+    if (paths.includes(path)) {
+      assertLocallyManaged(modes, entity as keyof IdentityModes);
+    }
+  }
+}
+
+/** With external users, sign-in can't create an account. Better Auth sends the sign-in back to the login page with this code. */
+export function assertCanSignUp(modes: IdentityModes) {
+  if (modes.users === IdentityMode.External) {
+    throw new APIError('FORBIDDEN', { code: ErrorCode.IdentityManaged, message: IDENTITY_MANAGED_DETAILS.users });
   }
 }

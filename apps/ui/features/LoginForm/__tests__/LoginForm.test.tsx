@@ -169,6 +169,10 @@ describe('LoginForm', () => {
       'sso_protocol_not_supported',
       'Your identity provider uses a sign-in protocol this deployment does not support. Contact your administrator.',
     ],
+    [
+      'IDENTITY_MANAGED',
+      'Your account has not been provisioned by your identity provider. Contact your administrator.',
+    ],
     ['anything_else', 'Sign-in failed. Please try again or contact your administrator.'],
   ])('explains a rejected sign-in with code %s', async (code, message) => {
     render(
