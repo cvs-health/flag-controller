@@ -62,14 +62,17 @@ function createAuthorizationService({ repositories }: { repositories: Repositori
   };
 
   async function assertCanWrite(userId: string, resource: AuthorizedResource, id: string | string[]): Promise<void> {
+    console.log('assertCanWrite called for user', userId, 'resource', resource, 'id', id);
     const ids = [...new Set(Array.isArray(id) ? id : [id])];
     if (ids.length === 0) return;
 
     const { teamIds } = await teamsRepository.getAccessScope(userId);
     const memberOf = new Set(teamIds);
+    console.log('user is member of teams', teamIds);
 
     // Both denials share the generic detail: which one fired would reveal whether the resource exists.
     const owningTeamIds = await Promise.all(ids.map((entityId) => findOwningTeamId(resource, entityId)));
+    console.log('owningTeamIds', owningTeamIds);
     for (const teamId of owningTeamIds) {
       if (teamId === null) {
         throw new ForbiddenError({
@@ -78,6 +81,7 @@ function createAuthorizationService({ repositories }: { repositories: Repositori
         });
       }
       if (!memberOf.has(teamId)) {
+        console.log('user is not a member of team', teamId, 'resource', resource);
         throw new ForbiddenError({
           message: 'You are not a member of the team that owns this resource',
           context: { reason: AuthorizationDenialReason.NotAMember, resource, teamId },

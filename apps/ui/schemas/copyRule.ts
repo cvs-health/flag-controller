@@ -3,8 +3,13 @@
 
 import { z } from 'zod';
 
+export enum CopyRuleStep {
+  Confirmation = 'confirmation',
+  DuplicateKey = 'duplicateKey',
+}
+
 export const copyRuleSchema = z.object({
-  newRuleKey: z.string(),
+  newRuleKey: z.string().min(1, 'Rule key is required.'),
   existingRuleId: z.string().min(1),
   toEnvironmentId: z.string().min(1),
 });

@@ -3,13 +3,14 @@
 
 import type { FlagVariationsTableColumns } from 'shared-types';
 import { Button, ComposedModal, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
-import { type SubmitEvent, useActionState } from 'react';
+import { type SubmitEvent, useActionState, useEffect } from 'react';
 
 import copyRule, { type CopyRuleActionState } from '../../actions/copyRule';
 import styles from './CopyRuleModal.module.scss';
 import type { Environment } from '../../typings/environments';
 import type { FeatureFlagRuleSummary } from '../../typings/rules';
 import { ActionStatus } from '../../typings/common';
+import { CopyRuleStep } from '../../schemas/copyRule';
 import { RuleSummary } from '../../components/RuleSummary/RuleSummary';
 import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
 import { environmentLabels } from '../../constants/common';
@@ -24,6 +25,7 @@ interface CopyRuleModalProps {
   environment: Environment;
   existingRule: RuleToCopy;
   onClose: () => void;
+  onDuplicateKey: (ruleKey: string) => void;
   onSuccess: () => void;
   open: boolean;
   segments: Map<string, string>;
@@ -33,14 +35,14 @@ interface CopyRuleModalProps {
 export function CopyRuleModal({
   existingRule,
   onClose,
+  onDuplicateKey,
   onSuccess,
   open,
   environment,
   variations,
   segments,
 }: CopyRuleModalProps) {
-  console.log('environment in modal:', environment);
-  console.log('the rule...', existingRule);
+  // return null;
   const initialActionState: CopyRuleActionState = {
     form: {
       newRuleKey: '',
@@ -48,9 +50,16 @@ export function CopyRuleModal({
       toEnvironmentId: environment.id,
     },
     status: ActionStatus.Idle,
+    step: CopyRuleStep.Confirmation,
   };
   const environmentLabel = environmentLabels[environment.key];
   const [formState, formAction] = useActionState(copyRule, initialActionState);
+
+  useEffect(() => {
+    if (formState.status === ActionStatus.Error && formState.step === CopyRuleStep.DuplicateKey) {
+      onDuplicateKey(formState.form.newRuleKey);
+    }
+  }, [formState.status, formState.step, formState.form.newRuleKey, onDuplicateKey]);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.stopPropagation();

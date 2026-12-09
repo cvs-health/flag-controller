@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { Activity, Fragment, useMemo, useState } from 'react';
+import { Activity, Fragment, useCallback, useMemo, useState } from 'react';
 import { EnvironmentKey, type FlagVariationsTableColumns, type SegmentsTableColumns } from 'shared-types';
 import { Stack } from '@carbon/react';
+import { createPortal } from 'react-dom';
 
 import generateConditionId from '../../utils/generateConditionId';
+import mapIdTo from '../../utils/mapIdTo';
 import type { Environment } from '../../typings/environments';
 import type { PendingFeatureFlagRule } from '../../typings/rules';
-import { CopyRuleModal, type RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
+import type { RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
+import { CopyFeatureFlagRule } from '../CopyFeatureFlagRule/CopyFeatureFlagRule';
 import { DefaultRule } from '../DefaultRule/DefaultRule';
 import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
 import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
-import { createPortal } from 'react-dom';
 
 interface RulesListProps {
   defaultVariationId: string;
@@ -33,16 +35,19 @@ export default function RulesList({
 }: RulesListProps) {
   const [ruleToCopy, setRuleToCopy] = useState<RuleToCopy | null>(null);
   const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
+  const addIdToRuleConditions = useCallback((ruleId: string, conditions: PendingFeatureFlagRule['conditions']) => {
+    return conditions.map((condition, conditionIndex) => ({
+      ...condition,
+      id: generateConditionId(ruleId, conditionIndex),
+    }));
+  }, []);
   const rulesWithIdConditions = useMemo(
     () =>
       rules.map((rule) => ({
         ...rule,
-        conditions: rule.conditions.map((condition, conditionIndex) => ({
-          ...condition,
-          id: generateConditionId(rule.id, conditionIndex),
-        })),
+        conditions: addIdToRuleConditions(rule.id, rule.conditions),
       })),
-    [rules],
+    [rules, addIdToRuleConditions],
   );
   const copyToEnvironment = useMemo(() => {
     const copyToEnvironmentKey =
@@ -51,6 +56,9 @@ export default function RulesList({
 
     return copyToEnvironment || environment;
   }, [environment, environments]);
+  const segmentsById = useMemo(() => {
+    return mapIdTo(segments, 'key');
+  }, [segments]);
 
   function handleRemoveRule(ruleId: string) {
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: true });
@@ -72,17 +80,18 @@ export default function RulesList({
 
   function handleCopyRule(ruleId: string) {
     const rule = rules.find((rule) => rule.id === ruleId);
-    console.log('the rule to copy', rule);
 
-    setRuleToCopy({
-      id: rule?.id ?? '',
-      key: rule?.key ?? '',
-      summary: {
-        conditions: rule?.conditions ?? [],
-        serveVariationId: rule?.serveVariationId ?? null,
-        serveFractional: rule?.serveFractional ?? null,
-      },
-    });
+    if (rule) {
+      setRuleToCopy({
+        id: rule.id,
+        key: rule.key,
+        summary: {
+          conditions: addIdToRuleConditions(rule.id, rule.conditions),
+          serveVariationId: rule.serveVariationId,
+          serveFractional: rule.serveFractional,
+        },
+      });
+    }
   }
 
   return (
@@ -136,14 +145,13 @@ export default function RulesList({
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
       {ruleToCopy &&
         createPortal(
-          <CopyRuleModal
+          <CopyFeatureFlagRule
+            environment={copyToEnvironment}
             existingRule={ruleToCopy}
             onClose={handleCloseCopyRuleModal}
             onSuccess={handleCopyRuleSuccess}
-            open
-            environment={copyToEnvironment}
+            segments={segmentsById}
             variations={variations}
-            segments={segments}
           />,
           window.document.body,
         )}

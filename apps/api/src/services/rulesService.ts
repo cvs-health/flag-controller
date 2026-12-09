@@ -61,6 +61,7 @@ function createRulesService({ repositories, withTransaction, services }: Service
     createRule: async (payload: CreateRulePayload, actorId: string) => {
       validateRuleConditions(payload.conditions);
       await preAuthorizeCreate(services.authorizationService.assertCanWrite, actorId, payload);
+      console.log('post pre auth');
 
       return withTransaction((repos) => createRuleInTx(repos, payload, actorId));
     },
@@ -210,13 +211,14 @@ function createRulesService({ repositories, withTransaction, services }: Service
       const existingRuleByKey = await repositories.rulesRepository.count({
         keys: [payload.newRuleKey],
         environmentIds: [payload.toEnvironmentId],
+        flagIds: [rule.flagId],
       });
 
       if (existingRuleByKey) {
         throw new ValidationError({
           message: 'Rule key already exists in the target environment',
           detail: 'A rule with the same key already exists in the target environment.',
-          errors: [{ field: 'key', code: FieldErrorCode.Duplicate }],
+          errors: [{ field: 'newRuleKey', code: FieldErrorCode.Duplicate }],
         });
       }
 
@@ -234,16 +236,17 @@ function createRulesService({ repositories, withTransaction, services }: Service
         },
       });
       const nextOrderPosition = flagRules.length ? flagRules[0].orderPosition + 1 : 0;
-      await service.createRule(
-        {
-          ...rule,
-          environmentId: payload.toEnvironmentId,
-          flagId: rule.flagId,
-          key: payload.newRuleKey,
-          orderPosition: nextOrderPosition,
-        },
-        actorId,
-      );
+      const newRule = {
+        conditions: rule.conditions,
+        environmentId: payload.toEnvironmentId,
+        flagId: rule.flagId,
+        key: payload.newRuleKey,
+        orderPosition: nextOrderPosition,
+        serveFractionalId: rule.serveFractionalId,
+        serveVariationId: rule.serveVariationId,
+      };
+
+      await service.createRule(newRule, actorId);
     },
 
     updateRule: async (id: string, payload: UpdateRulePayload, actorId: string) => {
@@ -262,13 +265,17 @@ async function preAuthorizeCreate(
   actorId: string,
   payload: CreateRulePayload,
 ): Promise<void> {
+  console.log('preauth payload', payload);
   await assertCanWrite(actorId, 'environment', payload.environmentId);
 
   if (isCreateSegmentRule(payload)) {
+    console.log('pre authorizing segment rule for segmentId', payload.segmentId);
     await assertCanWrite(actorId, 'segment', payload.segmentId);
   } else if (isCreateFeatureFlagRule(payload)) {
+    console.log('pre authorizing feature flag rule for flagId', payload.flagId);
     await assertCanWrite(actorId, 'featureFlag', payload.flagId);
     if (payload.serveVariationId) {
+      console.log('pre authorizing variation for variationId', payload.serveVariationId);
       await assertCanWrite(actorId, 'variation', payload.serveVariationId);
     }
   }
@@ -622,11 +629,11 @@ async function updateRuleInTx(repos: Repositories, id: string, payload: UpdateRu
 }
 
 function isCreateSegmentRule(data: RulesCreate): data is CreateSegmentRulePayload {
-  return 'segmentId' in data;
+  return 'segmentId' in data && !!data.segmentId;
 }
 
 function isCreateFeatureFlagRule(data: RulesCreate): data is CreateFeatureFlagRulePayload {
-  return 'flagId' in data;
+  return 'flagId' in data && !!data.flagId;
 }
 
 function isUpdateFeatureFlagRule(data: UpdateRuleData): data is UpdateFeatureFlagRuleData {
