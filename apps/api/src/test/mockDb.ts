@@ -4,7 +4,6 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
 
-
 export type MockMethods = ReturnType<typeof createMockMethods>;
 
 function createMockMethods() {
