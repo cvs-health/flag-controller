@@ -61,7 +61,6 @@ function createRulesService({ repositories, withTransaction, services }: Service
     createRule: async (payload: CreateRulePayload, actorId: string) => {
       validateRuleConditions(payload.conditions);
       await preAuthorizeCreate(services.authorizationService.assertCanWrite, actorId, payload);
-      console.log('post pre auth');
 
       return withTransaction((repos) => createRuleInTx(repos, payload, actorId));
     },
@@ -265,17 +264,13 @@ async function preAuthorizeCreate(
   actorId: string,
   payload: CreateRulePayload,
 ): Promise<void> {
-  console.log('preauth payload', payload);
   await assertCanWrite(actorId, 'environment', payload.environmentId);
 
   if (isCreateSegmentRule(payload)) {
-    console.log('pre authorizing segment rule for segmentId', payload.segmentId);
     await assertCanWrite(actorId, 'segment', payload.segmentId);
   } else if (isCreateFeatureFlagRule(payload)) {
-    console.log('pre authorizing feature flag rule for flagId', payload.flagId);
     await assertCanWrite(actorId, 'featureFlag', payload.flagId);
     if (payload.serveVariationId) {
-      console.log('pre authorizing variation for variationId', payload.serveVariationId);
       await assertCanWrite(actorId, 'variation', payload.serveVariationId);
     }
   }
