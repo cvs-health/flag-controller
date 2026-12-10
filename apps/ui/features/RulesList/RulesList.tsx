@@ -71,15 +71,16 @@ export default function RulesList({
   }
 
   function handleCloseCopyRuleModal() {
-    setRuleToCopy(null);
-    setDuplicateKey(null);
+    resetCopyState();
   }
 
   function handleCopyRuleSuccess() {
+    resetCopyState();
+  }
+
+  function resetCopyState() {
     setRuleToCopy(null);
     setDuplicateKey(null);
-    // show toast refetch that environment's data if not already refreshed on save, verify that the new rules exists just by
-    // changing the environment
   }
 
   function handleCopyRule(ruleId: string) {
