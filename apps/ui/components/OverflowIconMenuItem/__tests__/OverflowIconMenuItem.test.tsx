@@ -10,7 +10,7 @@ import { render, screen, within } from '@testing-library/react';
 import { OverflowIconMenuItem } from '../OverflowIconMenuItem';
 
 describe('OverflowIconMenuItem', () => {
-  it('renders the icon and passes props and clicks to Carbon', async () => {
+  it('renders and handles callbacks', async () => {
     const onClick = vi.fn();
 
     render(

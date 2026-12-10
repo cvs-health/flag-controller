@@ -11,7 +11,8 @@ import mapIdTo from '../../utils/mapIdTo';
 import type { Environment } from '../../typings/environments';
 import type { PendingFeatureFlagRule } from '../../typings/rules';
 import type { RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
-import { CopyFeatureFlagRule } from '../CopyFeatureFlagRule/CopyFeatureFlagRule';
+import { CopyRuleModal } from '../CopyRuleModal/CopyRuleModal';
+import { DuplicateRuleKeyModal } from '../DuplicateRuleKeyModal/DuplicateRuleKeyModal';
 import { DefaultRule } from '../DefaultRule/DefaultRule';
 import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
 import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
@@ -34,6 +35,7 @@ export default function RulesList({
   variations,
 }: RulesListProps) {
   const [ruleToCopy, setRuleToCopy] = useState<RuleToCopy | null>(null);
+  const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
   const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
   const addIdToRuleConditions = useCallback((ruleId: string, conditions: PendingFeatureFlagRule['conditions']) => {
     return conditions.map((condition, conditionIndex) => ({
@@ -70,10 +72,12 @@ export default function RulesList({
 
   function handleCloseCopyRuleModal() {
     setRuleToCopy(null);
+    setDuplicateKey(null);
   }
 
   function handleCopyRuleSuccess() {
     setRuleToCopy(null);
+    setDuplicateKey(null);
     // show toast refetch that environment's data if not already refreshed on save, verify that the new rules exists just by
     // changing the environment
   }
@@ -82,6 +86,7 @@ export default function RulesList({
     const rule = rules.find((rule) => rule.id === ruleId);
 
     if (rule) {
+      setDuplicateKey(null);
       setRuleToCopy({
         id: rule.id,
         key: rule.key,
@@ -145,14 +150,27 @@ export default function RulesList({
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
       {ruleToCopy &&
         createPortal(
-          <CopyFeatureFlagRule
-            environment={copyToEnvironment}
-            existingRule={ruleToCopy}
-            onClose={handleCloseCopyRuleModal}
-            onSuccess={handleCopyRuleSuccess}
-            segments={segmentsById}
-            variations={variations}
-          />,
+          duplicateKey !== null ? (
+            <DuplicateRuleKeyModal
+              environment={copyToEnvironment}
+              existingRule={ruleToCopy}
+              onClose={handleCloseCopyRuleModal}
+              onSuccess={handleCopyRuleSuccess}
+              open
+              ruleKey={duplicateKey}
+            />
+          ) : (
+            <CopyRuleModal
+              environment={copyToEnvironment}
+              existingRule={ruleToCopy}
+              onClose={handleCloseCopyRuleModal}
+              onDuplicateKey={setDuplicateKey}
+              onSuccess={handleCopyRuleSuccess}
+              open
+              segments={segmentsById}
+              variations={variations}
+            />
+          ),
           window.document.body,
         )}
     </Stack>

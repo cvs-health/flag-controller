@@ -42,7 +42,6 @@ export function CopyRuleModal({
   variations,
   segments,
 }: CopyRuleModalProps) {
-  // return null;
   const initialActionState: CopyRuleActionState = {
     form: {
       newRuleKey: '',
