@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type JsonValue, OpenFeatureTestProvider } from '@openfeature/react-sdk';
 import { type ReactNode, useState } from 'react';
 
+import { AuthProvider } from '../providers/AuthProvider';
+
 interface ProvidersProps {
   children: ReactNode;
   featureFlags?: Record<string, JsonValue>;
@@ -27,7 +29,9 @@ function TestProviders({ children, featureFlags = {} }: ProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <OpenFeatureTestProvider flagValueMap={featureFlags}>
-        <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        <AuthProvider>
+          <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        </AuthProvider>
       </OpenFeatureTestProvider>
     </QueryClientProvider>
   );
