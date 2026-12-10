@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { vi } from 'vitest';
 
-import type { DbOrTx } from '../types/db.js';
 
 export type MockMethods = ReturnType<typeof createMockMethods>;
 
@@ -47,7 +47,7 @@ function createMockMethods() {
   return methods;
 }
 
-function mockDb(): [DbOrTx, MockMethods] {
+function mockDb(): [NodePgDatabase, MockMethods] {
   const methods = createMockMethods();
 
   const from = vi.fn().mockReturnValue(methods);
@@ -77,17 +77,17 @@ function mockDb(): [DbOrTx, MockMethods] {
     update: methods.update,
     delete: methods.delete,
     transaction: methods.transaction,
-  } as unknown as DbOrTx;
+  } as unknown as NodePgDatabase;
 
   return [db, methods];
 }
 
-export function mockTransaction<_T>(_callback: (tx: DbOrTx) => Promise<unknown>) {
+export function mockTransaction<_T>(_callback: (tx: NodePgDatabase) => Promise<unknown>) {
   const [db, methods] = mockDb();
 
   methods.transaction.mockImplementation(async (...args: unknown[]) => {
-    const fn = args[0] as (tx: DbOrTx) => Promise<unknown>;
-    const txMock = { ...db } as DbOrTx;
+    const fn = args[0] as (tx: NodePgDatabase) => Promise<unknown>;
+    const txMock = { ...db } as NodePgDatabase;
     return fn(txMock) as unknown as Promise<unknown>;
   });
 

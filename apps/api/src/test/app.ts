@@ -56,18 +56,18 @@ function build<D extends unknown[]>(configuration: Partial<Configuration<D>> = {
   };
 
   const services: TestServices = {
-    applicationsService: configuration.services?.applicationsService ?? defaultServices.applications,
-    environmentsService: configuration.services?.environmentsService ?? defaultServices.environments,
-    featureFlagService: configuration.services?.featureFlagService ?? defaultServices.featureFlags,
-    flagEnvironmentsService: configuration.services?.flagEnvironmentsService ?? defaultServices.flagEnvironments,
-    flagdService: configuration.services?.flagdService ?? defaultServices.flagd,
-    logsService: configuration.services?.logsService ?? defaultServices.logs,
-    organizationsService: configuration.services?.organizationsService ?? defaultServices.organizations,
-    rulesService: configuration.services?.rulesService ?? defaultServices.rules,
-    segmentsService: configuration.services?.segmentsService ?? defaultServices.segments,
-    teamsService: configuration.services?.teamsService ?? defaultServices.teams,
-    usersService: configuration.services?.usersService ?? defaultServices.users,
-    variationsService: configuration.services?.variationsService ?? defaultServices.variations,
+    applicationsService: configuration.services?.applicationsService ?? defaultServices.applicationsService,
+    environmentsService: configuration.services?.environmentsService ?? defaultServices.environmentsService,
+    featureFlagService: configuration.services?.featureFlagService ?? defaultServices.featureFlagService,
+    flagEnvironmentsService: configuration.services?.flagEnvironmentsService ?? defaultServices.flagEnvironmentsService,
+    flagdService: configuration.services?.flagdService ?? defaultServices.flagdService,
+    logsService: configuration.services?.logsService ?? defaultServices.logsService,
+    organizationsService: configuration.services?.organizationsService ?? defaultServices.organizationsService,
+    rulesService: configuration.services?.rulesService ?? defaultServices.rulesService,
+    segmentsService: configuration.services?.segmentsService ?? defaultServices.segmentsService,
+    teamsService: configuration.services?.teamsService ?? defaultServices.teamsService,
+    usersService: configuration.services?.usersService ?? defaultServices.usersService,
+    variationsService: configuration.services?.variationsService ?? defaultServices.variationsService,
   };
 
   fastify.register(repositoriesPlugin(repositories));

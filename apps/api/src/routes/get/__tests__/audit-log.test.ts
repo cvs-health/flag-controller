@@ -34,7 +34,7 @@ describe('get/audit-logs', () => {
     });
     mocks.listUserTeams.mockResolvedValue([{ id: 'team-1' }, { id: 'team-2' }]);
 
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue({
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,
@@ -46,7 +46,7 @@ describe('get/audit-logs', () => {
         totalRecords: 0,
       },
     });
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [
         {
           id: 'app-1',
@@ -115,7 +115,7 @@ describe('get/audit-logs', () => {
 
     const app = build();
 
-    vi.mocked(mockServices.environments.listEnvironments).mockResolvedValue({
+    vi.mocked(mockServices.environmentsService.listEnvironments).mockResolvedValue({
       data: [
         {
           applicationId: 'app-1',
@@ -133,7 +133,7 @@ describe('get/audit-logs', () => {
         totalRecords: 1,
       },
     });
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue({
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

@@ -45,7 +45,7 @@ import build from 'test/app.js';
 import { mockServices } from 'test/testUtils.js';
 describe('GET /feature-flags', () => {
   it('returns feature flags', async () => {
-    vi.mocked(mockServices.featureFlags.getFeatureFlags).mockResolvedValue([{ key: 'flag-1' }]);
+    vi.mocked(mockServices.featureFlagsService.getFeatureFlags).mockResolvedValue([{ key: 'flag-1' }]);
 
     const app = build();
 
@@ -55,7 +55,7 @@ describe('GET /feature-flags', () => {
     });
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.featureFlags.getFeatureFlags).toHaveBeenCalledExactlyOnceWith();
+    expect(mockServices.featureFlagsService.getFeatureFlags).toHaveBeenCalledExactlyOnceWith();
   });
 });
 ```

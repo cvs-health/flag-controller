@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
-import type { DbOrTx } from '../types/db.js';
 import type { IncludeFilters } from '../types/common.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import withPagination from 'utils/withPagination.js';
@@ -31,7 +31,7 @@ export type FractionalsCreate = Pick<FractionalsInsert, 'type' | 'weights' | 'va
 export type FractionalsUpdate = Partial<FractionalsCreate>;
 export type FractionalsRepository = ReturnType<typeof createFractionalsRepository>;
 
-function createFractionalsRepository(db: DbOrTx) {
+function createFractionalsRepository(db: NodePgDatabase) {
   const repository = {
     create: async (payload: FractionalsCreate) => {
       const [fractional] = await db.insert(fractionals).values(payload).returning();

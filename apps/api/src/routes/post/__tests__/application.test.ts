@@ -27,7 +27,7 @@ describe('post /applications', () => {
     const createApplication = vi.fn().mockResolvedValue(mockCreated);
     const app = build();
 
-    vi.mocked(mockServices.applications.createApplication).mockImplementation(createApplication);
+    vi.mocked(mockServices.applicationsService.createApplication).mockImplementation(createApplication);
 
     const response = await app.inject({
       method: 'POST',

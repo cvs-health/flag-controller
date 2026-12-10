@@ -19,7 +19,7 @@ const segment = {
 
 describe('get/applications/:applicationName/segments/:segmentKey', () => {
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.segments.getSegmentByApplicationNameAndKey).mockResolvedValue(segment);
+    vi.mocked(mockServices.segmentsService.getSegmentByApplicationNameAndKey).mockResolvedValue(segment);
 
     const app = build();
 
@@ -33,7 +33,7 @@ describe('get/applications/:applicationName/segments/:segmentKey', () => {
 
     await app.close();
 
-    expect(mockServices.segments.getSegmentByApplicationNameAndKey).toHaveBeenCalledExactlyOnceWith(
+    expect(mockServices.segmentsService.getSegmentByApplicationNameAndKey).toHaveBeenCalledExactlyOnceWith(
       'test-app',
       'segmentKey',
     );
