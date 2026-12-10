@@ -43,10 +43,7 @@ describe('RulesList', () => {
   };
 
   const environment = { id: 'environment-id', key: EnvironmentKey.Development };
-  const environments = [
-    environment,
-    { id: 'production-environment-id', key: EnvironmentKey.Production },
-  ];
+  const environments = [environment, { id: 'production-environment-id', key: EnvironmentKey.Production }];
 
   it('should handle removing a rule', async () => {
     render(
