@@ -43,6 +43,10 @@ pnpm test:unit   # run in watch mode
 pnpm test:ci     # run with coverage (used in CI)
 ```
 
+### Testing Library queries
+
+Follow [Testing Library's query priority](https://testing-library.com/docs/queries/about/#priority) to test the UI as users experience it. Prefer `getByRole` with an accessible name for controls and other named elements, for example `screen.getByRole('button', { name: 'Save' })`. Use other queries when more appropriate: `getByLabelText` for form fields, or `getByText` for non-interactive text without a useful named role.
+
 ### Mocking API calls
 
 In component and feature tests, mock the network boundary with `global.fetch`. Do not mock modules under `api/requests`, React Query hooks, queries, or mutations. Keeping those layers real ensures tests exercise request construction, query behavior, and component integration together.
@@ -62,6 +66,8 @@ beforeEach(() => {
 ```
 
 Use `mockResolvedValueOnce` when a test makes multiple requests that need different responses. If the code under test does not make a request, do not add a fetch or request mock.
+
+Components that use the auth client need the real `AuthProvider`. The shared `TestProviders` and `TestQueryClientProvider` wrappers include it. Better Auth is mocked in the shared test setup.
 
 ## Learn More
 
@@ -102,7 +108,9 @@ The UI reads the following variables:
 |----------|-------------|
 | `API_BASE_URL` | API base URL for server-side requests. Use the Docker service name in containerized environments. |
 | `BETTER_AUTH_URL` | BetterAuth base URL for server-side code. Use the Docker service name in containerized environments. |
-| `NEXT_PUBLIC_BETTER_AUTH_URL` | BetterAuth base URL for browser-side code. Must be publicly accessible. Baked into the bundle at build time. |
+| `PUBLIC_BETTER_AUTH_URL` | Required BetterAuth base URL for browser-side code. Must be an HTTP(S) URL accessible to the browser. Read at runtime and exposed to the browser; do not include secrets. |
+
+The server reads `PUBLIC_BETTER_AUTH_URL` at request time and passes it to the browser auth provider, so the same UI image can use different URLs in different deployments. The server and browser URLs may differ when the browser cannot reach the API's internal address.
 
 > **Note:** GitHub OAuth credentials (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`) are configured on the **API**, which acts as the auth server — not in the UI. See the [API README](../api/README.md) for how to set up the GitHub OAuth provider.
 
@@ -114,10 +122,24 @@ For details on how the API handles auth (route handling, session validation, etc
 
 ### Auth Client
 
-The auth client is created in `lib/auth-client.ts` using `createAuthClient` from `better-auth/react`. It is configured with:
+[lib/auth-client.ts](./lib/auth-client.ts) creates Better Auth clients with the `organizationClient()` plugin.
 
-- **`baseURL`** — Points to the Fastify API (e.g., `http://localhost:8080`), so all auth requests (sign-in, sign-out, session checks) go directly to the API server rather than a Next.js API route.
-- **`organizationClient()` plugin** — Enables multi-tenant organization and team support on the client.
+- Browser components and hooks use `useAuthClient()` from [providers/AuthProvider.tsx](./providers/AuthProvider.tsx). The root layout supplies the required `PUBLIC_BETTER_AUTH_URL` to its provider; the provider defaults to `http://localhost:8080` when used without a URL.
+- Server actions use the client in [lib/auth-server-client.ts](./lib/auth-server-client.ts), configured with `BETTER_AUTH_URL` (or `http://localhost:8080` when unset).
+
+For example, a Client Component can obtain the client with:
+
+```tsx
+'use client';
+
+import { useAuthClient } from '../../providers/AuthProvider';
+
+function Example() {
+  const authClient = useAuthClient();
+  const session = authClient.useSession();
+  return <span>{session.data?.user.name ?? 'Not signed in'}</span>;
+}
+```
 
 Key usage patterns:
 

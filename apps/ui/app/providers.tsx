@@ -9,18 +9,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
 import '../i18n';
+import { AuthProvider } from '../providers/AuthProvider';
 
 interface ProvidersProps {
   children: ReactNode;
+  publicAuthUrl: string;
 }
 
-export default function Providers({ children }: ProvidersProps) {
+export default function Providers({ children, publicAuthUrl }: ProvidersProps) {
   const [queryClient] = useState(() => new QueryClient());
 
   return (
     <QueryClientProvider client={queryClient}>
       <OpenFeatureProvider>
-        <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        <AuthProvider baseURL={publicAuthUrl}>
+          <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        </AuthProvider>
       </OpenFeatureProvider>
     </QueryClientProvider>
   );

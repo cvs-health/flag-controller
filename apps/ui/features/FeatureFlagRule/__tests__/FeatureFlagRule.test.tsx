@@ -54,8 +54,8 @@ describe('FeatureFlagRule', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
     await userEvent.click(screen.getByText('Edit'));
 
-    await userEvent.click(screen.getByText('Add condition'));
-    await userEvent.click(screen.getByText('Context condition'));
+    await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Context condition' }));
 
     expect(await screen.findAllByText('AND')).toHaveLength(1);
   });
@@ -149,12 +149,12 @@ describe('FeatureFlagRule', () => {
 
     expect(screen.queryAllByText('AND')).toHaveLength(0);
 
-    await userEvent.click(screen.getByText('Add condition'));
-    await userEvent.click(screen.getByText('Context condition'));
+    await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Context condition' }));
 
     expect(await screen.findAllByText('AND')).toHaveLength(1);
 
-    await userEvent.click(screen.getByText('Cancel edit'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
 
     await waitFor(() => {
       expect(screen.queryAllByText('AND').length).toBe(0);

@@ -30,7 +30,7 @@ import {
 import { ActionStatus } from '../../typings/common';
 import { JSONInput } from '../../components/JSONInput/JSONInput';
 import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 import { featureFlagTypeLabels, lowercaseKebabCasePattern } from '../../constants/common';
 
 const defaultVariationValues = {
@@ -53,6 +53,7 @@ export function CreateFeatureFlagModal({
   onSuccess,
   defaultApplicationId = '',
 }: CreateFeatureFlagModalProps) {
+  const authClient = useAuthClient();
   const session = authClient.useSession();
   const getUserApplicationsQuery = useGetUserApplicationsQuery(session.data?.user.id || '');
   const applications = getUserApplicationsQuery.data?.data || [];

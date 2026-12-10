@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import createTeam from '../createTeam';
 import resolvePromiseWithData from '../../test/resolvePromiseWithData';
-import type { authClient } from '../../lib/auth-client';
+import type { authClient } from '../../lib/auth-server-client';
 import { ActionStatus } from '../../typings/common';
 import { TeamCreateErrorCode } from 'shared-types';
 

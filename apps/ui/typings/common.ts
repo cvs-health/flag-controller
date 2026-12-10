@@ -3,7 +3,7 @@
 
 import type z from 'zod';
 
-import type { authClient } from '../lib/auth-client';
+import type { AuthClient } from '../lib/auth-client';
 
 export enum ActionStatus {
   Error = 'error',
@@ -39,7 +39,7 @@ export interface BetterAuthFetchError {
   statusText: string;
 }
 
-export type AuthSession = typeof authClient.$Infer.Session | null;
+export type AuthSession = AuthClient['$Infer']['Session'] | null;
 
 export interface FiltersFormDataState<F, P> {
   errorMessage: string;

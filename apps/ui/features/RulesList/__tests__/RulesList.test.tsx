@@ -66,7 +66,7 @@ describe('RulesList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
     await userEvent.click(screen.getByText('Delete'));
 
-    expect(screen.getByText('Cancel removal')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel removal' })).toBeInTheDocument();
   });
 
   it('opens the copy modal from a rule menu', async () => {

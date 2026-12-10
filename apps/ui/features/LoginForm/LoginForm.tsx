@@ -8,11 +8,11 @@ import classNames from 'classnames';
 import { SignInErrorCode } from 'shared-types';
 
 import styles from './LoginForm.module.scss';
-import { ActionStatus } from '../../typings/common';
 import useGetApiConfigQuery from '../../api/queries/useGetApiConfigQuery';
+import { ActionStatus } from '../../typings/common';
 import { InlineNotification, ModalBody, ModalFooter, ModalHeader } from '../../components/Carbon';
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 
 interface LoginFormProps {
   className?: string;
@@ -39,6 +39,7 @@ const signInErrorMessages: Record<string, string> = {
 } satisfies Record<SignInErrorCode | 'account not linked' | 'account_not_linked', string>;
 
 export function LoginForm({ className, signInError }: LoginFormProps) {
+  const authClient = useAuthClient();
   const [submitStatus, setSubmitStatus] = useState(ActionStatus.Idle);
   const getApiConfigQuery = useGetApiConfigQuery();
   // One provider per deployment.
