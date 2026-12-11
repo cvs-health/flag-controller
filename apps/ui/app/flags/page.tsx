@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Scope } from 'shared-types';
-
 import { Add } from '@carbon/icons-react';
 
 import { Button, Stack } from '../../components/Carbon';
