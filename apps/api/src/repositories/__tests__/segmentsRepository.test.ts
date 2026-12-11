@@ -187,6 +187,22 @@ describe('segmentsRepository', () => {
     });
   });
 
+  describe('flagTargetCountsByEnvironment', () => {
+    it('counts distinct flags per environment whose active rules reference the segment', async () => {
+      const counts = [{ count: 2, environmentId: 'environment-1' }];
+      methods.groupBy.mockResolvedValue(counts);
+
+      const result = await segmentsRepository.flagTargetCountsByEnvironment('segment-1');
+
+      expect(result).toEqual(counts);
+      expect(methods.crossJoin).toHaveBeenCalledExactlyOnceWith(expect.anything());
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(isNull(rules.deletedAt), sql`cond->>'segmentId' = ${'segment-1'}`),
+      );
+      expect(methods.groupBy).toHaveBeenCalledExactlyOnceWith(rules.environmentId);
+    });
+  });
+
   describe('findById', () => {
     it('selects by id', async () => {
       methods.limit.mockResolvedValue([mockSegment]);

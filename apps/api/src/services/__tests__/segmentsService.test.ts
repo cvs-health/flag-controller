@@ -172,6 +172,29 @@ describe('createSegmentsService', () => {
     });
   });
 
+  describe('getSegmentFlagTargetCounts', () => {
+    it('returns the flag target counts per environment for an existing segment', async () => {
+      const counts = [{ count: 2, environmentId: 'environment-1' }];
+      vi.mocked(mockRepositories.segmentsRepository.getById).mockResolvedValue(testSegment);
+      vi.mocked(mockRepositories.segmentsRepository.flagTargetCountsByEnvironment).mockResolvedValue(counts);
+
+      const result = await service.getSegmentFlagTargetCounts('segment-1');
+
+      expect(mockRepositories.segmentsRepository.getById).toHaveBeenCalledExactlyOnceWith('segment-1');
+      expect(mockRepositories.segmentsRepository.flagTargetCountsByEnvironment).toHaveBeenCalledExactlyOnceWith(
+        'segment-1',
+      );
+      expect(result).toEqual(counts);
+    });
+
+    it('throws without counting when the segment does not exist', async () => {
+      vi.mocked(mockRepositories.segmentsRepository.getById).mockRejectedValue(new Error('Segment not found'));
+
+      await expect(service.getSegmentFlagTargetCounts('segment-1')).rejects.toThrow('Segment not found');
+      expect(mockRepositories.segmentsRepository.flagTargetCountsByEnvironment).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getSegmentByApplicationNameAndKey', () => {
     it('returns segment when found', async () => {
       vi.mocked(mockRepositories.segmentsRepository.getByApplicationNameAndKey).mockResolvedValue(testSegment);
