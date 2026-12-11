@@ -192,7 +192,7 @@ function createApplicationsService({
 
       return withTransaction(async (repos) => {
         const environments = await repos.environmentsRepository.list({
-          filters: { applicationId },
+          filters: { applicationIds: [applicationId] },
           pagination: {
             offset: 0,
             limit: PAGINATION_NO_LIMIT,
