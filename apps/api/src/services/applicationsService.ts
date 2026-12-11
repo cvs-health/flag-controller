@@ -9,6 +9,7 @@ import type { With } from '../types/common.js';
 import type { applications } from 'db/schema/applications.js';
 import { ConflictError, NotFoundError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
+import { assertLocallyManaged } from '../utils/identityModes.js';
 
 export type ApplicationSelect = typeof applications.$inferSelect;
 export type ApplicationInsert = Omit<typeof applications.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>;
@@ -26,6 +27,7 @@ function createApplicationsService({
   repositories,
   withTransaction,
   services,
+  identityModes,
 }: ServiceDependencies<'applicationsService'>) {
   return {
     listApplications: async (
@@ -87,6 +89,7 @@ function createApplicationsService({
     },
     createApplication: async (payload: ApplicationInsert, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'team', payload.teamId);
+      assertLocallyManaged(identityModes, 'applications');
 
       const existing = await repositories.applicationsRepository.findByName(payload.name);
 
@@ -148,6 +151,7 @@ function createApplicationsService({
 
     updateApplication: async (id: string, payload: Partial<ApplicationInsert>, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'application', id);
+      assertLocallyManaged(identityModes, 'applications');
 
       const existingApplication = await repositories.applicationsRepository.findById(id);
 
@@ -179,6 +183,7 @@ function createApplicationsService({
 
     deleteApplication: async (applicationId: string, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'application', applicationId);
+      assertLocallyManaged(identityModes, 'applications');
 
       const existingApplication = await repositories.applicationsRepository.findById(applicationId);
 

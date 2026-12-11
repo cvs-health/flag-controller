@@ -3,7 +3,7 @@
 
 import { discoverOIDCConfig } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
-import type { PublicConfig } from 'shared-types';
+import { IdentityMode, type IdentityModes, type PublicConfig } from 'shared-types';
 
 const DEFAULT_AUTH_PROVIDER = 'github';
 const SSO_PROVIDER_ID = 'sso';
@@ -31,6 +31,16 @@ function readList(name: string) {
     ?.split(',')
     .map((value) => value.trim())
     .filter(Boolean);
+}
+
+function readIdentityMode(name: string) {
+  const value = readEnv(name) ?? IdentityMode.Local;
+
+  if (value !== IdentityMode.Local && value !== IdentityMode.External) {
+    fail(`${name} must be local or external, got "${value}"`);
+  }
+
+  return value;
 }
 
 // Google serves endpoints from several googleapis.com hosts; a private IdP must stay on the issuer origin.
@@ -107,6 +117,15 @@ function isAuthProviderId(id: string): id is keyof typeof AUTH_PROVIDERS {
   return Object.hasOwn(AUTH_PROVIDERS, id);
 }
 
+function readIdentityConfig() {
+  const modes: IdentityModes = {
+    teams: readIdentityMode('IDENTITY_TEAMS_MODE'),
+    applications: readIdentityMode('IDENTITY_APPLICATIONS_MODE'),
+  };
+
+  return { modes };
+}
+
 async function readAuthConfig() {
   const id = readEnv('AUTH_PROVIDER') ?? DEFAULT_AUTH_PROVIDER;
 
@@ -114,7 +133,7 @@ async function readAuthConfig() {
     fail(`AUTH_PROVIDER must be one of ${Object.keys(AUTH_PROVIDERS).join(', ')}, got "${id}"`);
   }
 
-  return AUTH_PROVIDERS[id]();
+  return { ...(await AUTH_PROVIDERS[id]()), identity: readIdentityConfig() };
 }
 
 export async function initializeAuthConfig() {
@@ -131,7 +150,7 @@ export function getAuthConfig() {
 }
 
 export function getPublicConfig(): PublicConfig {
-  const { provider } = getAuthConfig();
+  const { provider, identity } = getAuthConfig();
 
-  return { authProviders: [provider], features: {}, modes: {} };
+  return { authProviders: [provider], features: {}, modes: identity.modes };
 }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import { LOCAL_IDENTITY_MODES } from 'shared-types';
 import { describe, expect, it, vi } from 'vitest';
 
 import { serviceCreators } from '../createServices.js';
@@ -38,6 +39,7 @@ describe('createServices', () => {
       expect(creator).toHaveBeenCalledExactlyOnceWith({
         repositories: mockRepositories,
         withTransaction: mockWithTransaction,
+        identityModes: LOCAL_IDENTITY_MODES,
         services: otherServices,
       });
       expect(Object.keys(vi.mocked(creator).mock.calls[0][0].services).sort()).toEqual(
