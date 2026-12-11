@@ -14,7 +14,6 @@ import { FeatureFlagsTable } from '../../features/FeatureFlagsTable/FeatureFlags
 import { Switcher } from '../../components/Switcher/Switcher';
 import { flagsScopeLabels } from '../../constants/common';
 import styles from './page.module.scss';
-import notify from '../../utils/notify';
 
 const flagsScopeDescriptions = {
   [Scope.Me]: "Flags from your teams' applications",
