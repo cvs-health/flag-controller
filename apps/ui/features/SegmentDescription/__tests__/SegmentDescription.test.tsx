@@ -18,12 +18,12 @@ describe('SegmentDescription', () => {
       segmentId: 'segment-id',
     };
 
-    await userEvent.click(await screen.findByText('Edit segment description'));
+    await userEvent.click(screen.getByLabelText('Edit description'));
 
-    expect(await screen.findByText('Save description')).toBeInTheDocument();
+    expect(await screen.findByText('Save')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Description'), ' 1');
-    await userEvent.click(screen.getByRole('button', { name: 'Save description' }));
+    await userEvent.type(screen.getByLabelText('Segment description'), ' 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(1);
@@ -47,12 +47,12 @@ describe('SegmentDescription', () => {
 
     render(<SegmentDescription description="description" segmentId="segment-id" readOnly={false} />);
 
-    await userEvent.click(await screen.findByText('Edit segment description'));
+    await userEvent.click(screen.getByLabelText('Edit description'));
 
-    expect(await screen.findByText('Save description')).toBeInTheDocument();
+    expect(await screen.findByText('Save')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Description'), ' 1');
-    await userEvent.click(screen.getByRole('button', { name: 'Save description' }));
+    await userEvent.type(screen.getByLabelText('Segment description'), ' 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('System error')).toBeInTheDocument();
     expect(await screen.findByText('Something went wrong on our end. Try again in a moment.')).toBeInTheDocument();

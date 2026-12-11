@@ -140,6 +140,11 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
 
       return segment;
     },
+    getSegmentFlagTargetCounts: async (segmentId: string) => {
+      await repositories.segmentsRepository.getById(segmentId);
+
+      return repositories.segmentsRepository.flagTargetCountsByEnvironment(segmentId);
+    },
     findSegmentByKey: async (applicationId: string, segmentKey: string) => {
       const segment = await repositories.segmentsRepository.findByKey(applicationId, segmentKey);
 

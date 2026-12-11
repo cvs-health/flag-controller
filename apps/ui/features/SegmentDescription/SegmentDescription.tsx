@@ -2,24 +2,31 @@
 // SPDX-License-Identifier: Apache-2.0
 
 'use client';
+
 import { Edit } from '@carbon/icons-react';
 import { startTransition, useActionState, useEffect, useState } from 'react';
 
+import styles from './SegmentDescription.module.scss';
 import updateSegmentDetails, { type UpdateSegmentDetailsState } from '../../actions/updateSegmentDetails';
 import useInputValidation from '../../hooks/useInputValidation';
-import { Button, Form, InlineNotification, TextArea } from '../../components/Carbon';
+import { Form, IconButton, InlineNotification, TextArea } from '../../components/Carbon';
 import { updateSegmentDetailsSchema } from '../../schemas/updateDetails';
-import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 import { ActionStatus } from '../../typings/common';
-import styles from './SegmentDescription.module.scss';
+import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 
 interface SegmentDescriptionProps {
+  className?: string;
   description: string;
   readOnly?: boolean;
   segmentId: string;
 }
 
-export function SegmentDescription({ description, readOnly = true, segmentId }: SegmentDescriptionProps) {
+export function SegmentDescription({
+  className = '',
+  description,
+  readOnly = true,
+  segmentId,
+}: SegmentDescriptionProps) {
   const initialState: UpdateSegmentDetailsState = {
     status: ActionStatus.Idle,
     form: {
@@ -52,24 +59,33 @@ export function SegmentDescription({ description, readOnly = true, segmentId }: 
   }, [formState.status, formAction]);
 
   return (
-    <Form action={formAction} name="segment-description" className={styles.root}>
-      <TextArea
-        enableCounter
-        id="description"
-        invalid={!!descriptionInputValidation.error}
-        invalidText={descriptionInputValidation.error}
-        name="description"
-        onBlur={descriptionInputValidation.handleBlur}
-        onChange={descriptionInputValidation.handleChange}
-        onInvalid={descriptionInputValidation.handleInvalid}
-        labelText="Description"
-        placeholder=""
-        defaultValue={formState.form.description || description}
-        required
-        rows={2}
-        readOnly={!editing || readOnly}
-        className={styles.textArea}
-      />
+    <Form action={formAction} name="segment-description" className={className}>
+      <div className={styles.description}>
+        <TextArea
+          defaultValue={formState.form.description || description}
+          enableCounter
+          id="description"
+          invalid={!!descriptionInputValidation.error}
+          invalidText={descriptionInputValidation.error}
+          labelText="Segment description"
+          name="description"
+          onBlur={descriptionInputValidation.handleBlur}
+          onChange={descriptionInputValidation.handleChange}
+          onInvalid={descriptionInputValidation.handleInvalid}
+          placeholder=""
+          readOnly={!editing || readOnly}
+          required
+          rows={5}
+        />
+        {!readOnly && !editing ? (
+          <IconButton label="Edit description" kind="ghost" onClick={handleEdit}>
+            <Edit />
+          </IconButton>
+        ) : null}
+        {!readOnly && editing ? (
+          <SubmitButton label="Save" onSubmitDone={handleSubmitDone} size="sm" status={formState.status} kind="ghost" />
+        ) : null}
+      </div>
       {formState.errors?.actionError ? (
         <InlineNotification
           className={styles.notification}
@@ -79,21 +95,6 @@ export function SegmentDescription({ description, readOnly = true, segmentId }: 
           title={formState.errors.actionError.title}
         />
       ) : null}
-      {!readOnly && (
-        <div className={styles.actions}>
-          <Button size="sm" onClick={handleEdit} renderIcon={Edit} kind="ghost" disabled={editing}>
-            Edit segment description
-          </Button>
-          {editing && (
-            <SubmitButton
-              label="Save description"
-              status={formState.status}
-              size="lg"
-              onSubmitDone={handleSubmitDone}
-            />
-          )}
-        </div>
-      )}
       <input type="hidden" name="segmentId" value={segmentId} readOnly />
     </Form>
   );

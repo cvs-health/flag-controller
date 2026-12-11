@@ -56,3 +56,18 @@ export const segmentListSchema = {
   type: 'array',
   items: segmentSchemaListItem,
 } as const;
+
+export const segmentFlagTargetCountsSchema = {
+  type: 'array',
+  items: {
+    title: 'Segment flag target count',
+    description: 'Number of flags targeting a segment in an environment',
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      count: { type: 'number' },
+      environmentId: { type: 'string' },
+    },
+    required: ['count', 'environmentId'],
+  },
+} as const;

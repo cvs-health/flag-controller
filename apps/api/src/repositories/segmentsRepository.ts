@@ -136,6 +136,14 @@ function createSegmentsRepository(db: DbOrTx) {
 
       return result.count;
     },
+    flagTargetCountsByEnvironment: async (segmentId: string) => {
+      return db
+        .select({ count: countDistinct(rules.flagId), environmentId: rules.environmentId })
+        .from(rules)
+        .crossJoin(sql`jsonb_array_elements(${rules.conditions}) AS cond`)
+        .where(and(isNull(rules.deletedAt), sql`cond->>'segmentId' = ${segmentId}`))
+        .groupBy(rules.environmentId);
+    },
     exists: async (filters: SegmentsFilters) => {
       const conditions = buildListConditions(filters);
       const result = await db.select({ id: segments.id }).from(segments).where(conditions).limit(1);

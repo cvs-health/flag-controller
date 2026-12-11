@@ -30,3 +30,8 @@ export interface SegmentsJoined extends SegmentsTableColumns {
 export interface SegmentsJoinedWithTargetCount extends SegmentsJoined {
   flagTargetCount: number;
 }
+
+export interface SegmentFlagTargetCount {
+  count: number;
+  environmentId: string;
+}
