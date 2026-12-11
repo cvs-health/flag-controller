@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, eq, gte, ilike, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { FeatureFlagType } from 'shared-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import createFeatureFlagsRepository from 'repositories/featureFlagsRepository.js';
 import mockDb, { type MockMethods } from 'test/mockDb.js';
-import type { DbOrTx } from '../../types/db.js';
 import type { FeatureFlagsRepository } from '../featureFlagsRepository.js';
 import { ColumnSortingDirection } from '../../types/common.js';
 import { InternalError, NotFoundError } from '../../errors/AppError.js';
@@ -28,7 +28,7 @@ const mockFeatureFlag = {
 
 describe('featureFlagsRepository', () => {
   let featureFlagsRepository: FeatureFlagsRepository;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {

@@ -10,7 +10,7 @@ import { ColumnSortingDirection } from '../../../../../../../types/common.js';
 
 describe('get/environments/:environmentId/feature-flags/:featureFlagId/rules', () => {
   it('should successfully resolve', async () => {
-    vi.mocked(mockServices.rules.listRules).mockResolvedValue({
+    vi.mocked(mockServices.rulesService.listRules).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

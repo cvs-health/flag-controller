@@ -10,7 +10,6 @@ import type {
   FeatureFlagsUpdate,
 } from 'repositories/featureFlagsRepository.js';
 import buildListResult from 'utils/buildListResult.js';
-import type { FlagEnvironmentsService } from 'services/flagEnvironmentsService.js';
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
 import validateVariationValuesByFeatureFlagType from 'utils/validateVariationValuesByFeatureFlagType.js';
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
@@ -24,10 +23,6 @@ type FeatureFlagWithEnvironments = FeatureFlagsJoined & {
 interface ListFeatureFlagsFilters extends FeatureFlagsListFilters {
   enabled?: boolean;
   environmentKeys?: EnvironmentKey[];
-}
-
-interface FeatureFlagServiceDependencies extends ServiceDependencies {
-  flagEnvironmentsService: FlagEnvironmentsService;
 }
 
 export interface CreateFeatureFlagPayload {
@@ -50,9 +45,8 @@ export interface DuplicateFeatureFlagPayload {
 function createFeatureFlagService({
   repositories,
   withTransaction,
-  flagEnvironmentsService,
-  assertCanWrite,
-}: FeatureFlagServiceDependencies) {
+  services,
+}: ServiceDependencies<'featureFlagService'>) {
   if (!withTransaction) {
     throw new Error('featureFlagService requires withTransaction');
   }
@@ -128,7 +122,7 @@ function createFeatureFlagService({
 
   const service = {
     createFeatureFlag: async (payload: CreateFeatureFlagPayload) => {
-      await assertCanWrite(payload.actorId, 'application', payload.applicationId);
+      await services.authorizationService.assertCanWrite(payload.actorId, 'application', payload.applicationId);
 
       if (Object.keys(payload.variations).length === 0) {
         throw new ValidationError({
@@ -182,7 +176,7 @@ function createFeatureFlagService({
           });
         }
 
-        const flagEnvironments = await flagEnvironmentsService.provisionForFlag(
+        const flagEnvironments = await services.flagEnvironmentsService.provisionForFlag(
           { applicationId: payload.applicationId, flagId: flag.id, defaultServeId, enabled: payload.enabled },
           repos,
         );
@@ -228,23 +222,24 @@ function createFeatureFlagService({
 
     duplicateFeatureFlag: async (flagId: string, payload: DuplicateFeatureFlagPayload, actorId: string) => {
       // TODO: Might not need since the createFeatureFlag does the check
-      await assertCanWrite(actorId, 'application', payload.targetApplicationId);
+      // await assertCanWrite(actorId, 'application', payload.targetApplicationId);
 
       const flag = await repositories.featureFlagsRepository.getById(flagId);
-      const flagVariations = await repositories.flagVariationsRepository.list({
-        filters: { flagIds: [flagId] },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
-      const flagEnvironments = await repositories.flagEnvironmentsRepository.list({
-        filters: { flagIds: [flagId] },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
-      const flagRules = await repositories.rulesRepository.list({
-        filters: { flagIds: [flagId] },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
+      const [flagVariations, flagEnvironments, flagRules] = await Promise.all([
+        repositories.flagVariationsRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+        repositories.flagEnvironmentsRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+        repositories.rulesRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+      ]);
       const ruleSegmentIds = new Set<string>();
-      let segments = [];
 
       for (const rule of flagRules) {
         for (const condition of rule.conditions) {
@@ -255,12 +250,14 @@ function createFeatureFlagService({
       }
 
       // Fetch the segments only if there are segment references in rules
-      if (ruleSegmentIds.size > 0) {
-        segments = await repositories.segmentsRepository.list({
-          filters: { segmentIds: Array.from(ruleSegmentIds) },
-          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        });
-      }
+      const segments = await repositories.segmentsRepository.list({
+        filters: { segmentIds: Array.from(ruleSegmentIds) },
+        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+      });
+      const segmentsRules = await repositories.rulesRepository.list({
+        filters: { segmentIds: Array.from(ruleSegmentIds) },
+        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+      });
 
       const applicationEnvironments = await repositories.environmentsRepository.list({
         filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, flag.applicationId])) },
@@ -290,8 +287,10 @@ function createFeatureFlagService({
         return accumulator;
       }, {});
 
-      return withTransaction(async (repos) => {
-        await service.createFeatureFlag({
+      console.log('rules.....', [...segmentsRules, ...flagRules]);
+
+      return withTransaction(async (repos, services) => {
+        await services.featureFlagService.createFeatureFlag({
           actorId,
           applicationId: payload.targetApplicationId,
           defaultVariationKey: flagEnvironments[0].defaultServeKey as string,
@@ -301,10 +300,17 @@ function createFeatureFlagService({
           type: flag.type,
           variations,
         });
-        // TODO: Create the rules
-        // TODO: Create the segment and its rules
+
+        if (segments.length) {
+          const segmentsPayload = segments.map((segment) => ({
+            applicationId: payload.targetApplicationId,
+            key: segment.key,
+            description: segment.description,
+          }));
+          await services.segmentsService.createManySegments(segmentsPayload, actorId);
+        }
+        await services.rulesService.createMany([...segmentsRules, ...flagRules], actorId);
         // TODO: Create any fractionals
-        await repos.rulesRepository.createMany([]);
       });
     },
 
@@ -330,7 +336,7 @@ function createFeatureFlagService({
     },
 
     updateFeatureFlag: async (flagId: string, payload: FeatureFlagsUpdate, actorId: string) => {
-      await assertCanWrite(actorId, 'featureFlag', flagId);
+      await services.authorizationService.assertCanWrite(actorId, 'featureFlag', flagId);
 
       const featureFlag = await repositories.featureFlagsRepository.getById(flagId);
 

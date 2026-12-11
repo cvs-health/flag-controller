@@ -29,7 +29,7 @@ describe('patch/environments/:environmentId/feature-flags/:featureFlagId', () =>
     };
     const app = build();
 
-    vi.mocked(mockServices.flagEnvironments.updateFlagEnvironment).mockResolvedValue(flagEnvironmentJoined);
+    vi.mocked(mockServices.flagEnvironmentsService.updateFlagEnvironment).mockResolvedValue(flagEnvironmentJoined);
 
     const response = await app.inject({
       method: 'PATCH',
@@ -42,7 +42,7 @@ describe('patch/environments/:environmentId/feature-flags/:featureFlagId', () =>
 
     await app.close();
 
-    expect(mockServices.flagEnvironments.updateFlagEnvironment).toHaveBeenCalledExactlyOnceWith(
+    expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledExactlyOnceWith(
       'feature-flag-id',
       'environment-id',
       body,

@@ -11,9 +11,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './HeaderMenu.module.scss';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 
 export function HeaderMenu() {
+  const authClient = useAuthClient();
   const { t } = useTranslation();
   const router = useRouter();
   const [open, setOpen] = useState(false);

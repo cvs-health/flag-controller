@@ -22,7 +22,7 @@ import styles from './CreateApplicationModal.module.scss';
 import useGetUserTeamsQuery from '../../api/queries/useGetUserTeamsQuery';
 import { ActionStatus } from '../../typings/common';
 import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 import { createApplicationSchema } from '../../schemas/createApplication';
 import { lowercaseKebabCasePattern } from '../../constants/common';
 
@@ -41,6 +41,7 @@ const initialActionState: CreateApplicationActionState = {
 };
 
 export function CreateApplicationModal({ open, onClose, onSuccess }: CreateApplicationModalProps) {
+  const authClient = useAuthClient();
   const session = authClient.useSession();
   const getUserTeamsQuery = useGetUserTeamsQuery(session.data?.user.id || '');
   const [formState, formAction] = useActionState(createApplication, initialActionState);

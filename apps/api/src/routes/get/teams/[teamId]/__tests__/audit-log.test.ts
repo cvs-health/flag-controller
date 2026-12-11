@@ -13,7 +13,7 @@ describe('get/teams/:teamId/audit-log', () => {
   it('returns the audit log for the team', async () => {
     const app = build();
 
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [
         {
           id: 'app-1',
@@ -34,7 +34,7 @@ describe('get/teams/:teamId/audit-log', () => {
         totalRecords: 1,
       },
     });
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue({
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,
@@ -87,7 +87,7 @@ describe('get/teams/:teamId/audit-log', () => {
   it('queries team entries when the team has no applications', async () => {
     const app = build();
 
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,
@@ -110,7 +110,7 @@ describe('get/teams/:teamId/audit-log', () => {
         totalRecords: 0,
       },
     };
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue(result);
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue(result);
 
     const response = await app.inject({
       method: 'GET',

@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM docker.io/library/node:24-bookworm-slim AS base
 ARG PNPM_VERSION="12.11.0"
 ARG TURBO_VERSION="2.9.16"
 
@@ -18,10 +18,6 @@ RUN turbo prune flag-controller-ui --docker
 FROM base AS installer
 WORKDIR /app
 
-# NEXT_PUBLIC_* vars are baked into the JS bundle at build time by Next.js.
-ARG NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8080
-ENV NEXT_PUBLIC_BETTER_AUTH_URL=$NEXT_PUBLIC_BETTER_AUTH_URL
-
 COPY --from=pruner /app/.pnpmfile.mjs ./.pnpmfile.mjs
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
@@ -35,7 +31,7 @@ COPY --from=pruner /app/out/full/ .
 
 RUN pnpm turbo build --filter=flag-controller-ui...
 
-FROM gcr.io/distroless/nodejs24-debian13:latest AS runner
+FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
 WORKDIR /app
 
 COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/next.config.js .

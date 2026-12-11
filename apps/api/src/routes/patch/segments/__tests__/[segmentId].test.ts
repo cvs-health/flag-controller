@@ -20,7 +20,7 @@ describe('patch/segments/[segmentId]', () => {
   const requestBody = { description: 'Description' };
 
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.segments.updateSegment).mockResolvedValue(segment);
+    vi.mocked(mockServices.segmentsService.updateSegment).mockResolvedValue(segment);
 
     const app = build();
 
@@ -36,6 +36,10 @@ describe('patch/segments/[segmentId]', () => {
     await app.close();
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.segments.updateSegment).toHaveBeenCalledExactlyOnceWith('segmentId', requestBody, user.id);
+    expect(mockServices.segmentsService.updateSegment).toHaveBeenCalledExactlyOnceWith(
+      'segmentId',
+      requestBody,
+      user.id,
+    );
   });
 });

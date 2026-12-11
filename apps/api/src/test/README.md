@@ -17,11 +17,12 @@ This directory defines the standard way to write tests in the API project.
 
 - Build real service instances with `createServiceWithMocks` from `test/testUtils.js`.
 - Mock repository behavior through `mockRepositories`.
+- Mock other services through `mockServices`.
 - `withTransaction` is a passthrough that runs the callback with `mockRepositories`. No transaction is opened.
 - Mock repository calls inside `withTransaction` like any other.
 - Assert:
   - service return values/errors
-  - repository method calls and arguments
+  - repository and dependent-service method calls and arguments
 
 3. Repository tests
 
@@ -44,7 +45,7 @@ import build from 'test/app.js';
 import { mockServices } from 'test/testUtils.js';
 describe('GET /feature-flags', () => {
   it('returns feature flags', async () => {
-    vi.mocked(mockServices.featureFlags.getFeatureFlags).mockResolvedValue([{ key: 'flag-1' }]);
+    vi.mocked(mockServices.featureFlagsService.getFeatureFlags).mockResolvedValue([{ key: 'flag-1' }]);
 
     const app = build();
 
@@ -54,7 +55,7 @@ describe('GET /feature-flags', () => {
     });
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.featureFlags.getFeatureFlags).toHaveBeenCalledExactlyOnceWith();
+    expect(mockServices.featureFlagsService.getFeatureFlags).toHaveBeenCalledExactlyOnceWith();
   });
 });
 ```
@@ -76,6 +77,8 @@ describe('featureFlagService', () => {
   });
 });
 ```
+
+For a service that calls another service, mock the called service. Mock methods return `undefined` unless you provide a mock return value.
 
 ## Repository Test Pattern
 
