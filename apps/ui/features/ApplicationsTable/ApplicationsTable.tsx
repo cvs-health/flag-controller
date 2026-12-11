@@ -5,7 +5,6 @@
 
 import Link from 'next/link';
 import {
-  Button,
   DataTable,
   Pagination,
   Table,
@@ -31,6 +30,8 @@ import useTableParams from '../../hooks/useTableParams';
 import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCell';
 import { CreateApplicationModal } from '../CreateApplicationModal/CreateApplicationModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
+import { APPLICATIONS_MANAGED_LABEL, useIsIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveApplicationModal } from '../RemoveApplicationModal/RemoveApplicationModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -38,6 +39,7 @@ export function ApplicationsTable() {
   const router = useRouter();
   const tableParams = useTableParams();
   const queryClient = useQueryClient();
+  const applicationsManaged = useIsIdentityManaged('applications');
   const getApplicationsQuery = useGetApplicationsQuery(tableParams.pagination, tableParams.scope);
   const [showCreateApplicationModal, setShowCreateApplicationModal] = useState(false);
   const [applicationToRemove, setApplicationToRemove] = useState<GetApplicationsApplication | null>(null);
@@ -91,9 +93,15 @@ export function ApplicationsTable() {
       <TableContainer title="Your applications">
         <TableToolbar>
           <TableToolbarContent>
-            <Button type="button" renderIcon={Add} onClick={toggleCreateApplicationModal}>
+            <IdentityManagedButton
+              managed={applicationsManaged}
+              reason={APPLICATIONS_MANAGED_LABEL}
+              type="button"
+              renderIcon={Add}
+              onClick={toggleCreateApplicationModal}
+            >
               Create application
-            </Button>
+            </IdentityManagedButton>
           </TableToolbarContent>
         </TableToolbar>
         <DataTable rows={rows} headers={headers} size="xl">
@@ -127,6 +135,7 @@ export function ApplicationsTable() {
                             icon: Delete,
                             onClick: handleRemoveApplication,
                             isDelete: true,
+                            disabled: applicationsManaged,
                           },
                         ]}
                       />

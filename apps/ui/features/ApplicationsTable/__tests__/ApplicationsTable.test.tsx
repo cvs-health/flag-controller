@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -86,5 +86,24 @@ describe('ApplicationsTable', () => {
     await userEvent.click(screen.getByLabelText('Next page'));
 
     expect(mocks.replace).toHaveBeenCalledWith('/applications?page=2&rows=10', { scroll: false });
+  });
+
+  it('disables create and remove when the identity provider manages applications', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      resolvePromiseWithData({
+        data: [{ id: 'k2Vd8Qm1', name: 'checkout-web', team: { id: 'b7Rt3Wz8YcD1', name: 'payments-platform' } }],
+        metadata: { totalRecords: 1 },
+      }),
+    );
+    render(
+      <TestProviders identityModes={{ applications: 'external' }}>
+        <ApplicationsTable />
+      </TestProviders>,
+    );
+
+    expect(await screen.findByText('checkout-web')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create application' })).toBeDisabled();
+    await userEvent.click(within(screen.getByRole('row', { name: /checkout-web/ })).getByRole('button'));
+    expect(screen.getByText('Remove application').closest('button')).toBeDisabled();
   });
 });

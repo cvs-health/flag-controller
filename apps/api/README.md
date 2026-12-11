@@ -256,7 +256,7 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 `IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
 
-With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
+With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
 
 #### Auth route handler (passthrough to better-auth)
 
