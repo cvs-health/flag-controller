@@ -116,7 +116,10 @@ async function Flag({ searchParams, params }: FlagProps) {
               applicationId={applicationId}
               defaultVariationId={currentEnvironment?.defaultServeId || ''}
               environments={flagEnvironments}
-              environmentId={environmentId}
+              environment={{
+                id: currentEnvironment?.environmentId || '',
+                key: currentEnvironment?.environmentKey || EnvironmentKey.Development,
+              }}
               existingRules={existingRules}
               featureFlagId={featureFlagId}
               featureFlagType={featureFlag.type}

@@ -1,0 +1,21 @@
+/* SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+@use "@carbon/colors";
+@use "@carbon/layout";
+@use '@carbon/type';
+@include type.type-classes();
+
+.ruleKey {
+  @extend .cds--type-heading-01;
+}
+
+.summary {
+  border: 1px solid colors.$gray-20;
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-04;
+  margin-top: layout.$spacing-06;
+  padding: layout.$spacing-05;
+}

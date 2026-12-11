@@ -3,28 +3,26 @@
 
 'use client';
 
+import type { ReactNode } from 'react';
 import classNames from 'classnames';
-import { Edit, TrashCan } from '@carbon/icons-react';
-import { IconButton, InlineNotification, Section, Stack, Tile } from '@carbon/react';
+import { InlineNotification, Section, Tile } from '@carbon/react';
 
 import styles from './RuleHeadingTile.module.scss';
 
 interface RuleHeadingTileProps {
+  actions?: ReactNode;
   hasErrors?: boolean;
   heading: string;
   label: string;
   markedForRemoval?: boolean;
-  onEdit?: () => void;
-  onRemove?: () => void;
 }
 
 export default function RuleHeadingTile({
+  actions,
   hasErrors = false,
   heading,
   label,
   markedForRemoval = false,
-  onEdit,
-  onRemove,
 }: RuleHeadingTileProps) {
   return (
     <Tile className={styles.root}>
@@ -51,18 +49,7 @@ export default function RuleHeadingTile({
           <span className={classNames('cds--label', styles.label)}>{label}</span>
           <div className={styles.key}>{heading}</div>
         </div>
-        <Stack gap={5} orientation="horizontal">
-          {onEdit ? (
-            <IconButton label="Edit rule" kind="ghost" onClick={onEdit} disabled={markedForRemoval}>
-              <Edit />
-            </IconButton>
-          ) : null}
-          {onRemove ? (
-            <IconButton label="Remove rule" kind="ghost" onClick={onRemove} disabled={markedForRemoval}>
-              <TrashCan />
-            </IconButton>
-          ) : null}
-        </Stack>
+        {actions}
       </Section>
     </Tile>
   );

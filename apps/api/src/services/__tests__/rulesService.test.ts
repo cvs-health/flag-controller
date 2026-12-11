@@ -7,6 +7,7 @@ import {
   Clause,
   EnvironmentKey,
   FeatureFlagType,
+  FieldErrorCode,
   FractionalType,
   Operator,
   RuleConditionType,
@@ -19,8 +20,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RulesCreate, RulesUpdate } from 'repositories/rulesRepository.js';
 import type { RulesService } from '../rulesService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
-import { RulesServeAction } from 'services/rulesService.js';
 import { ForbiddenError, ValidationError } from '../../errors/AppError.js';
+import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
+import { RulesServeAction } from 'services/rulesService.js';
 import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMemberError } from 'test/testUtils.js';
 import { user } from 'test/setup.js';
 
@@ -576,6 +578,86 @@ describe('createRulesService', () => {
         errors: [{ field: 'serveFractionalId', code: 'NOT_FOUND' }],
       });
       expect(mockRepositories.rulesRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('duplicateRule', () => {
+    const payload = {
+      existingRuleId: rule.id,
+      newRuleKey: 'copied-rule',
+      toEnvironmentId: 'target-environment',
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('duplicates a rule using the next available order position', async () => {
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(rule);
+      vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, orderPosition: 4 }]);
+      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(rule);
+
+      await service.duplicateRule(payload, user.id);
+
+      expect(mockRepositories.rulesRepository.getById).toHaveBeenCalledExactlyOnceWith(rule.id);
+      expect(mockRepositories.rulesRepository.count).toHaveBeenCalledExactlyOnceWith({
+        keys: [payload.newRuleKey],
+        environmentIds: [payload.toEnvironmentId],
+        flagIds: [rule.flagId],
+      });
+      expect(mockRepositories.rulesRepository.list).toHaveBeenCalledExactlyOnceWith({
+        filters: { flagIds: [rule.flagId] },
+        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        sort: { field: 'position', direction: ColumnSortingDirection.DESC },
+      });
+      expect(createRule).toHaveBeenCalledExactlyOnceWith(
+        {
+          conditions: rule.conditions,
+          environmentId: payload.toEnvironmentId,
+          flagId: rule.flagId,
+          key: payload.newRuleKey,
+          orderPosition: 5,
+          serveFractionalId: rule.serveFractionalId,
+          serveVariationId: rule.serveVariationId,
+        },
+        user.id,
+      );
+    });
+
+    it('starts the order position at zero when the flag has no existing rules', async () => {
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(rule);
+      vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
+      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(rule);
+
+      await service.duplicateRule(payload, user.id);
+
+      expect(createRule).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ orderPosition: 0 }), user.id);
+    });
+
+    it('rejects a rule that does not belong to a feature flag', async () => {
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue({ ...rule, flagId: null });
+
+      await expect(service.duplicateRule(payload, user.id)).rejects.toMatchObject({
+        status: 400,
+        detail:
+          'The rule must belong to a feature flag in order to be duplicated. Non-feature flag rules cannot be duplicated.',
+      });
+      expect(mockRepositories.rulesRepository.count).not.toHaveBeenCalled();
+      expect(mockRepositories.rulesRepository.list).not.toHaveBeenCalled();
+    });
+
+    it('rejects a key that already exists in the target environment', async () => {
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(rule);
+      vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(1);
+
+      await expect(service.duplicateRule(payload, user.id)).rejects.toMatchObject({
+        status: 400,
+        detail: 'A rule with the same key already exists in the target environment.',
+        errors: [{ field: 'newRuleKey', code: FieldErrorCode.Duplicate }],
+      });
+      expect(mockRepositories.rulesRepository.list).not.toHaveBeenCalled();
     });
   });
 

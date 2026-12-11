@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import classNames from 'classnames';
-import { Button, ExpandableTile, TileAboveTheFoldContent, TileBelowTheFoldContent } from '@carbon/react';
 import type { FlagVariationsTableColumns } from 'shared-types';
+import { Button, ExpandableTile, IconButton, TileAboveTheFoldContent, TileBelowTheFoldContent } from '@carbon/react';
+import { Edit } from '@carbon/icons-react';
 import { useState } from 'react';
 
 import RuleHeadingTile from '../../components/RuleHeadingTile/RuleHeadingTile';
@@ -26,7 +27,15 @@ export function DefaultRule({ className = '', defaultVariationId, variations }: 
 
   return (
     <div id="default-rule" className={classNames(styles.root, className)}>
-      <RuleHeadingTile heading="default rule" label="Default rule key" onEdit={toggleExpanded} />
+      <RuleHeadingTile
+        actions={
+          <IconButton label="Edit rule" kind="ghost" onClick={toggleExpanded}>
+            <Edit />
+          </IconButton>
+        }
+        heading="default rule"
+        label="Default rule key"
+      />
       <ExpandableTile onClick={toggleExpanded} expanded={expanded}>
         <TileAboveTheFoldContent>
           <div className={styles.above}>

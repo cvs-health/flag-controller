@@ -1,36 +1,66 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { Activity, Fragment, useMemo, useState } from 'react';
-import type { FlagVariationsTableColumns, SegmentsTableColumns } from 'shared-types';
+import { Activity, Fragment, useCallback, useMemo, useState } from 'react';
+import { EnvironmentKey, type FlagVariationsTableColumns, type SegmentsTableColumns } from 'shared-types';
 import { Stack } from '@carbon/react';
+import { createPortal } from 'react-dom';
 
-import type { PendingFeatureFlagRule } from '../../typings/rules';
-import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
-import { DefaultRule } from '../DefaultRule/DefaultRule';
-import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
 import generateConditionId from '../../utils/generateConditionId';
+import mapIdTo from '../../utils/mapIdTo';
+import type { Environment } from '../../typings/environments';
+import type { PendingFeatureFlagRule } from '../../typings/rules';
+import type { RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
+import { CopyRuleModal } from '../CopyRuleModal/CopyRuleModal';
+import { DuplicateRuleKeyModal } from '../DuplicateRuleKeyModal/DuplicateRuleKeyModal';
+import { DefaultRule } from '../DefaultRule/DefaultRule';
+import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
+import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
 
 interface RulesListProps {
   defaultVariationId: string;
+  environment: Environment;
+  environments: Environment[];
   rules: PendingFeatureFlagRule[];
   segments: SegmentsTableColumns[];
   variations: FlagVariationsTableColumns[];
 }
 
-export default function RulesList({ defaultVariationId, rules, segments, variations }: RulesListProps) {
+export default function RulesList({
+  defaultVariationId,
+  environment,
+  environments,
+  rules,
+  segments,
+  variations,
+}: RulesListProps) {
+  const [ruleToCopy, setRuleToCopy] = useState<RuleToCopy | null>(null);
+  const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
   const [markedForRemoval, setMarkedForRemoval] = useState<Record<string, boolean>>({});
+  const addIdToRuleConditions = useCallback((ruleId: string, conditions: PendingFeatureFlagRule['conditions']) => {
+    return conditions.map((condition, conditionIndex) => ({
+      ...condition,
+      id: generateConditionId(ruleId, conditionIndex),
+    }));
+  }, []);
   const rulesWithIdConditions = useMemo(
     () =>
       rules.map((rule) => ({
         ...rule,
-        conditions: rule.conditions.map((condition, conditionIndex) => ({
-          ...condition,
-          id: generateConditionId(rule.id, conditionIndex),
-        })),
+        conditions: addIdToRuleConditions(rule.id, rule.conditions),
       })),
-    [rules],
+    [rules, addIdToRuleConditions],
   );
+  const copyToEnvironment = useMemo(() => {
+    const copyToEnvironmentKey =
+      environment.key === EnvironmentKey.Development ? EnvironmentKey.Production : EnvironmentKey.Development;
+    const copyToEnvironment = environments.find((environment) => environment.key === copyToEnvironmentKey);
+
+    return copyToEnvironment || environment;
+  }, [environment, environments]);
+  const segmentsById = useMemo(() => {
+    return mapIdTo(segments, 'key');
+  }, [segments]);
 
   function handleRemoveRule(ruleId: string) {
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: true });
@@ -38,6 +68,36 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
 
   function handleCancelRemoval(ruleId: string) {
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: false });
+  }
+
+  function handleCloseCopyRuleModal() {
+    resetCopyState();
+  }
+
+  function handleCopyRuleSuccess() {
+    resetCopyState();
+  }
+
+  function resetCopyState() {
+    setRuleToCopy(null);
+    setDuplicateKey(null);
+  }
+
+  function handleCopyRule(ruleId: string) {
+    const rule = rules.find((rule) => rule.id === ruleId);
+
+    if (rule) {
+      setDuplicateKey(null);
+      setRuleToCopy({
+        id: rule.id,
+        key: rule.key,
+        summary: {
+          conditions: addIdToRuleConditions(rule.id, rule.conditions),
+          serveVariationId: rule.serveVariationId,
+          serveFractional: rule.serveFractional,
+        },
+      });
+    }
   }
 
   return (
@@ -58,6 +118,8 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
                 defaultConditions={rule.conditions}
                 id={rule.id}
                 newRule={newRule}
+                copyToEnvironment={copyToEnvironment}
+                onCopyRule={handleCopyRule}
                 onRemoveRule={handleRemoveRule}
                 orderPosition={index}
                 segments={segments}
@@ -86,8 +148,32 @@ export default function RulesList({ defaultVariationId, rules, segments, variati
           </Fragment>
         );
       })}
-
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
+      {ruleToCopy &&
+        createPortal(
+          duplicateKey !== null ? (
+            <DuplicateRuleKeyModal
+              environment={copyToEnvironment}
+              existingRule={ruleToCopy}
+              onClose={handleCloseCopyRuleModal}
+              onSuccess={handleCopyRuleSuccess}
+              open
+              ruleKey={duplicateKey}
+            />
+          ) : (
+            <CopyRuleModal
+              environment={copyToEnvironment}
+              existingRule={ruleToCopy}
+              onClose={handleCloseCopyRuleModal}
+              onDuplicateKey={setDuplicateKey}
+              onSuccess={handleCopyRuleSuccess}
+              open
+              segments={segmentsById}
+              variations={variations}
+            />
+          ),
+          window.document.body,
+        )}
     </Stack>
   );
 }

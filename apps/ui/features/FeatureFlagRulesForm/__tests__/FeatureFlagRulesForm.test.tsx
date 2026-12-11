@@ -6,13 +6,14 @@ import userEvent from '@testing-library/user-event';
 import {
   Clause,
   type ContextRuleCondition,
+  EnvironmentKey,
   FeatureFlagType,
   Operator,
   RuleConditionType,
   RuleConditionValueType,
   type RulesJoined,
 } from 'shared-types';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import TestProviders from '../../../test/TestProviders';
@@ -66,7 +67,10 @@ describe('FeatureFlagRulesForm', () => {
   const applicationId = 'application-id';
   const environmentId = 'environment-id';
   const featureFlagId = 'feature-flag-id';
-
+  const environment = {
+    key: EnvironmentKey.Development,
+    id: environmentId,
+  };
   const variation = {
     applicationName: 'applicationName',
     createdAt: '',
@@ -146,7 +150,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={rules}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -156,7 +160,10 @@ describe('FeatureFlagRulesForm', () => {
       </TestProviders>,
     );
 
-    await userEvent.click(screen.getAllByLabelText('Remove rule')[0] as HTMLElement);
+    const [ruleOptions] = screen.getAllByRole('button', { name: 'Options' });
+    assert(ruleOptions);
+    await userEvent.click(ruleOptions);
+    await userEvent.click(screen.getByText('Delete'));
 
     expect(screen.getByRole('button', { name: 'Cancel removal' })).toBeVisible();
   });
@@ -167,7 +174,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -181,7 +188,8 @@ describe('FeatureFlagRulesForm', () => {
 
     expect(screen.getByText('New Rule')).toBeVisible();
 
-    await userEvent.click(screen.getAllByLabelText('Remove rule')[0] as HTMLElement);
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Delete'));
 
     expect(screen.queryByText('New Rule')).toBeNull();
   });
@@ -192,7 +200,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -213,7 +221,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -271,7 +279,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={rules}
           featureFlagId={featureFlagId}
           segments={[segment]}
@@ -301,7 +309,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -327,7 +335,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}

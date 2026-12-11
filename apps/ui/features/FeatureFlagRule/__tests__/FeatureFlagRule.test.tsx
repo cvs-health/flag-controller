@@ -3,20 +3,27 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Clause, Operator, RuleConditionValueType, RuleConditionType } from 'shared-types';
+import { Clause, Operator, RuleConditionValueType, RuleConditionType, EnvironmentKey } from 'shared-types';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FeatureFlagRule } from '../FeatureFlagRule';
 import TestProviders from '../../../test/TestProviders';
 
 describe('FeatureFlagRule', () => {
+  const environment = {
+    key: EnvironmentKey.Development,
+    id: 'environment-id',
+  };
+
   it('handles adding a new condition', async () => {
     const onRemoveRule = vi.fn();
+    const onCopyRule = vi.fn();
 
     render(
       <TestProviders>
         <FeatureFlagRule
           assignedKey="rule-key"
+          copyToEnvironment={environment}
           defaultConditions={[
             {
               id: 'condition-1',
@@ -30,6 +37,7 @@ describe('FeatureFlagRule', () => {
             },
           ]}
           id="rule-1"
+          onCopyRule={onCopyRule}
           onRemoveRule={onRemoveRule}
           orderPosition={0}
           variations={[]}
@@ -43,7 +51,8 @@ describe('FeatureFlagRule', () => {
     expect(screen.queryAllByText('IF')).toHaveLength(2);
 
     // Expand the rule to see edit controls
-    await userEvent.click(screen.getByLabelText('Edit rule'));
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Edit'));
 
     await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Context condition' }));
@@ -53,11 +62,13 @@ describe('FeatureFlagRule', () => {
 
   it('handles removing a condition', async () => {
     const onRemoveRule = vi.fn();
+    const onCopyRule = vi.fn();
 
     render(
       <TestProviders>
         <FeatureFlagRule
           assignedKey="rule-key"
+          copyToEnvironment={environment}
           defaultConditions={[
             {
               id: 'condition-1',
@@ -80,6 +91,7 @@ describe('FeatureFlagRule', () => {
           ]}
           id="rule-1"
           onRemoveRule={onRemoveRule}
+          onCopyRule={onCopyRule}
           orderPosition={0}
           variations={[]}
           segments={[]}
@@ -91,7 +103,8 @@ describe('FeatureFlagRule', () => {
 
     expect(screen.getByDisplayValue('application')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByLabelText('Edit rule'));
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Edit'));
     const removeConditionButtons = await screen.findAllByText('Remove condition');
     await userEvent.click(removeConditionButtons[1] as HTMLElement);
 
@@ -100,11 +113,13 @@ describe('FeatureFlagRule', () => {
 
   it('should reset conditions when cancel edit is clicked', async () => {
     const onRemoveRule = vi.fn();
+    const onCopyRule = vi.fn();
 
     render(
       <TestProviders>
         <FeatureFlagRule
           assignedKey="rule-key"
+          copyToEnvironment={environment}
           defaultConditions={[
             {
               id: 'condition-1',
@@ -119,6 +134,7 @@ describe('FeatureFlagRule', () => {
           ]}
           id="rule-1"
           onRemoveRule={onRemoveRule}
+          onCopyRule={onCopyRule}
           orderPosition={0}
           serveVariationId="variation-1"
           serveFractional={null}
@@ -128,7 +144,8 @@ describe('FeatureFlagRule', () => {
       </TestProviders>,
     );
 
-    await userEvent.click(screen.getByLabelText('Edit rule'));
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Edit'));
 
     expect(screen.queryAllByText('AND')).toHaveLength(0);
 
@@ -146,16 +163,19 @@ describe('FeatureFlagRule', () => {
 
   it('should show error banner when rule has validation errors', async () => {
     const onRemoveRule = vi.fn();
+    const onCopyRule = vi.fn();
 
     render(
       <TestProviders>
         <form>
           <FeatureFlagRule
             assignedKey="rule-key"
+            copyToEnvironment={environment}
             defaultConditions={[]}
             id="rule-1"
             newRule
             onRemoveRule={onRemoveRule}
+            onCopyRule={onCopyRule}
             orderPosition={0}
             serveVariationId="variation-1"
             serveFractional={null}

@@ -27,6 +27,10 @@ export type ActionErrors<S = unknown, V = z.core.$ZodFlattenedError<S>> = Partia
   actionError?: ActionErrorPresentation;
 };
 
+export interface StepState<S = string> {
+  step: S;
+}
+
 // There's not a clean export from the better-auth library we can use
 export interface BetterAuthFetchError {
   code?: string;
