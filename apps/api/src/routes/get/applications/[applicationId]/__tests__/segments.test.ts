@@ -39,7 +39,7 @@ const listSegmentsResponse = {
 
 describe('get/applications/:applicationId/segments', () => {
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.segments.listSegments).mockResolvedValue(listSegmentsResponse);
+    vi.mocked(mockServices.segmentsService.listSegments).mockResolvedValue(listSegmentsResponse);
 
     const app = build();
 
@@ -53,7 +53,7 @@ describe('get/applications/:applicationId/segments', () => {
 
     await app.close();
 
-    expect(mockServices.segments.listSegments).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.segmentsService.listSegments).toHaveBeenCalledExactlyOnceWith({
       filters: {
         applicationIds: ['app-1'],
         search: undefined,
@@ -94,7 +94,7 @@ describe('get/applications/:applicationId/segments', () => {
       },
     };
 
-    vi.mocked(mockServices.segments.listSegments).mockResolvedValue(listSegmentsResponseWithSearch);
+    vi.mocked(mockServices.segmentsService.listSegments).mockResolvedValue(listSegmentsResponseWithSearch);
 
     const app = build();
 
@@ -108,7 +108,7 @@ describe('get/applications/:applicationId/segments', () => {
 
     await app.close();
 
-    expect(mockServices.segments.listSegments).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.segmentsService.listSegments).toHaveBeenCalledExactlyOnceWith({
       filters: {
         applicationIds: ['app-1'],
         search: 'search123',

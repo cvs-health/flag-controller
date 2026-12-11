@@ -25,7 +25,7 @@ describe('requestAccessContext', () => {
   describe('resolveRequestApplicationIds', () => {
     it('resolves application IDs from the request user teams', async () => {
       mocks.listUserTeams.mockResolvedValue([{ id: 'team-1' }, { id: 'team-2' }]);
-      vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+      vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
         data: [
           {
             id: 'app-1',
@@ -59,7 +59,7 @@ describe('requestAccessContext', () => {
 
       const fastify = build({
         services: {
-          applicationsService: mockServices.applications,
+          applicationsService: mockServices.applicationsService,
         },
       });
       await fastify.ready();
@@ -77,7 +77,7 @@ describe('requestAccessContext', () => {
       expect(mocks.listUserTeams).toHaveBeenCalledExactlyOnceWith({
         headers: expect.any(Headers),
       });
-      expect(mockServices.applications.listApplications).toHaveBeenCalledExactlyOnceWith({
+      expect(mockServices.applicationsService.listApplications).toHaveBeenCalledExactlyOnceWith({
         filters: {
           teamIds: ['team-1', 'team-2'],
         },
@@ -98,7 +98,7 @@ describe('requestAccessContext', () => {
 
       const fastify = build({
         services: {
-          applicationsService: mockServices.applications,
+          applicationsService: mockServices.applicationsService,
         },
       });
       await fastify.ready();
@@ -113,7 +113,7 @@ describe('requestAccessContext', () => {
 
       await fastify.close();
 
-      expect(mockServices.applications.listApplications).not.toHaveBeenCalled();
+      expect(mockServices.applicationsService.listApplications).not.toHaveBeenCalled();
       expect(result).toEqual([]);
     });
   });

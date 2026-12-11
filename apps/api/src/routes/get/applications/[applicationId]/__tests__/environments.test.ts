@@ -10,7 +10,7 @@ import { PAGINATION_NO_LIMIT } from '../../../../../constants/pagination.js';
 
 describe('get/applications/:applicationId/environments', () => {
   it('should successfully resolve', async () => {
-    vi.mocked(mockServices.environments.listEnvironments).mockResolvedValue({
+    vi.mocked(mockServices.environmentsService.listEnvironments).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

@@ -4,7 +4,8 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import createRepositories, { type Repositories } from 'utils/createRepositories.js';
-import type { Tx } from '../types/db.js';
+import createServices from 'utils/createServices.js';
+import type { Services } from '../types/services.js';
 
 /**
  * Runs `fn` inside a database transaction and hands it a fresh bundle of
@@ -19,8 +20,15 @@ import type { Tx } from '../types/db.js';
  * which keeps them transport-agnostic and easy to unit test — a test can
  * pass `(fn) => fn(mockRepositories, mockTx)` as a passthrough.
  */
-export type WithTransaction = <T>(fn: (repos: Repositories, tx: Tx) => Promise<T>) => Promise<T>;
+export type WithTransaction = <T>(fn: (repositories: Repositories, services: Services) => Promise<T>) => Promise<T>;
 
 export function createWithTransaction(db: NodePgDatabase): WithTransaction {
-  return (fn) => db.transaction((tx) => fn(createRepositories(tx), tx));
+  return (fn) =>
+    db.transaction((tx) => {
+      const repositories = createRepositories(tx);
+      const join: WithTransaction = (inner) => inner(repositories, services);
+      const services = createServices(repositories, join);
+
+      return fn(repositories, services);
+    });
 }

@@ -24,7 +24,7 @@ describe('patch/feature-flags/:featureFlagId', () => {
     };
     const app = build();
 
-    vi.mocked(mockServices.featureFlags.updateFeatureFlag).mockResolvedValue(featureFlag);
+    vi.mocked(mockServices.featureFlagService.updateFeatureFlag).mockResolvedValue(featureFlag);
 
     const response = await app.inject({
       method: 'PATCH',
@@ -37,7 +37,11 @@ describe('patch/feature-flags/:featureFlagId', () => {
 
     await app.close();
 
-    expect(mockServices.featureFlags.updateFeatureFlag).toHaveBeenCalledExactlyOnceWith('feature-flag-id', body, '123');
+    expect(mockServices.featureFlagService.updateFeatureFlag).toHaveBeenCalledExactlyOnceWith(
+      'feature-flag-id',
+      body,
+      '123',
+    );
     expect(response.statusCode).toEqual(200);
     expect(response.json()).toEqual({
       ...featureFlag,

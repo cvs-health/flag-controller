@@ -13,7 +13,7 @@ describe('get/feature-flags/:featureFlagId/audit-log', () => {
   it('returns the audit log for the feature flag', async () => {
     const app = build();
 
-    vi.mocked(mockServices.featureFlags.getFeatureFlagById).mockResolvedValue({
+    vi.mocked(mockServices.featureFlagService.getFeatureFlagById).mockResolvedValue({
       applicationId: 'app-1',
       applicationName: 'app-one',
       archived: false,
@@ -25,7 +25,7 @@ describe('get/feature-flags/:featureFlagId/audit-log', () => {
       type: FeatureFlagType.Boolean,
       updatedAt: new Date('2024-01-01T00:00:00.000Z'),
     });
-    vi.mocked(mockServices.rules.listRules).mockResolvedValue({
+    vi.mocked(mockServices.rulesService.listRules).mockResolvedValue({
       data: [
         {
           conditions: [],
@@ -54,7 +54,7 @@ describe('get/feature-flags/:featureFlagId/audit-log', () => {
         totalRecords: 1,
       },
     });
-    vi.mocked(mockServices.variations.listVariations).mockResolvedValue({
+    vi.mocked(mockServices.variationsService.listVariations).mockResolvedValue({
       data: [
         {
           createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -74,7 +74,7 @@ describe('get/feature-flags/:featureFlagId/audit-log', () => {
         totalRecords: 1,
       },
     });
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue({
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

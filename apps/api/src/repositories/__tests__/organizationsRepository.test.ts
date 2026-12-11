@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import createOrganizationsRepository from 'repositories/organizationsRepository.js';
 import mockDb, { type MockMethods } from 'test/mockDb.js';
-import type { DbOrTx } from '../../types/db.js';
 import type { OrganizationsRepository } from '../organizationsRepository.js';
 import { DEFAULT_ORGANIZATION } from '../../constants/organizations.js';
 import { organizations } from 'db/schema/auth.js';
 
 describe('organizationsRepository', () => {
   let organizationsRepository: OrganizationsRepository;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {

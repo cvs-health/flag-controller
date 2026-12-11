@@ -34,7 +34,7 @@ describe('post/applications/:applicationId/feature-flag', () => {
       updatedAt: new Date('2024-01-01T00:00:00.000Z'),
     };
 
-    vi.mocked(mockServices.featureFlags.createFeatureFlag).mockResolvedValue(mockCreatedFlag);
+    vi.mocked(mockServices.featureFlagService.createFeatureFlag).mockResolvedValue(mockCreatedFlag);
 
     const app = build();
     const response = await app.inject({
@@ -49,7 +49,7 @@ describe('post/applications/:applicationId/feature-flag', () => {
     await app.close();
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.featureFlags.createFeatureFlag).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledExactlyOnceWith({
       actor: { id: '123', email: 'testuser@email.com' },
       applicationId: 'test',
       ...newFeatureFlag,
@@ -62,7 +62,7 @@ describe('post/applications/:applicationId/feature-flag', () => {
   });
 
   it('should only allow for the creation of a unique feature flag key per application', async () => {
-    vi.mocked(mockServices.featureFlags.createFeatureFlag).mockRejectedValue(
+    vi.mocked(mockServices.featureFlagService.createFeatureFlag).mockRejectedValue(
       new ConflictError({
         message: "Flag 'my-cool-feature-flag' already exists",
         detail: "Flag 'my-cool-feature-flag' already exists",

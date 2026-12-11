@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, count, countDistinct, eq, ilike, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 
 import { applications } from 'db/schema/applications.js';
@@ -11,7 +12,6 @@ import { isUniqueViolation } from 'utils/pgErrors.js';
 import withPagination from 'utils/withPagination.js';
 import { FieldErrorCode } from 'shared-types';
 import type { IncludeFilters, With } from '../types/common.js';
-import type { DbOrTx } from '../types/db.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import { ConflictError, InternalError, NotFoundError } from '../errors/AppError.js';
 
@@ -45,7 +45,7 @@ const TABLE_COLUMNS_JOINED = {
   applicationName: applications.name,
 };
 
-function createSegmentsRepository(db: DbOrTx) {
+function createSegmentsRepository(db: NodePgDatabase) {
   const repository = {
     findOwningTeamId: async (id: string) => {
       const [row = null] = await db

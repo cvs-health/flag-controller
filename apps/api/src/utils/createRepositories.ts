@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import createApplicationsRepository from 'repositories/applicationsRepository.js';
 import createEnvironmentsRepository from 'repositories/environmentsRepository.js';
 import createFeatureFlagsRepository from 'repositories/featureFlagsRepository.js';
@@ -13,9 +14,8 @@ import createRulesRepository from 'repositories/rulesRepository.js';
 import createSegmentsRepository from 'repositories/segmentsRepository.js';
 import createTeamsRepository from 'repositories/teamsRepository.js';
 import createUsersRepository from 'repositories/usersRepository.js';
-import type { DbOrTx } from '../types/db.js';
 
-function createRepositories(db: DbOrTx) {
+function createRepositories(db: NodePgDatabase) {
   return {
     applicationsRepository: createApplicationsRepository(db),
     environmentsRepository: createEnvironmentsRepository(db),

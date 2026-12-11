@@ -564,6 +564,10 @@ return withTransaction(async (repos) => {
 - Use the callback's `repos`, not the service's outer `repositories`.
 - Repository methods that lock rows (`SELECT ... FOR UPDATE`) rely on the caller's transaction, so always call them through `withTransaction`.
 
+#### Calling services inside a transaction
+
+The `withTransaction` callback gets `services` bound to the transaction. Call other services through them, not the ones in your closure, which open a new transaction. An error inside a transaction fails all of it, so don't catch it and continue.
+
 ### Filter Groups
 
 Repositories can use the generic `FilterGroup<T>` type to express explicit AND and OR conditions:
@@ -642,7 +646,7 @@ import { mockServices } from 'test/testUtils.js';
 
 describe('POST /feature-flag', () => {
   it('creates a feature flag', async () => {
-    vi.mocked(mockServices.featureFlags.createFeatureFlag)
+    vi.mocked(mockServices.featureFlagService.createFeatureFlag)
       .mockResolvedValue({ id: 'flag-1', key: 'my-flag' });
 
     const app = build();
@@ -653,7 +657,7 @@ describe('POST /feature-flag', () => {
     });
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.featureFlags.createFeatureFlag).toHaveBeenCalledExactlyOnceWith(
+    expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ key: 'my-flag' })
     );
   });
