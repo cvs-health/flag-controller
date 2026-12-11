@@ -5,8 +5,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { authClient } from '../../../lib/auth-client';
+import { AuthProvider } from '../../../providers/AuthProvider';
 import { HeaderMenu } from '../HeaderMenu';
+
+const mocks = vi.hoisted(() => ({ signOut: vi.fn() }));
+
+vi.mock('better-auth/react', () => ({
+  createAuthClient: () => ({ signOut: mocks.signOut }),
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -16,7 +22,11 @@ describe('HeaderMenu', () => {
   it('handles menu items', async () => {
     const open = vi.spyOn(window, 'open');
 
-    render(<HeaderMenu />);
+    render(
+      <AuthProvider>
+        <HeaderMenu />
+      </AuthProvider>,
+    );
 
     await userEvent.click(screen.getByLabelText('Header menu'));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Support channel' }));
@@ -35,7 +45,7 @@ describe('HeaderMenu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
 
     await waitFor(() => {
-      expect(authClient.signOut).toHaveBeenCalledOnce();
+      expect(mocks.signOut).toHaveBeenCalledOnce();
     });
   });
 });
