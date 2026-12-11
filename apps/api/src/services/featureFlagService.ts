@@ -309,6 +309,8 @@ function createFeatureFlagService({
           }));
           await services.segmentsService.createManySegments(segmentsPayload, actorId);
         }
+
+        // Parse the rules so that the segment rules point to the right newly created segments! If its the same application, just keep the segmentId as is.
         await services.rulesService.createMany([...segmentsRules, ...flagRules], actorId);
         // TODO: Create any fractionals
       });

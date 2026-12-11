@@ -18,11 +18,11 @@ const bodySchema = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    targetApplicationId: { type: 'string' },
-    key: { type: 'string' },
     description: { type: 'string' },
+    key: { type: 'string' },
+    targetApplicationId: { type: 'string' },
   },
-  required: ['targetApplicationId', 'key'],
+  required: ['targetApplicationId', 'key', 'description'],
 } as const;
 
 const schema = {
@@ -39,7 +39,7 @@ async function postCopyFeatureFlag(fastify: FastifyInstance) {
   fastify.post<{
     Body: FromSchema<typeof bodySchema>;
     Params: FromSchema<typeof paramsSchema>;
-  }>('/feature-flag/:featureFlagId/copy', { schema }, async (request, reply) => {
+  }>('/feature-flags/:featureFlagId/copy', { schema }, async (request, reply) => {
     const result = await fastify.services.featureFlagService.duplicateFeatureFlag(
       request.params.featureFlagId,
       request.body,
