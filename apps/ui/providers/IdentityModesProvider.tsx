@@ -4,9 +4,9 @@
 'use client';
 
 import { createContext, type ReactNode, useContext } from 'react';
-import { IdentityMode, type IdentityModes, LOCAL_IDENTITY_MODES } from 'shared-types';
+import { IdentityMode, type IdentityModes } from 'shared-types';
 
-const IdentityModesContext = createContext<IdentityModes>(LOCAL_IDENTITY_MODES);
+const IdentityModesContext = createContext<IdentityModes | null>(null);
 
 export const APPLICATIONS_MANAGED_LABEL = 'Applications are created in your identity provider';
 
@@ -21,5 +21,11 @@ export function IdentityModesProvider({ modes, children }: IdentityModesProvider
 
 /** Whether the identity provider owns this entity, so Flag Controller disables its write controls. */
 export function useIsIdentityManaged(entity: keyof IdentityModes) {
-  return useContext(IdentityModesContext)[entity] === IdentityMode.External;
+  const modes = useContext(IdentityModesContext);
+
+  if (!modes) {
+    throw new Error('IdentityModesProvider is missing');
+  }
+
+  return modes[entity] === IdentityMode.External;
 }

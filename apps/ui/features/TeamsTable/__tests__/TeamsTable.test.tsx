@@ -6,7 +6,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import TestProviders from '../../../test/TestProviders';
-import TestQueryClientProvider from '../../../test/TestQueryClientProvider';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
 import { TeamsTable } from '../TeamsTable';
 
@@ -40,9 +39,9 @@ describe('TeamsTable', () => {
       resolvePromiseWithData({ data: [team], metadata: { totalRecords: 1 } }),
     );
     render(
-      <TestQueryClientProvider>
+      <TestProviders>
         <TeamsTable />
-      </TestQueryClientProvider>,
+      </TestProviders>,
     );
 
     expect(await screen.findByRole('link', { name: application.name })).toHaveAttribute(
@@ -55,9 +54,9 @@ describe('TeamsTable', () => {
   it('should show empty state when no teams exist when fetching the teams', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(resolvePromiseWithData({ data: [], metadata: { totalRecords: 0 } }));
     render(
-      <TestQueryClientProvider>
+      <TestProviders>
         <TeamsTable />
-      </TestQueryClientProvider>,
+      </TestProviders>,
     );
 
     expect(await screen.findByText('There are no teams assigned to you yet')).toBeInTheDocument();
