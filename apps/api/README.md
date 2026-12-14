@@ -264,7 +264,8 @@ The checks live in `src/utils/identityModes.ts`. The team and application servic
 
 | Set to `external` | API refuses | UI disables |
 | --- | --- | --- |
-| `IDENTITY_TEAMS_MODE` | Adding and removing team members, deleting a team | Create team, Add members, Remove member, Remove team |
+| `IDENTITY_USERS_MODE` | Creating an account at sign-in, `/update-user` | Nothing to disable; the login page says the account isn't provisioned |
+| `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
 
 An external mode also needs a provisioning source (SCIM or the bulk endpoint) for that entity, listed in `PROVISIONED_ENTITIES` in `src/utils/identityModes.ts`. None exists yet, so startup fails on any external mode and names the variable. SSO sign-in isn't a provisioning source.
