@@ -27,6 +27,12 @@ export const LOCAL_IDENTITY_MODES: IdentityModes = {
   applications: IdentityMode.Local,
 };
 
+/** Why a write is refused when the identity provider owns the entity. The API's errors and the UI's tooltips share it. */
+export const IDENTITY_MANAGED_DETAILS: Record<keyof IdentityModes, string> = {
+  teams: 'Teams and their members are managed by your identity provider.',
+  applications: 'Applications are managed by your identity provider.',
+};
+
 export interface PublicConfig {
   authProviders: AuthProvider[];
   features: Record<string, unknown>;

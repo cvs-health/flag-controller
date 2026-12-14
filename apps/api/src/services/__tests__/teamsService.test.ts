@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorCode, TeamDeleteErrorCode } from 'shared-types';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, TeamDeleteErrorCode } from 'shared-types';
 
 import type { TeamsService } from '../teamsService.js';
 import { ForbiddenError, NotFoundError, UnprocessableError } from '../../errors/AppError.js';
 import { ColumnSortingDirection } from '../../types/common.js';
-import { IDENTITY_MANAGED_DETAILS } from '../../utils/identityModes.js';
 import {
   createServicesWithModes,
   createServiceWithMocks,

@@ -8,7 +8,6 @@ import { ColumnSortingDirection } from '../../types/common.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
 import { ForbiddenError } from '../../errors/AppError.js';
-import { IDENTITY_MANAGED_DETAILS } from '../../utils/identityModes.js';
 import {
   createServicesWithModes,
   createServiceWithMocks,
@@ -17,7 +16,7 @@ import {
   notAMemberError,
 } from 'test/testUtils.js';
 import { user } from 'test/setup.js';
-import { EnvironmentKey, ErrorCode, FeatureFlagType } from 'shared-types';
+import { EnvironmentKey, ErrorCode, FeatureFlagType, IDENTITY_MANAGED_DETAILS } from 'shared-types';
 
 describe('createApplicationsService', () => {
   let service: ApplicationsService;

@@ -1,14 +1,9 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { IdentityMode, type IdentityModes } from 'shared-types';
+import { IDENTITY_MANAGED_DETAILS, IdentityMode, type IdentityModes } from 'shared-types';
 
 import { IdentityManagedError } from '../errors/AppError.js';
-
-export const IDENTITY_MANAGED_DETAILS: Record<keyof IdentityModes, string> = {
-  teams: 'Teams and their members are managed by your identity provider.',
-  applications: 'Applications are managed by your identity provider.',
-};
 
 /**
  * Refuses a write to an entity the identity provider owns. Call it after assertCanWrite, so callers
