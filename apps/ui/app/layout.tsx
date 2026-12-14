@@ -14,6 +14,7 @@ import validatePublicAuthUrl from '../utils/validatePublicAuthUrl';
 import getSession from '../api/requests/getSession';
 import styles from './layout.module.css';
 import { Header } from '../components/Header/Header';
+import { ToastContainer } from 'react-toastify';
 
 export const metadata: Metadata = {
   title: 'Flag Controller',
@@ -44,7 +45,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       <body>
         <Providers publicAuthUrl={publicAuthUrl}>
           <Header authenticated={!!session} />
-          <main className={styles.main}>{children}</main>
+          <main className={styles.main}>
+            {children}
+            <ToastContainer />
+          </main>
         </Providers>
       </body>
     </html>
