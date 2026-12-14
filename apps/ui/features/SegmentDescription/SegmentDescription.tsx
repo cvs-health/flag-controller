@@ -15,18 +15,12 @@ import { ActionStatus } from '../../typings/common';
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 
 interface SegmentDescriptionProps {
-  className?: string;
   description: string;
   readOnly?: boolean;
   segmentId: string;
 }
 
-export function SegmentDescription({
-  className = '',
-  description,
-  readOnly = true,
-  segmentId,
-}: SegmentDescriptionProps) {
+export function SegmentDescription({ description, readOnly = true, segmentId }: SegmentDescriptionProps) {
   const initialState: UpdateSegmentDetailsState = {
     status: ActionStatus.Idle,
     form: {
@@ -59,7 +53,7 @@ export function SegmentDescription({
   }, [formState.status, formAction]);
 
   return (
-    <Form action={formAction} name="segment-description" className={className}>
+    <Form action={formAction} name="segment-description">
       <div className={styles.description}>
         <TextArea
           defaultValue={formState.form.description || description}

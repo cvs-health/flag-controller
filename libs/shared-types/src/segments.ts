@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { EnvironmentKey } from './environments';
 import type { SegmentRule } from './rules';
 
 export interface Segment {
@@ -31,7 +32,6 @@ export interface SegmentsJoinedWithTargetCount extends SegmentsJoined {
   flagTargetCount: number;
 }
 
-export interface SegmentFlagTargetCount {
-  count: number;
-  environmentId: string;
+export interface SegmentsJoinedWithTargetCounts extends SegmentsJoined {
+  flagTargetCounts: Partial<Record<EnvironmentKey, number>>;
 }

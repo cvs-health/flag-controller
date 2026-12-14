@@ -30,7 +30,7 @@ describe('SegmentDetails', () => {
       <SegmentDetails
         applicationName="application-name"
         environments={environments}
-        flagTargetCounts={[{ count: 2, environmentId: 'development-id' }]}
+        flagTargetCounts={{ [EnvironmentKey.Development]: 2 }}
         segmentId="segment-id"
         segmentKey="segment-key"
         teamName="team-name"

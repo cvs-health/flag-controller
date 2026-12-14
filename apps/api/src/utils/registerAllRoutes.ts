@@ -30,7 +30,6 @@ import getFeatureFlags from '../routes/get/feature-flags.js';
 import getFlagD from '../routes/get/flagd.js';
 import getHealthz from '../routes/get/healthz.js';
 import getSegmentAuditLog from '../routes/get/segments/[segmentId]/audit-log.js';
-import getSegmentFlagTargetCounts from '../routes/get/segments/[segmentId]/flag-target-counts.js';
 import getSegments from '../routes/get/segments.js';
 import getTeam from '../routes/get/teams/[teamName].js';
 import getTeamApplications from '../routes/get/teams/[teamId]/applications.js';
@@ -84,7 +83,6 @@ function registerAllRoutes(fastify: FastifyInstance) {
   fastify.register(getFlagD);
   fastify.register(getHealthz);
   fastify.register(getSegmentAuditLog);
-  fastify.register(getSegmentFlagTargetCounts);
   fastify.register(getSegments);
   fastify.register(getTeam);
   fastify.register(getTeamApplications);

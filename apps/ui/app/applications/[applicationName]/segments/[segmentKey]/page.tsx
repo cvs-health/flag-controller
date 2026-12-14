@@ -6,7 +6,6 @@ import { EnvironmentKey } from 'shared-types';
 import getApplication from '../../../../../api/requests/getApplication';
 import getApplicationEnvironments from '../../../../../api/requests/getApplicationEnvironments';
 import getApplicationSegment from '../../../../../api/requests/getApplicationSegment';
-import getSegmentFlagTargetCounts from '../../../../../api/requests/getSegmentFlagTargetCounts';
 import getSegmentRules from '../../../../../api/requests/getSegmentRules';
 import getSession from '../../../../../api/requests/getSession';
 import getUserApplications from '../../../../../api/requests/getUserApplications';
@@ -63,10 +62,7 @@ async function Segment({ searchParams, params }: SegmentProps) {
   const segmentId = applicationSegment.id;
   const currentEnvironment = applicationEnvironments?.find((env) => env.key === environmentKey);
   const environmentId = currentEnvironment?.id || '';
-  const [[segmentRules], [flagTargetCounts]] = await Promise.all([
-    tryCatchApiRequest(getSegmentRules(environmentId, segmentId)),
-    tryCatchApiRequest(getSegmentFlagTargetCounts(segmentId)),
-  ]);
+  const [segmentRules] = await tryCatchApiRequest(getSegmentRules(environmentId, segmentId));
   const existingRules = segmentRules || [];
 
   return (
@@ -84,7 +80,7 @@ async function Segment({ searchParams, params }: SegmentProps) {
         applicationName={parameters.applicationName}
         description={applicationSegment.description || ''}
         environments={applicationEnvironments}
-        flagTargetCounts={flagTargetCounts}
+        flagTargetCounts={applicationSegment.flagTargetCounts}
         readOnly={!userCanActOnSegment}
         segmentId={segmentId}
         segmentKey={parameters.segmentKey}
