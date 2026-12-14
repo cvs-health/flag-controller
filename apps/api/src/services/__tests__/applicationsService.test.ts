@@ -8,6 +8,7 @@ import { ColumnSortingDirection } from '../../types/common.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
 import { ForbiddenError } from '../../errors/AppError.js';
+import { IDENTITY_MANAGED_DETAILS } from '../../utils/identityModes.js';
 import {
   createServicesWithModes,
   createServiceWithMocks,
@@ -16,7 +17,7 @@ import {
   notAMemberError,
 } from 'test/testUtils.js';
 import { user } from 'test/setup.js';
-import { EnvironmentKey, FeatureFlagType } from 'shared-types';
+import { EnvironmentKey, ErrorCode, FeatureFlagType } from 'shared-types';
 
 describe('createApplicationsService', () => {
   let service: ApplicationsService;
@@ -331,9 +332,9 @@ describe('createApplicationsService', () => {
       ],
     ])('refuses %s before writing', async (_, call, write) => {
       await expect(call()).rejects.toMatchObject({
-        code: 'IDENTITY_MANAGED',
+        code: ErrorCode.IdentityManaged,
         status: 403,
-        detail: 'Applications are managed by your identity provider.',
+        detail: IDENTITY_MANAGED_DETAILS.applications,
       });
       expect(write).not.toHaveBeenCalled();
     });

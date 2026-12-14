@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TeamDeleteErrorCode } from 'shared-types';
+import { ErrorCode, TeamDeleteErrorCode } from 'shared-types';
 
 import type { TeamsService } from '../teamsService.js';
 import { ForbiddenError, NotFoundError, UnprocessableError } from '../../errors/AppError.js';
 import { ColumnSortingDirection } from '../../types/common.js';
+import { IDENTITY_MANAGED_DETAILS } from '../../utils/identityModes.js';
 import {
   createServicesWithModes,
   createServiceWithMocks,
@@ -330,9 +331,9 @@ describe('createTeamsService', () => {
       ],
     ])('refuses %s before writing', async (_, call, write) => {
       await expect(call()).rejects.toMatchObject({
-        code: 'IDENTITY_MANAGED',
+        code: ErrorCode.IdentityManaged,
         status: 403,
-        detail: 'Teams and their members are managed by your identity provider.',
+        detail: IDENTITY_MANAGED_DETAILS.teams,
       });
       expect(write).not.toHaveBeenCalled();
     });
