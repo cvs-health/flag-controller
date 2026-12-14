@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { TeamsTableColumns } from 'shared-types';
 
 import type { QueryOptions } from '../../typings/api';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 
 export const getOrganizationTeamMembersQueryKey = 'getOrganizationTeamMembersQueryKey';
 
@@ -13,6 +13,8 @@ function useGetOrganizationTeamMembersQuery(
   teamId: string,
   options: QueryOptions<Pick<TeamsTableColumns, 'id'>[]> = {},
 ) {
+  const authClient = useAuthClient();
+
   return useQuery({
     ...options,
     queryKey: [getOrganizationTeamMembersQueryKey, teamId],

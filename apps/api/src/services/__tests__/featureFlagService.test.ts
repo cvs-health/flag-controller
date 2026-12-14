@@ -135,7 +135,7 @@ describe('featureFlagService', () => {
           defaultServeKey: createdVariationOn.key,
         },
       ];
-      vi.mocked(mockServices.flagEnvironments.provisionForFlag).mockResolvedValue(flagEnvironments);
+      vi.mocked(mockServices.flagEnvironmentsService.provisionForFlag).mockResolvedValue(flagEnvironments);
       vi.mocked(mockRepositories.logsRepository.create).mockResolvedValue({
         id: 'log-1',
         actorId: actor.id,
@@ -162,7 +162,7 @@ describe('featureFlagService', () => {
       });
 
       expect(mockRepositories.flagVariationsRepository.create).toHaveBeenCalledTimes(2);
-      expect(mockServices.flagEnvironments.provisionForFlag).toHaveBeenCalledExactlyOnceWith(
+      expect(mockServices.flagEnvironmentsService.provisionForFlag).toHaveBeenCalledExactlyOnceWith(
         {
           applicationId,
           defaultServeId: createdVariationOn.id,

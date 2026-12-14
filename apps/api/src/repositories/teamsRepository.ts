@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { teamMembers, teams } from 'db/schema/auth.js';
 import { and, count, countDistinct, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
@@ -8,7 +9,6 @@ import { nanoid } from 'nanoid';
 import getOrderByFromSort from 'utils/getOrderByFromSort.js';
 import { InternalError, NotFoundError } from '../errors/AppError.js';
 import type { IncludeFilters } from '../types/common.js';
-import type { DbOrTx } from '../types/db.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import withPagination from '../utils/withPagination.js';
 
@@ -46,7 +46,7 @@ function buildListConditions(filters?: ListTeamsFilters): SQL<unknown> | undefin
   return conditions.length ? and(...conditions) : undefined;
 }
 
-function createTeamsRepository(db: DbOrTx) {
+function createTeamsRepository(db: NodePgDatabase) {
   return {
     getAccessScope: async (userId: string) => {
       const rows = await db

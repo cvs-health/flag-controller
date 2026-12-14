@@ -4,8 +4,6 @@ services:
     build:
       context: .
       dockerfile: ./apps/ui/Dockerfile
-      args:
-        - NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8080
     env_file:
       - ./apps/ui/.env
     environment:
@@ -13,6 +11,7 @@ services:
       - HOST=0.0.0.0
       - API_BASE_URL=http://api:8080/
       - BETTER_AUTH_URL=http://api:8080/
+      - PUBLIC_BETTER_AUTH_URL=http://localhost:8080
     ports:
       - "3000:3000"
   api:

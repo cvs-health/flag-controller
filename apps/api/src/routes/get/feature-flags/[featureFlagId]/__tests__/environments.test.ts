@@ -32,7 +32,7 @@ describe('get/feature-flags/:featureFlagId/environments', () => {
       updatedAt: new Date('2024-01-01T00:00:00.000Z'),
     };
 
-    vi.mocked(mockServices.flagEnvironments.listFlagEnvironments).mockResolvedValue({
+    vi.mocked(mockServices.flagEnvironmentsService.listFlagEnvironments).mockResolvedValue({
       data: [environment],
       metadata: {
         page: 1,

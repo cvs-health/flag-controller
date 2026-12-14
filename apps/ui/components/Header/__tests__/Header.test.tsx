@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Header } from '../Header';
+import { AuthProvider } from '../../../providers/AuthProvider';
 
 vi.mock('next/header', () => ({
   headers: vi.fn(() => Promise.resolve(new Headers({ 'x-next-url-pathname': '/flags' }))),
@@ -17,7 +18,11 @@ vi.mock('next/navigation', () => ({
 
 describe('Header', () => {
   it('renders navigation items when session exists', async () => {
-    render(<Header authenticated />);
+    render(
+      <AuthProvider>
+        <Header authenticated />
+      </AuthProvider>,
+    );
 
     expect(await screen.findByLabelText('Navigation')).toBeInTheDocument();
   });

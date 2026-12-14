@@ -5,10 +5,12 @@ import '@carbon/charts-react/styles.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 
 import './globals.scss';
 import Providers from './providers';
 import getPathname from '../utils/getPathname';
+import validatePublicAuthUrl from '../utils/validatePublicAuthUrl';
 import getSession from '../api/requests/getSession';
 import styles from './layout.module.css';
 import { Header } from '../components/Header/Header';
@@ -29,6 +31,8 @@ interface RootLayoutProps {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
+  await connection();
+  const publicAuthUrl = validatePublicAuthUrl(process.env.PUBLIC_BETTER_AUTH_URL);
   const [pathname, session] = await Promise.all([getPathname(), getSession()]);
 
   if (!session && pathname !== '/login') {
@@ -38,7 +42,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
       <body>
-        <Providers>
+        <Providers publicAuthUrl={publicAuthUrl}>
           <Header authenticated={!!session} />
           <main className={styles.main}>{children}</main>
         </Providers>

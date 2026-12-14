@@ -8,7 +8,7 @@ import { TeamCreateErrorCode } from 'shared-types';
 
 import getBetterAuthHeaders from './getBetterAuthHeaders';
 import withSessionAction from './withSessionAction';
-import { authClient } from '../lib/auth-client';
+import { authClient } from '../lib/auth-server-client';
 import { createTeamSchema, type CreateTeamForm } from '../schemas/createTeam';
 import { type ActionState, ActionStatus, type AuthSession, type BetterAuthFetchError } from '../typings/common';
 

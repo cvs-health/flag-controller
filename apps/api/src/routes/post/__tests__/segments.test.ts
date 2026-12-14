@@ -26,7 +26,7 @@ const requestBody = [
 
 describe('post/segments', () => {
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.segments.createManySegments).mockResolvedValue([createSegmentResponse]);
+    vi.mocked(mockServices.segmentsService.createManySegments).mockResolvedValue([createSegmentResponse]);
     const app = build();
 
     const response = await app.inject({
@@ -41,7 +41,7 @@ describe('post/segments', () => {
     await app.close();
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.segments.createManySegments).toHaveBeenCalledExactlyOnceWith(requestBody, '123');
+    expect(mockServices.segmentsService.createManySegments).toHaveBeenCalledExactlyOnceWith(requestBody, '123');
     expect(JSON.parse(response.body)).toEqual([
       {
         ...createSegmentResponse,

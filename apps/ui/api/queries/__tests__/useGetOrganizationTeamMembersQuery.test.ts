@@ -26,6 +26,9 @@ describe('useGetOrganizationTeamMembersQuery', () => {
       wrapper: TestQueryClientProvider,
     });
 
-    expect(mocks.listTeamMembers).toHaveBeenCalledExactlyOnceWith({ query: { teamId }, fetchOptions: { throw: true } });
+    expect(mocks.listTeamMembers).toHaveBeenCalledExactlyOnceWith({
+      query: { teamId },
+      fetchOptions: { throw: true },
+    });
   });
 });

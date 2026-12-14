@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginForm } from '../LoginForm';
 import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
-import { authClient } from '../../../lib/auth-client';
+
+const mocks = vi.hoisted(() => ({ social: vi.fn(), sso: vi.fn() }));
+
+vi.mock('better-auth/react', () => ({
+  createAuthClient: () => ({ signIn: { social: mocks.social, sso: mocks.sso } }),
+}));
 
 const githubConfig = {
   authProviders: [{ id: 'github', label: 'GitHub', kind: 'social' }],
@@ -21,6 +26,11 @@ const redirects = {
 };
 
 describe('LoginForm', () => {
+  beforeEach(() => {
+    mocks.social.mockReset();
+    mocks.sso.mockReset();
+  });
+
   it('signs in with the provider the API reports', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
     render(
@@ -31,7 +41,7 @@ describe('LoginForm', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Login with GitHub' }));
 
-    await waitFor(() => expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'github', ...redirects }));
+    await waitFor(() => expect(mocks.social).toHaveBeenCalledWith({ provider: 'github', ...redirects }));
   });
 
   it('does not assume GitHub when the API reports another provider', async () => {
@@ -49,7 +59,7 @@ describe('LoginForm', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Login with GitLab' }));
 
-    await waitFor(() => expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'gitlab', ...redirects }));
+    await waitFor(() => expect(mocks.social).toHaveBeenCalledWith({ provider: 'gitlab', ...redirects }));
   });
 
   it('starts the OpenID Connect flow for an oidc provider', async () => {
@@ -67,8 +77,8 @@ describe('LoginForm', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Login with App Registry' }));
 
-    await waitFor(() => expect(authClient.signIn.sso).toHaveBeenCalledWith({ providerId: 'corp', ...redirects }));
-    expect(authClient.signIn.social).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.sso).toHaveBeenCalledWith({ providerId: 'corp', ...redirects }));
+    expect(mocks.social).not.toHaveBeenCalled();
   });
 
   it('uses a generic label and still signs in when the API omits the provider label', async () => {
@@ -88,7 +98,7 @@ describe('LoginForm', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
-    await waitFor(() => expect(authClient.signIn.sso).toHaveBeenCalledWith({ providerId: 'corp', ...redirects }));
+    await waitFor(() => expect(mocks.sso).toHaveBeenCalledWith({ providerId: 'corp', ...redirects }));
   });
 
   it('keeps the button disabled until the API has answered', () => {
@@ -104,7 +114,7 @@ describe('LoginForm', () => {
 
   it('shows an error when login fails', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
-    vi.mocked(authClient.signIn.social).mockRejectedValueOnce(new Error('Authentication failed'));
+    mocks.social.mockRejectedValueOnce(new Error('Authentication failed'));
     render(
       <TestProviders>
         <LoginForm />

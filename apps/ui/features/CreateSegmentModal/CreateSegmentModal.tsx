@@ -23,7 +23,7 @@ import useGetUserApplicationsQuery from '../../api/queries/useGetUserApplication
 import { createSegmentSchema } from '../../schemas/createSegment';
 import { ActionStatus } from '../../typings/common';
 import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
-import { authClient } from '../../lib/auth-client';
+import { useAuthClient } from '../../providers/AuthProvider';
 import { lowercaseKebabCasePattern } from '../../constants/common';
 
 interface CreateSegmentModalProps {
@@ -34,6 +34,7 @@ interface CreateSegmentModalProps {
 }
 
 export function CreateSegmentModal({ open, onClose, defaultApplicationId = '', onSuccess }: CreateSegmentModalProps) {
+  const authClient = useAuthClient();
   const session = authClient.useSession();
   const getUserApplicationsQuery = useGetUserApplicationsQuery(session.data?.user.id || '');
   const applications = getUserApplicationsQuery.data?.data || [];
