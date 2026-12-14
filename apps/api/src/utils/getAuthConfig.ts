@@ -33,7 +33,9 @@ function readList(name: string) {
     .filter(Boolean);
 }
 
-function readIdentityMode(name: string) {
+type IdentityModeEnvName = `IDENTITY_${Uppercase<keyof IdentityModes>}_MODE`;
+
+function readIdentityMode(name: IdentityModeEnvName) {
   const value = readEnv(name) ?? IdentityMode.Local;
 
   if (value !== IdentityMode.Local && value !== IdentityMode.External) {
