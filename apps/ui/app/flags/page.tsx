@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 'use client';
-import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Scope } from 'shared-types';
-
 import { Add } from '@carbon/icons-react';
+import { Scope } from 'shared-types';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { Button, Stack } from '../../components/Carbon';
 import { CreateFeatureFlagModal } from '../../features/CreateFeatureFlagModal/CreateFeatureFlagModal';
