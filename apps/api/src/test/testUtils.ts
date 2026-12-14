@@ -57,25 +57,27 @@ const serviceConfig = {
   identityModes: LOCAL_IDENTITY_MODES,
 };
 
-export const createServiceWithMocks = {
-  applications: createApplicationsService(serviceConfig),
-  authorization: createAuthorizationService(serviceConfig),
-  environments: createEnvironmentsService(serviceConfig),
-  featureFlag: createFeatureFlagService(serviceConfig),
-  flagEnvironments: createFlagEnvironmentsService(serviceConfig),
-  flagd: createFlagdService(serviceConfig),
-  logs: createLogsService(serviceConfig),
-  organizations: createOrganizationsService(serviceConfig),
-  rules: createRulesService(serviceConfig),
-  segments: createSegmentsService(serviceConfig),
-  teams: createTeamsService(serviceConfig),
-  users: createUsersService(serviceConfig),
-  variations: createVariationsService(serviceConfig),
-};
+function buildServices(config: typeof serviceConfig) {
+  return {
+    applications: createApplicationsService(config),
+    authorization: createAuthorizationService(config),
+    environments: createEnvironmentsService(config),
+    featureFlag: createFeatureFlagService(config),
+    flagEnvironments: createFlagEnvironmentsService(config),
+    flagd: createFlagdService(config),
+    logs: createLogsService(config),
+    organizations: createOrganizationsService(config),
+    rules: createRulesService(config),
+    segments: createSegmentsService(config),
+    teams: createTeamsService(config),
+    users: createUsersService(config),
+    variations: createVariationsService(config),
+  };
+}
+
+export const createServiceWithMocks = buildServices(serviceConfig);
 
 /** Services whose writes follow the given identity modes, for per-mode tests. Unset entities stay local. */
 export function createServicesWithModes(modes: Partial<IdentityModes>) {
-  const config = { ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } };
-
-  return { applications: createApplicationsService(config), teams: createTeamsService(config) };
+  return buildServices({ ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } });
 }
