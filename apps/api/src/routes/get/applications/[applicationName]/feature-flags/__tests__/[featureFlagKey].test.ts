@@ -23,7 +23,7 @@ describe('get/applications/:applicationName/feature-flags/:featureFlagKey', () =
     };
     const app = build();
 
-    vi.mocked(mockServices.featureFlags.getFeatureFlagByApplicationNameAndKey).mockResolvedValue(featureFlag);
+    vi.mocked(mockServices.featureFlagService.getFeatureFlagByApplicationNameAndKey).mockResolvedValue(featureFlag);
 
     const response = await app.inject({
       method: 'GET',

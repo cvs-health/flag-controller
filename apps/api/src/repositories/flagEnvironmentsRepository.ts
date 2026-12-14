@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import type { EnvironmentKey } from 'shared-types';
 
 import getOrderByFromSort from 'utils/getOrderByFromSort.js';
-import type { DbOrTx } from '../types/db.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import withPagination from 'utils/withPagination.js';
 import { ConflictError, InternalError, NotFoundError } from '../errors/AppError.js';
@@ -63,7 +63,7 @@ const SORTABLE_COLUMNS = {
   updatedAt: flagEnvironments.updatedAt,
 };
 
-function createFlagEnvironmentsRepository(db: DbOrTx) {
+function createFlagEnvironmentsRepository(db: NodePgDatabase) {
   const repository = {
     create: async (payload: FlagEnvironmentsInsert) => {
       try {

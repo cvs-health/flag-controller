@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ErrorCode, FractionalType, type FractionalWeight } from 'shared-types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -8,7 +9,6 @@ import { fractionals } from 'db/schema/fractionals.js';
 
 import createFractionalsRepository from 'repositories/fractionalsRepository.js';
 import mockDb, { type MockMethods } from 'test/mockDb.js';
-import type { DbOrTx } from '../../types/db.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { InternalError, NotFoundError } from '../../errors/AppError.js';
 
@@ -27,7 +27,7 @@ const mockFractional = {
 
 describe('fractionalsRepository', () => {
   let repository: ReturnType<typeof createFractionalsRepository>;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {

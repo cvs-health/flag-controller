@@ -19,7 +19,7 @@ describe('get/teams/:teamName', () => {
     };
     const app = build();
 
-    vi.mocked(mockServices.teams.getTeamByName).mockResolvedValue(team);
+    vi.mocked(mockServices.teamsService.getTeamByName).mockResolvedValue(team);
 
     const response = await app.inject({
       method: 'GET',

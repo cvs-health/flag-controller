@@ -10,7 +10,7 @@ import { mockServices } from 'test/testUtils.js';
 
 describe('get/feature-flags', () => {
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,
@@ -58,7 +58,7 @@ describe('get/feature-flags', () => {
   });
 
   it('passes the archived filter through to the service', async () => {
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,
@@ -86,7 +86,7 @@ describe('get/feature-flags', () => {
   });
 
   it("filters to the user's applications when the scope is me", async () => {
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue({
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue({
       data: [
         {
           id: 'app-1',
@@ -133,7 +133,7 @@ describe('get/feature-flags', () => {
 
     await app.close();
 
-    expect(mockServices.applications.listApplications).not.toHaveBeenCalled();
+    expect(mockServices.applicationsService.listApplications).not.toHaveBeenCalled();
     expect(app.services.featureFlagService.listFeatureFlags).toHaveBeenCalledWith(
       expect.objectContaining({
         filters: expect.objectContaining({ applicationIds: undefined }),

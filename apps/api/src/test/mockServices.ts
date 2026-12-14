@@ -24,19 +24,19 @@ export const createServiceMocks = () => {
   const services = createServices(repositoryMocks, noopWithTransaction);
 
   return {
-    applications: mockService(services.applicationsService),
-    authorization: mockService(services.authorizationService),
-    environments: mockService(services.environmentsService),
-    featureFlags: mockService(services.featureFlagService),
-    flagEnvironments: mockService(services.flagEnvironmentsService),
-    flagd: mockService(services.flagdService),
-    logs: mockService(services.logsService),
-    organizations: mockService(services.organizationsService),
-    rules: mockService(services.rulesService),
-    segments: mockService(services.segmentsService),
-    teams: mockService(services.teamsService),
-    users: mockService(services.usersService),
-    variations: mockService(services.variationsService),
+    applicationsService: mockService(services.applicationsService),
+    authorizationService: mockService(services.authorizationService),
+    environmentsService: mockService(services.environmentsService),
+    featureFlagService: mockService(services.featureFlagService),
+    flagEnvironmentsService: mockService(services.flagEnvironmentsService),
+    flagdService: mockService(services.flagdService),
+    logsService: mockService(services.logsService),
+    organizationsService: mockService(services.organizationsService),
+    rulesService: mockService(services.rulesService),
+    segmentsService: mockService(services.segmentsService),
+    teamsService: mockService(services.teamsService),
+    usersService: mockService(services.usersService),
+    variationsService: mockService(services.variationsService),
   };
 };
 

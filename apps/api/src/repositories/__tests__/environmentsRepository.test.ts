@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { EnvironmentKey } from 'shared-types';
 import { and, eq, ilike, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import createEnvironmentsRepository from 'repositories/environmentsRepository.js';
 import mockDb, { mockReturning, type MockMethods } from 'test/mockDb.js';
-import type { DbOrTx } from '../../types/db.js';
 import type { EnvironmentsRepository } from '../environmentsRepository.js';
 import { ConflictError, InternalError, NotFoundError } from '../../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
@@ -23,7 +23,7 @@ const baseEnvironment = {
 
 describe('environmentsRepository', () => {
   let repository: EnvironmentsRepository;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {

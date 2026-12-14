@@ -33,19 +33,19 @@ describe('servicesPlugin', () => {
     await app.register(servicesPlugin);
 
     expect(app.services).toEqual({
-      applicationsService: serviceShape(mockServices.applications),
-      authorizationService: serviceShape(mockServices.authorization),
-      environmentsService: serviceShape(mockServices.environments),
-      featureFlagService: serviceShape(mockServices.featureFlags),
-      flagEnvironmentsService: serviceShape(mockServices.flagEnvironments),
-      variationsService: serviceShape(mockServices.variations),
-      flagdService: serviceShape(mockServices.flagd),
-      logsService: serviceShape(mockServices.logs),
-      organizationsService: serviceShape(mockServices.organizations),
-      rulesService: serviceShape(mockServices.rules),
-      segmentsService: serviceShape(mockServices.segments),
-      teamsService: serviceShape(mockServices.teams),
-      usersService: serviceShape(mockServices.users),
+      applicationsService: serviceShape(mockServices.applicationsService),
+      authorizationService: serviceShape(mockServices.authorizationService),
+      environmentsService: serviceShape(mockServices.environmentsService),
+      featureFlagService: serviceShape(mockServices.featureFlagService),
+      flagEnvironmentsService: serviceShape(mockServices.flagEnvironmentsService),
+      variationsService: serviceShape(mockServices.variationsService),
+      flagdService: serviceShape(mockServices.flagdService),
+      logsService: serviceShape(mockServices.logsService),
+      organizationsService: serviceShape(mockServices.organizationsService),
+      rulesService: serviceShape(mockServices.rulesService),
+      segmentsService: serviceShape(mockServices.segmentsService),
+      teamsService: serviceShape(mockServices.teamsService),
+      usersService: serviceShape(mockServices.usersService),
     });
   });
 });

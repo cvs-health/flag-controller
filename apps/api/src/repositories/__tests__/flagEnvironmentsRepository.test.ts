@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, eq, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvironmentKey } from 'shared-types';
 
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ColumnSortingDirection } from '../../types/common.js';
-import type { DbOrTx } from '../../types/db.js';
 
 import type { FlagEnvironmentsRepository } from '../flagEnvironmentsRepository.js';
 import { environments } from '../../db/schema/environments.js';
@@ -39,7 +39,7 @@ const baseFlagEnvironmentJoined = {
 
 describe('flagEnvironmentsRepository', () => {
   let repository: FlagEnvironmentsRepository;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {
