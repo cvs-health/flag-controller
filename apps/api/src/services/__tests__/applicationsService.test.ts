@@ -338,5 +338,11 @@ describe('createApplicationsService', () => {
       });
       expect(write).not.toHaveBeenCalled();
     });
+
+    it('refuses a caller without access as Forbidden first', async () => {
+      mockAssertCanWrite.mockRejectedValueOnce(notAMemberError());
+
+      await expect(applications.createApplication(input, user.id)).rejects.toBeInstanceOf(ForbiddenError);
+    });
   });
 });

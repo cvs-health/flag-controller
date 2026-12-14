@@ -337,5 +337,11 @@ describe('createTeamsService', () => {
       });
       expect(write).not.toHaveBeenCalled();
     });
+
+    it('refuses a caller without access as Forbidden first', async () => {
+      mockAssertCanWrite.mockRejectedValueOnce(notAMemberError());
+
+      await expect(teams.deleteTeam(team.id, 'user-1')).rejects.toBeInstanceOf(ForbiddenError);
+    });
   });
 });
