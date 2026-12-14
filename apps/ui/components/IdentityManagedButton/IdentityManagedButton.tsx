@@ -22,7 +22,7 @@ export function IdentityManagedButton({ managed, reason, ...props }: IdentityMan
   }
 
   return (
-    <Tooltip align="bottom" description={reason}>
+    <Tooltip align="bottom" autoAlign description={reason}>
       {/* A disabled button can't take focus, so the wrapper does, to show the tooltip from the keyboard. */}
       {/* Named by the button and described by the reason, so a screen reader announces both. */}
       {/* biome-ignore lint/a11y/useSemanticElements: not a form group */}

@@ -196,6 +196,15 @@ A component is anything that is I/O (input/output) meaning that it receives prop
 
 A feature is anything that does more than just I/O - it handles state, makes requests, etc.
 
+### Identity-managed actions
+
+When an identity mode is `external` (see the API README), the identity provider owns that entity and the API refuses writes to it. Disable the matching controls in the UI:
+
+- Read the mode with `useIsIdentityManaged('teams' | 'applications')` from `providers/IdentityModesProvider.tsx`. It must be inside `IdentityModesProvider`, which `app/providers.tsx` sets up.
+- For a standalone button, such as a create button, use `IdentityManagedButton` with `managed` and a `reason`. When `managed` is true, the button is disabled and shows the reason in a tooltip.
+- For a row action or menu item, pass the hook's value to `disabled`.
+- In tests, set the modes with `<TestProviders identityModes={{ teams: 'external' }}>`.
+
 ### Form data processing and input validation
 Use native `FormData` for form submission and keep parsing in a utility. For repeated fields, use stable IDs and `getAll` to preserve their order:
 

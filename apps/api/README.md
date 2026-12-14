@@ -258,6 +258,11 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
 
+| Set to `external` | API refuses | UI disables |
+| --- | --- | --- |
+| `IDENTITY_TEAMS_MODE` | Adding and removing team members, deleting a team | Create team, Add members, Remove member, Remove team |
+| `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
+
 #### Auth route handler (passthrough to better-auth)
 
 `src/utils/authHandler.ts` acts as a bridge between Fastify and better-auth's web-standard `Request`/`Response` API:
