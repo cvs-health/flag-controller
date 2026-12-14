@@ -9,7 +9,7 @@ import styles from './IdentityManagedButton.module.scss';
 interface IdentityManagedButtonProps extends ComponentProps<typeof Button> {
   /** Whether the identity provider owns what this button writes. */
   managed: boolean;
-  /** Where the action happens instead, shown in a tooltip while the button is disabled. */
+  /** Why the button is disabled, shown in a tooltip while it is. */
   reason: string;
 }
 

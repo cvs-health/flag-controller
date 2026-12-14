@@ -4,6 +4,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IDENTITY_MANAGED_DETAILS } from 'shared-types';
 
 import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
@@ -77,6 +78,7 @@ describe('TeamsTable', () => {
 
     expect(await screen.findByText('payments-platform')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
+    expect(screen.getByText(IDENTITY_MANAGED_DETAILS.teams)).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('row', { name: 'payments-platform' })).getByRole('button'));
     expect(screen.getByText('Remove team').closest('button')).toBeDisabled();
   });

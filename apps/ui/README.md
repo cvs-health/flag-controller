@@ -200,9 +200,9 @@ A feature is anything that does more than just I/O - it handles state, makes req
 
 When an identity mode is `external` (see the API README), the identity provider owns that entity and the API refuses writes to it. Disable the matching controls in the UI:
 
-- Read the mode with `useIsIdentityManaged('teams' | 'applications')` from `providers/IdentityModesProvider.tsx`. It must be inside `IdentityModesProvider`, which `app/providers.tsx` sets up.
-- For a standalone button, such as a create button, use `IdentityManagedButton` with `managed` and a `reason`. When `managed` is true, the button is disabled and shows the reason in a tooltip.
-- For a row action or menu item, pass the hook's value to `disabled`.
+- Read the mode with `useIdentityManaged('teams' | 'applications')` from `providers/IdentityModesProvider.tsx`. It returns `{ managed, reason }`, and must be inside `IdentityModesProvider`, which `app/providers.tsx` sets up. The reason is `IDENTITY_MANAGED_DETAILS` from `shared-types`, the same copy as the API's refusal.
+- For a standalone button, such as a create button, pass `managed` and `reason` to `IdentityManagedButton`. When `managed` is true, the button is disabled and shows the reason in a tooltip.
+- For a row action or menu item, pass `managed` to `disabled`.
 - In tests, set the modes with `<TestProviders identityModes={{ teams: 'external' }}>`.
 
 ### Form data processing and input validation

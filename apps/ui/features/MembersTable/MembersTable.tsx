@@ -27,7 +27,7 @@ import { AddMembersModal } from '../AddMembersModal/AddMembersModal';
 import { ColumnSortingDirection } from '../../typings/api';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { useIsIdentityManaged } from '../../providers/IdentityModesProvider';
+import { useIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveMemberModal } from '../RemoveMemberModal/RemoveMemberModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -45,7 +45,7 @@ export function MembersTable({ teamId }: MembersTableProps) {
   const tableParams = useTableParams('name', ColumnSortingDirection.ASC);
   const [removeMemberId, setRemoveMemberId] = useState('');
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
-  const membersManaged = useIsIdentityManaged('teams');
+  const { managed: membersManaged, reason } = useIdentityManaged('teams');
   const getTeamMembersQuery = useGetTeamMembersQuery(teamId, tableParams.pagination);
   const members = getTeamMembersQuery.data?.data || [];
   const memberToRemove = members.find((m) => m.id === removeMemberId);
@@ -83,7 +83,7 @@ export function MembersTable({ teamId }: MembersTableProps) {
           <TableToolbarContent>
             <IdentityManagedButton
               managed={membersManaged}
-              reason="Team members are added in your identity provider"
+              reason={reason}
               type="button"
               renderIcon={Add}
               onClick={toggleAddMembersModal}

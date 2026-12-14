@@ -30,7 +30,7 @@ import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCel
 import { CreateTeamModal } from '../CreateTeamModal/CreateTeamModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { useIsIdentityManaged } from '../../providers/IdentityModesProvider';
+import { useIdentityManaged } from '../../providers/IdentityModesProvider';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
@@ -38,7 +38,7 @@ export function TeamsTable() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const tableParams = useTableParams();
-  const teamsManaged = useIsIdentityManaged('teams');
+  const { managed: teamsManaged, reason } = useIdentityManaged('teams');
   const getTeamsQuery = useGetTeamsQuery(tableParams.pagination);
   const [createTeamModalOpen, setCreateTeamModalOpen] = useState(false);
   const [teamToRemove, setTeamToRemove] = useState<Pick<Team, 'id' | 'name'> | null>(null);
@@ -97,7 +97,7 @@ export function TeamsTable() {
           <TableToolbarContent>
             <IdentityManagedButton
               managed={teamsManaged}
-              reason="Teams are created in your identity provider"
+              reason={reason}
               type="button"
               onClick={toggleCreateTeamModal}
               size="lg"
