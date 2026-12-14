@@ -163,32 +163,33 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  ws: ^8.17.1
+  '@codemirror/view': 6.43.13
+  '@grpc/grpc-js': 1.14.5
+  json-schema-to-typescript>js-yaml: 5.4.2
+  brace-expansion: 5.0.12
   braces: ^3.0.3
-  minimatch: 11.0.10
-  postcss: 8.5.23
-  esbuild: 0.28.1
-  proxy-addr: 2.0.8
-  websocket-driver: 0.8.3
-  immutable: 5.1.8
-  find-my-way: 9.9.0
-  serialize-javascript: 7.1.3
   browserslist: 4.29.3
   compression: 1.8.2
-  '@grpc/grpc-js': 1.14.5
-  shell-quote: 1.12.0
-  brace-expansion: 5.0.12
-  js-yaml: 4.3.2
-  json-schema-to-typescript>js-yaml: 5.4.2
-  protobufjs: 7.6.6
-  image-size: 2.0.3
-  '@codemirror/view': 6.43.13
-  tinypool: ^2.1.2
   cross-spawn: 7.1.1
+  css-what: ^8.1.0
+  esbuild: 0.28.1
+  find-my-way: 9.9.0
   glob: 14.0.6
   http-proxy-middleware: 2.0.12
+  image-size: 2.0.3
+  immutable: 5.1.8
+  js-yaml: 4.3.2
+  minimatch: 11.0.10
+  postcss: 8.5.23
+  protobufjs: 7.6.6
+  proxy-addr: 2.0.8
+  serialize-javascript: 7.1.3
+  shell-quote: 1.12.0
   terser: 5.51.4
+  tinypool: ^2.1.2
   uuid: 11.1.1
+  websocket-driver: 0.8.3
+  ws: ^8.17.1
 
 pnpmfileChecksum: sha256-UZOpMic6alRlDx20yEH9l99LkP4pfh7/P5nT//3Cig0=
 
@@ -460,8 +461,8 @@ importers:
         specifier: 1.7.7
         version: 1.7.7(@better-auth/core@1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(@opentelemetry/api@1.10.0)(better-call@1.4.0(zod@4.6.7))(jose@6.2.17)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-auth@1.7.7(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.8)(pg@8.23.1))(next@16.4.5(@babel/core@7.29.13(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.108.2))(pg@8.23.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.0))(better-call@1.4.0(zod@4.6.7))
       '@carbon/charts-react':
-        specifier: ^1.27.0
-        version: 1.27.27(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^1.27.28
+        version: 1.27.28(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@carbon/colors':
         specifier: ^11.42.0
         version: 11.62.0
@@ -1495,14 +1496,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@carbon/charts-react@1.27.27':
-    resolution: {integrity: sha512-0KdWUBwLNH977RDFNzvheO7IVoCbCgo3DJpWVIjH8pRoZ4teh39QSqrn/6y+fUEVGI5iC67drcfUdbuAabLj/w==}
+  '@carbon/charts-react@1.27.28':
+    resolution: {integrity: sha512-BQxlMkFQlJzuHLXLLVIJR13/49iHQ7V3qA7TzSyj3JrX4TUmnNNc4/AsuUSRSACpZpHqq5uFkK0bKb0x3uszog==}
     peerDependencies:
       react: ^16.8.6 || ^17.0.1 || ^18.2.0 || ^19.0.0
       react-dom: ^16.8.6 || ^17.0.1 || ^18.2.0 || ^19.0.0
 
-  '@carbon/charts@1.27.27':
-    resolution: {integrity: sha512-kTaGnZh+MGSVHZ+fb1zIuDtljN0yhORrLJUTON+yr+nn41goQ/K7kbBz65QJZIn2m9M4qW3Luz3AFaj/CzbPHA==}
+  '@carbon/charts@1.27.28':
+    resolution: {integrity: sha512-HGNDLIOkpu0uWDAn6FDHFAx32bfWLl9zW+nfdI8J/PnexMEqtHLyru2rbRwNcF7hoeRDWa45DPRJvejJwWznDA==}
 
   '@carbon/colors@11.62.0':
     resolution: {integrity: sha512-xdOpneCuNgMDcH/38BLHmPpB4hDrMNf5+flYXGCI2KuMx+d4r6ByaKqpteaWnXzwu8CA4PBflUovoD0wTYBsHQ==}
@@ -5483,9 +5484,9 @@ packages:
     resolution: {integrity: sha512-6Fv1DV/TYw//QF5IzQdqsNDjx/wc8TrMBZsqjL9eW01tWb7R7k/mq+/VXfJCl7SoD5emsJop9cOByJZfs8hYIw==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0}
 
-  css-what@6.2.2:
-    resolution: {integrity: sha512-u/O3vwbptzhMs3L1fQE82ZSLHQQfto5gyZzwteVIEyeaY5Fc7R4dapF/BvRoSYFeqfBk4m0V1Vafq5Pjv25wvA==}
-    engines: {node: '>= 6'}
+  css-what@8.1.0:
+    resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
+    engines: {node: '>=20.19.0'}
 
   css.escape@1.5.1:
     resolution: {integrity: sha512-YUifsXXuknHlUsmlgyY0PKzgPOr7/FjCePfHNt0jxm83wHZi44VDMQ7/fGNkjY3/jV1MC+1CmZbaHzugyeRtpg==}
@@ -5823,8 +5824,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   domutils@2.8.0:
     resolution: {integrity: sha512-w96Cjofp72M5IIhpjgobBimYEfoPjx1Vx0BSX9P30WBdZW2WIKU0T1Bd0kz2eNZ9ikjKgHbEyKx8BB6H1L3h3A==}
@@ -10662,15 +10663,15 @@ snapshots:
   '@biomejs/cli-win32-x64@2.5.7':
     optional: true
 
-  '@carbon/charts-react@1.27.27(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@carbon/charts-react@1.27.28(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@carbon/charts': 1.27.27
+      '@carbon/charts': 1.27.28
       '@carbon/icons-react': 11.92.0(react@19.3.0)
       '@ibm/telemetry-js': 1.12.0
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
-  '@carbon/charts@1.27.27':
+  '@carbon/charts@1.27.28':
     dependencies:
       '@carbon/colors': 11.62.0
       '@carbon/utils-position': 1.3.0
@@ -10681,7 +10682,7 @@ snapshots:
       d3-cloud: 1.2.9
       d3-sankey: 0.12.3
       date-fns: 4.4.0
-      dompurify: 3.4.17
+      dompurify: 3.5.1
       html-to-image: 1.11.11
       lodash-es: 4.18.1
       topojson-client: 3.1.0
@@ -15295,7 +15296,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
       css-select: 5.2.2
-      css-what: 6.2.2
+      css-what: 8.1.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
       domutils: 3.2.2
@@ -15592,7 +15593,7 @@ snapshots:
   css-select@4.3.0:
     dependencies:
       boolbase: 1.0.0
-      css-what: 6.2.2
+      css-what: 8.1.0
       domhandler: 4.3.1
       domutils: 2.8.0
       nth-check: 2.1.1
@@ -15600,7 +15601,7 @@ snapshots:
   css-select@5.2.2:
     dependencies:
       boolbase: 1.0.0
-      css-what: 6.2.2
+      css-what: 8.1.0
       domhandler: 5.0.3
       domutils: 3.2.2
       nth-check: 2.1.1
@@ -15615,7 +15616,7 @@ snapshots:
       mdn-data: 2.0.30
       source-map-js: 1.2.2
 
-  css-what@6.2.2: {}
+  css-what@8.1.0: {}
 
   css.escape@1.5.1: {}
 
@@ -15983,7 +15984,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.17:
+  dompurify@3.5.1:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -19628,7 +19629,7 @@ snapshots:
       commander: 7.2.0
       css-select: 5.2.2
       css-tree: 2.3.1
-      css-what: 6.2.2
+      css-what: 8.1.0
       csso: 5.0.5
       picocolors: 1.1.1
       sax: 1.6.1
