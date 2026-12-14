@@ -57,7 +57,10 @@ const serviceConfig = {
   identityModes: LOCAL_IDENTITY_MODES,
 };
 
-function buildServices(config: typeof serviceConfig) {
+/** Services whose writes follow the given identity modes, for per-mode tests. Unset entities stay local. */
+export function createServicesWithModes(modes: Partial<IdentityModes>) {
+  const config = { ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } };
+
   return {
     applications: createApplicationsService(config),
     authorization: createAuthorizationService(config),
@@ -75,9 +78,4 @@ function buildServices(config: typeof serviceConfig) {
   };
 }
 
-export const createServiceWithMocks = buildServices(serviceConfig);
-
-/** Services whose writes follow the given identity modes, for per-mode tests. Unset entities stay local. */
-export function createServicesWithModes(modes: Partial<IdentityModes>) {
-  return buildServices({ ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } });
-}
+export const createServiceWithMocks = createServicesWithModes({});
