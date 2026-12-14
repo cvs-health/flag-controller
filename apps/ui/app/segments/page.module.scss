@@ -10,6 +10,11 @@
   margin: layout.$spacing-11 layout.$spacing-07;
 }
 
+.heading {
+  align-items: center;
+  justify-content: start;
+}
+
 .switcher {
   width: 245px;
 }

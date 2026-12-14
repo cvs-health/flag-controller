@@ -17,7 +17,7 @@
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^3.0.0",
     "@better-auth/sso": "1.7.7",
-    "@carbon/charts-react": "^1.27.0",
+    "@carbon/charts-react": "^1.27.28",
     "@carbon/colors": "^11.42.0",
     "@carbon/icons-react": "^11.70.0",
     "@carbon/layout": "^11.43.0",
@@ -49,6 +49,7 @@
     "react-dom": "19.3.0",
     "react-i18next": "^17.0.0",
     "react-is": "19.3.0",
+    "react-toastify": "^11.2.0",
     "sass": "^1.104.1",
     "shared-constants": "workspace:*",
     "shared-utils": "workspace:*",
