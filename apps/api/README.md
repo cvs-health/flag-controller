@@ -282,7 +282,7 @@ Configure the directory with:
 
 **Sign in first.** The first account owns the organization, so SCIM refuses to create users with `409` until someone has signed in. With `IDENTITY_USERS_MODE=external`, that first sign-in is still allowed, and after it only accounts the directory created can sign in.
 
-**One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one, which joins the default organization like any new user, and stores the `externalId` as its `external_id`. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account.
+**One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one, which joins the default organization like any new user, and stores the `externalId` as its `external_id`. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account. The `externalId` is copied only when the user is created, so the directory must send it in the create request. A later change to it doesn't reach `users.external_id`.
 
 **Deactivation.** Setting `active=false`, or deleting the user, ends their sessions and sets `users.deactivated_at`, and sign-in then refuses them with `user_deactivated`. Setting `active=true` clears it. Users are never deleted, because audit rows point at them.
 
