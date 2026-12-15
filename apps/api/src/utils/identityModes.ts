@@ -17,6 +17,7 @@ const AUTH_PATHS: Record<keyof IdentityModes, string[]> = {
     '/organization/add-team-member',
     '/organization/remove-team-member',
     // Each of these also changes team memberships.
+    '/organization/create',
     '/organization/delete',
     '/organization/invite-member',
     '/organization/accept-invitation',
