@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
+// SPDX-License-Identifier: Apache-2.0
+
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { describe, expect, it, vi } from 'vitest';
+
+import { currentDb, trackTransactions } from '../authTransaction.js';
+
+const tx = { name: 'tx' };
+const db = {
+  select: vi.fn(),
+  transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(tx)),
+} as unknown as NodePgDatabase;
+
+describe('trackTransactions', () => {
+  it('hands code inside a transaction that transaction, and code outside the database', async () => {
+    const tracked = trackTransactions(db);
+    let inside: unknown;
+
+    const result = await tracked.transaction(async (handle) => {
+      await Promise.resolve();
+      inside = currentDb(db);
+      return handle;
+    });
+
+    expect(result).toBe(tx);
+    expect(inside).toBe(tx);
+    expect(currentDb(db)).toBe(db);
+  });
+
+  it('stops handing out the transaction once it has finished, even to work it started', async () => {
+    const tracked = trackTransactions(db);
+    let later: Promise<unknown> = Promise.resolve();
+
+    await tracked.transaction(async () => {
+      later = new Promise((resolve) => setImmediate(() => resolve(currentDb(db))));
+    });
+
+    expect(await later).toBe(db);
+  });
+
+  it('keeps the rest of the database', () => {
+    expect(trackTransactions(db).select).toBe(db.select);
+  });
+});

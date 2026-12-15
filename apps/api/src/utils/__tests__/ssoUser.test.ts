@@ -43,9 +43,8 @@ function resolveInput(claims: Record<string, unknown>, userInfo = claims) {
   } as unknown as Parameters<ResolveUser>[0];
 }
 
-function databaseWith(user: { id: string } | null) {
-  const findOne = vi.fn().mockResolvedValue(user);
-  return { findOne, context: { database: { findOne } } as unknown as Parameters<ResolveUser>[1] };
+function lookupReturning(user: { id: string } | null) {
+  return vi.fn().mockResolvedValue(user);
 }
 
 function signedIdToken(claims: Record<string, unknown>) {
@@ -131,43 +130,46 @@ describe('getSignInRestriction', () => {
 
 describe('createResolveSsoUser', () => {
   it('signs in the user with the same external id, even after an email change, and refreshes the profile', async () => {
-    const resolveUser = createResolveSsoUser(await loadSsoConfig());
-    const { context, findOne } = databaseWith({ id: existingUserId });
+    const findUser = lookupReturning({ id: existingUserId });
+    const resolveUser = createResolveSsoUser(await loadSsoConfig(), findUser);
 
-    const decision = await resolveUser(resolveInput({ ...entraClaims, email: 'ada.king@contoso.com' }), context);
+    const decision = await resolveUser(resolveInput({ ...entraClaims, email: 'ada.king@contoso.com' }));
 
     expect(decision).toEqual({ action: 'link', userId: existingUserId, profile: 'update' });
-    expect(findOne).toHaveBeenCalledExactlyOnceWith({
-      model: 'user',
-      where: [{ field: 'externalId', value: entraClaims.oid }],
-    });
+    expect(findUser).toHaveBeenCalledExactlyOnceWith(entraClaims.oid);
   });
 
   it('lets Better Auth create the user on a first sign-in', async () => {
-    const resolveUser = createResolveSsoUser(await loadSsoConfig());
+    const resolveUser = createResolveSsoUser(await loadSsoConfig(), lookupReturning(null));
 
-    expect(await resolveUser(resolveInput(keycloakClaims), databaseWith(null).context)).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
       action: 'continue',
     });
   });
 
   it('rejects a sign-in outside the allowed domains before looking anyone up', async () => {
-    const resolveUser = createResolveSsoUser(await loadSsoConfig({ SSO_ALLOWED_EMAIL_DOMAINS: 'contoso.com' }));
-    const { context, findOne } = databaseWith({ id: existingUserId });
+    const findUser = lookupReturning({ id: existingUserId });
+    const resolveUser = createResolveSsoUser(
+      await loadSsoConfig({ SSO_ALLOWED_EMAIL_DOMAINS: 'contoso.com' }),
+      findUser,
+    );
 
-    expect(await resolveUser(resolveInput(keycloakClaims), context)).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
       action: 'reject',
       code: 'sso_email_domain_not_allowed',
       message: 'Sign-in is limited to contoso.com email addresses.',
     });
-    expect(findOne).not.toHaveBeenCalled();
+    expect(findUser).not.toHaveBeenCalled();
   });
 
   it('rejects an email that userinfo marks as unverified, even when the ID token omits the flag', async () => {
-    const resolveUser = createResolveSsoUser(await loadSsoConfig({ SSO_ALLOWED_EMAIL_DOMAINS: 'example.com' }));
+    const resolveUser = createResolveSsoUser(
+      await loadSsoConfig({ SSO_ALLOWED_EMAIL_DOMAINS: 'example.com' }),
+      lookupReturning(null),
+    );
     const userInfo = { ...keycloakClaims, email_verified: false };
 
-    expect(await resolveUser(resolveInput(keycloakClaims, userInfo), databaseWith(null).context)).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims, userInfo))).toEqual({
       action: 'reject',
       code: 'sso_email_not_verified',
       message: 'Verify your email address with your identity provider.',
@@ -175,9 +177,12 @@ describe('createResolveSsoUser', () => {
   });
 
   it('rejects a sign-in without the configured external id claim', async () => {
-    const resolveUser = createResolveSsoUser(await loadSsoConfig({ SSO_CLAIM_EXTERNAL_ID: 'employee_id' }));
+    const resolveUser = createResolveSsoUser(
+      await loadSsoConfig({ SSO_CLAIM_EXTERNAL_ID: 'employee_id' }),
+      lookupReturning(null),
+    );
 
-    expect(await resolveUser(resolveInput(keycloakClaims), databaseWith(null).context)).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
       action: 'reject',
       code: 'sso_external_id_missing',
       message: 'The identity provider did not send the employee_id claim.',
