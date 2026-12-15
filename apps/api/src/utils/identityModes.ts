@@ -6,6 +6,12 @@ import { IDENTITY_MANAGED_DETAILS, IdentityMode, type IdentityModes } from 'shar
 import { IdentityManagedError } from '../errors/AppError.js';
 
 /**
+ * Entities a registered provisioning source (SCIM, the bulk endpoint) can manage. Startup refuses an
+ * external mode for any entity not listed here. Signing in through SSO doesn't provision anything.
+ */
+export const PROVISIONED_ENTITIES: ReadonlySet<keyof IdentityModes> = new Set();
+
+/**
  * Refuses a write to an entity the identity provider owns. Call it after assertCanWrite, so callers
  * without access get the usual 403 Forbidden. The order isn't a security boundary: the modes are
  * public through GET /api/config.

@@ -180,11 +180,36 @@ describe('getPublicConfig', () => {
 });
 
 describe('identity config', () => {
-  it('reads each mode', async () => {
-    vi.stubEnv('IDENTITY_TEAMS_MODE', 'external');
-    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'external');
+  it('defaults every mode to local when unset', async () => {
+    vi.stubEnv('IDENTITY_TEAMS_MODE', undefined);
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', undefined);
 
-    expect((await initializeAuthConfig()).identity.modes).toEqual({ teams: 'external', applications: 'external' });
+    expect((await initializeAuthConfig()).identity.modes).toEqual(LOCAL_IDENTITY_MODES);
+  });
+
+  it('accepts explicit local modes', async () => {
+    vi.stubEnv('IDENTITY_TEAMS_MODE', 'local');
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'local');
+
+    expect((await initializeAuthConfig()).identity.modes).toEqual(LOCAL_IDENTITY_MODES);
+  });
+
+  it.each([
+    ['IDENTITY_TEAMS_MODE', 'teams'],
+    ['IDENTITY_APPLICATIONS_MODE', 'applications'],
+  ])('fails startup when %s is external and no source provisions %s', async (name, entity) => {
+    vi.stubEnv(name, 'external');
+
+    await expect(initializeAuthConfig()).rejects.toThrow(
+      `Invalid auth configuration: ${name}=external needs a provisioning source for ${entity}, and none is registered`,
+    );
+  });
+
+  it('does not treat SSO sign-in as a provisioning source', async () => {
+    stubSsoEnv();
+    vi.stubEnv('IDENTITY_TEAMS_MODE', 'external');
+
+    await expect(initializeAuthConfig()).rejects.toThrow('IDENTITY_TEAMS_MODE=external needs a provisioning source');
   });
 
   it('fails startup on an invalid mode', async () => {

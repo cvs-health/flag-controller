@@ -5,6 +5,8 @@ import { discoverOIDCConfig } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { IdentityMode, type IdentityModes, type PublicConfig } from 'shared-types';
 
+import { PROVISIONED_ENTITIES } from './identityModes.js';
+
 const DEFAULT_AUTH_PROVIDER = 'github';
 const SSO_PROVIDER_ID = 'sso';
 const DEFAULT_SSO_SCOPES = ['openid', 'profile', 'email'];
@@ -35,11 +37,21 @@ function readList(name: string) {
 
 type IdentityModeEnvName = `IDENTITY_${Uppercase<keyof IdentityModes>}_MODE`;
 
-function readIdentityMode(name: IdentityModeEnvName) {
+const IDENTITY_MODE_ENV = {
+  teams: 'IDENTITY_TEAMS_MODE',
+  applications: 'IDENTITY_APPLICATIONS_MODE',
+} as const satisfies Record<keyof IdentityModes, IdentityModeEnvName>;
+
+function readIdentityMode(entity: keyof IdentityModes) {
+  const name = IDENTITY_MODE_ENV[entity];
   const value = readEnv(name) ?? IdentityMode.Local;
 
   if (value !== IdentityMode.Local && value !== IdentityMode.External) {
     fail(`${name} must be local or external, got "${value}"`);
+  }
+
+  if (value === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
+    fail(`${name}=external needs a provisioning source for ${entity}, and none is registered`);
   }
 
   return value;
@@ -121,8 +133,8 @@ function isAuthProviderId(id: string): id is keyof typeof AUTH_PROVIDERS {
 
 function readIdentityConfig() {
   const modes: IdentityModes = {
-    teams: readIdentityMode('IDENTITY_TEAMS_MODE'),
-    applications: readIdentityMode('IDENTITY_APPLICATIONS_MODE'),
+    teams: readIdentityMode('teams'),
+    applications: readIdentityMode('applications'),
   };
 
   return { modes };
