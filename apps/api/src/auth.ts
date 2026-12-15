@@ -6,7 +6,6 @@ import { APIError } from 'better-auth/api';
 import { scim } from '@better-auth/scim';
 import { sso } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
-import { getCurrentAdapter } from '@better-auth/core/context';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -176,9 +175,7 @@ export const auth = betterAuth({
               message: USER_DEACTIVATED_DETAIL,
             });
           }
-          const repositories = createRepositories(db);
-          const organizationService = createServices(repositories, withTransaction).organizationsService;
-          const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
+          const organization = await currentServices().organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
 
           return {
             data: {
@@ -203,19 +200,15 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user, ctx) => {
-          const repositories = createRepositories(db);
+          // Inside Better Auth's transaction, so a busy pool can't leave the hook waiting for a second connection.
+          const repositories = createRepositories(currentDb(db));
 
           if (!ctx?.path?.startsWith('/scim/')) {
-            // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
-            return assertCanSignUp(authConfig.identity.modes, async () =>
-              ctx
-                ? (await getCurrentAdapter(ctx.context.adapter)).count({ model: 'user' })
-                : repositories.usersRepository.count(),
-            );
+            return assertCanSignUp(authConfig.identity.modes, repositories.usersRepository.count);
           }
           // The after hook makes the first user the organization's owner, and that must be someone who signs in.
-          const organizationService = createServices(repositories, withTransaction).organizationsService;
-          if (!(await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug))) {
+          const { organizationsService } = createServices(repositories, withTransaction);
+          if (!(await organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug))) {
             throw new APIError('CONFLICT', {
               schemas: ['urn:ietf:params:scim:api:messages:2.0:Error'],
               status: '409',
