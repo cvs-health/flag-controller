@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
+import { ActionType, SignInErrorCode, SubjectType, TeamCreateErrorCode, USER_DEACTIVATED_DETAIL } from 'shared-types';
 import { APIError } from 'better-auth/api';
 import { scim } from '@better-auth/scim';
 import { sso } from '@better-auth/sso';
@@ -25,7 +25,7 @@ import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
 import { assertCanSignUp } from 'utils/identityModes.js';
 import { currentDb, trackTransactions } from 'utils/authTransaction.js';
-import { createScimIdentity } from 'utils/scimUser.js';
+import { createScimIdentity, scimActorId } from 'utils/scimUser.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
 import { getAuthConfig, type ScimConfig, type SsoConfig } from './utils/getAuthConfig.js';
@@ -69,7 +69,7 @@ function createSsoPlugin(config: SsoConfig) {
 function createScimPlugin({ connectionId, token }: ScimConfig) {
   return scim({
     connections: [{ id: connectionId, credentials: [{ type: 'bearer', id: `${connectionId}-token`, token }] }],
-    identity: createScimIdentity(() => currentServices().usersService),
+    identity: createScimIdentity(connectionId, () => currentServices().usersService),
   });
 }
 
@@ -163,12 +163,19 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       externalId: { type: 'string', required: false, input: false },
+      deactivatedAt: { type: 'date', required: false, input: false },
     },
   },
   databaseHooks: {
     session: {
       create: {
         before: async (session) => {
+          if (await currentServices().usersService.isDeactivated(session.userId)) {
+            throw new APIError('FORBIDDEN', {
+              code: SignInErrorCode.UserDeactivated,
+              message: USER_DEACTIVATED_DETAIL,
+            });
+          }
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;
           const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
@@ -220,9 +227,15 @@ export const auth = betterAuth({
           const externalId: unknown = ctx.body?.externalId;
           return typeof externalId === 'string' ? { data: { ...user, externalId } } : undefined;
         },
-        after: async (user) => {
+        after: async (user, ctx) => {
           const repositories = createRepositories(db);
-          const organizationService = createServices(repositories, withTransaction).organizationsService;
+          const { organizationsService: organizationService, usersService } = createServices(
+            repositories,
+            withTransaction,
+          );
+          if (authConfig.scim && ctx?.path?.startsWith('/scim/')) {
+            await usersService.logProvisioned(user, scimActorId(authConfig.scim.connectionId));
+          }
           const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
 
           if (organization) {

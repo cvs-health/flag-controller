@@ -284,6 +284,10 @@ Configure the directory with:
 
 **One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one, which joins the default organization like any new user, and stores the `externalId` as its `external_id`. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account.
 
+**Deactivation.** Setting `active=false`, or deleting the user, ends their sessions and sets `users.deactivated_at`, and sign-in then refuses them with `user_deactivated`. Setting `active=true` clears it. Users are never deleted, because audit rows point at them.
+
+**Audit.** Provisioning, deactivating and reactivating a user each write an audit row with the actor `system:scim:<SCIM_CONNECTION_ID>`.
+
 Groups are accepted and stored, but don't map to teams yet.
 
 SCIM requests skip the sign-up refusal in `user.create.before` in `src/auth.ts`. User linking is in `src/utils/scimUser.ts`, and `src/routes/scim.ts` forwards SCIM writes, including `application/scim+json` bodies, to Better Auth.

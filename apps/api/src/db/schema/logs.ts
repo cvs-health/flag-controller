@@ -33,7 +33,7 @@ export const logs = pgTable(
     index('logs_application_id_subject_id_idx').on(table.applicationId, table.subjectId),
     check(
       'log_subject_type_check',
-      sql`${table.subjectType} IN ('application', 'context', 'feature-flag', 'rule', 'segment', 'team', 'variation', 'feature-flag-environment')`,
+      sql`${table.subjectType} IN ('application', 'context', 'feature-flag', 'rule', 'segment', 'team', 'user', 'variation', 'feature-flag-environment')`,
     ),
     check(
       'log_action_type_check',

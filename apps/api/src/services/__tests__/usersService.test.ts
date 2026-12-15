@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActionType, SubjectType } from 'shared-types';
 
 import type { UsersService } from '../usersService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
@@ -11,6 +12,7 @@ describe('createUsersService', () => {
   let service: UsersService;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     service = createServiceWithMocks.users;
   });
 
@@ -63,5 +65,53 @@ describe('createUsersService', () => {
     await service.setExternalId('user-1', 'oid-1');
 
     expect(mockRepositories.usersRepository.setExternalId).toHaveBeenCalledExactlyOnceWith('user-1', 'oid-1');
+  });
+
+  it('audits a provisioned user', async () => {
+    await service.logProvisioned({ id: 'user-1', email: 'ada@example.com' }, 'system:scim:entra');
+
+    expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith({
+      action: ActionType.Create,
+      actorId: 'system:scim:entra',
+      applicationId: null,
+      newData: { email: 'ada@example.com' },
+      oldData: null,
+      subjectId: 'user-1',
+      subjectKey: 'ada@example.com',
+      subjectType: SubjectType.User,
+    });
+  });
+
+  describe('setActive', () => {
+    const user = { id: 'user-1', email: 'ada@example.com' };
+
+    it.each([
+      [false, ActionType.Disable],
+      [true, ActionType.Enable],
+    ])('sets active=%s and audits it as %s', async (active, action) => {
+      vi.mocked(mockRepositories.usersRepository.setDeactivated).mockResolvedValue(user);
+
+      await service.setActive('user-1', active, 'system:scim:entra');
+
+      expect(mockRepositories.usersRepository.setDeactivated).toHaveBeenCalledExactlyOnceWith('user-1', !active);
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith({
+        action,
+        actorId: 'system:scim:entra',
+        applicationId: null,
+        newData: { active },
+        oldData: { active: !active },
+        subjectId: 'user-1',
+        subjectKey: 'ada@example.com',
+        subjectType: SubjectType.User,
+      });
+    });
+
+    it('writes no audit row when the user already had that state', async () => {
+      vi.mocked(mockRepositories.usersRepository.setDeactivated).mockResolvedValue(null);
+
+      await service.setActive('user-1', true, 'system:scim:entra');
+
+      expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
+    });
   });
 });

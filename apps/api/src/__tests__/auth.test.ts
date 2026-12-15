@@ -102,6 +102,15 @@ describe('auth database hooks', () => {
 
       expect(result).toEqual({ data: { ...updatedSession, activeOrganizationId: null } });
     });
+
+    it('refuses a session for a user the directory deactivated', async () => {
+      mockRepositories.usersRepository.isDeactivated.mockResolvedValueOnce(true);
+
+      await expect(hooks.session.create.before(session)).rejects.toMatchObject({
+        statusCode: 403,
+        body: { code: 'user_deactivated', message: 'Your account has been deactivated.' },
+      });
+    });
   });
 
   describe('session create after hook', () => {
@@ -135,7 +144,7 @@ describe('auth database hooks', () => {
       mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
       mockRepositories.teamsRepository.findByName.mockResolvedValueOnce(defaultTeam);
 
-      await hooks.user.create.after(user);
+      await hooks.user.create.after(user, null);
 
       expect(auth.api.addMember).toHaveBeenCalledExactlyOnceWith({
         body: {
@@ -151,7 +160,7 @@ describe('auth database hooks', () => {
       mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
       mockRepositories.teamsRepository.findByName.mockResolvedValueOnce(defaultTeam);
 
-      await hooks.user.create.after(user);
+      await hooks.user.create.after(user, null);
 
       expect(mockRepositories.teamsRepository.findByName).toHaveBeenCalledExactlyOnceWith('org-1', 'default');
       expect(mocks.addMembers).toHaveBeenCalledExactlyOnceWith('team-1', [user.id], user.id);
@@ -169,7 +178,7 @@ describe('auth database hooks', () => {
     it('creates the default organization when it is missing', async () => {
       mocks.getBySlug.mockResolvedValue(null);
 
-      await hooks.user.create.after(user);
+      await hooks.user.create.after(user, null);
 
       expect(auth.api.createOrganization).toHaveBeenCalledExactlyOnceWith({
         body: {
@@ -336,6 +345,27 @@ describe('auth with identity modes', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('audits a user SCIM provisioned as the connection, and no one who signed in', async () => {
+    const { databaseHooks } = (
+      await loadAuth({ SCIM_BEARER_TOKEN: 'vJ7kQ2mN9pR4sT1wX6yZ3aB8cD5eF0gH2iK7lM4nO9pQ', SCIM_CONNECTION_ID: 'entra' })
+    ).options;
+    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+    mocks.getTeamByName.mockResolvedValue({ id: 'team-1' });
+
+    await databaseHooks.user.create.after(user, { path: '/sso/callback/sso' } as never);
+    expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
+
+    await databaseHooks.user.create.after(user, { path: '/scim/v2/Users' } as never);
+    expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        action: 'create',
+        actorId: 'system:scim:entra',
+        subjectType: 'user',
+        subjectId: user.id,
+      }),
+    );
+  });
+
   it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {
     const { databaseHooks } = (await loadAuth({})).options;
     mocks.getBySlug.mockResolvedValue(null);
@@ -361,7 +391,7 @@ describe('auth with identity modes', () => {
     const { databaseHooks } = (await loadAuth({ IDENTITY_DEFAULT_TEAM: 'false' })).options;
     mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
 
-    await databaseHooks.user.create.after(user);
+    await databaseHooks.user.create.after(user, null);
 
     expect(mocks.addMembers).not.toHaveBeenCalled();
   });
