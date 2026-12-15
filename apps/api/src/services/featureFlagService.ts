@@ -15,6 +15,7 @@ import validateVariationValuesByFeatureFlagType from 'utils/validateVariationVal
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
 import { isSegmentRuleCondition } from 'shared-utils';
+import { SegmentsSelect } from 'repositories/segmentsRepository.js';
 
 export type FeatureFlagService = ReturnType<typeof createFeatureFlagService>;
 type FeatureFlagWithEnvironments = FeatureFlagsJoined & {
@@ -239,30 +240,11 @@ function createFeatureFlagService({
           pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
         }),
       ]);
-      const ruleSegmentIds = new Set<string>();
-
-      for (const rule of flagRules) {
-        for (const condition of rule.conditions) {
-          if (isSegmentRuleCondition(condition) && condition.segmentId) {
-            ruleSegmentIds.add(condition.segmentId);
-          }
-        }
-      }
-
-      // Fetch the segments only if there are segment references in rules
-      const segments = await repositories.segmentsRepository.list({
-        filters: { segmentIds: Array.from(ruleSegmentIds) },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
-      const segmentsRules = await repositories.rulesRepository.list({
-        filters: { segmentIds: Array.from(ruleSegmentIds) },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
-
       const applicationEnvironments = await repositories.environmentsRepository.list({
         filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, flag.applicationId])) },
         pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
       });
+      let segments: SegmentsSelect[] = [];
 
       // Ensure the target application has consistent environment keys with the source application
       if (payload.targetApplicationId !== flag.applicationId) {
@@ -279,6 +261,25 @@ function createFeatureFlagService({
             detail: 'The target application must have the same unique environment keys as the source application.',
           });
         }
+
+        const ruleSegmentIds = new Set<string>();
+
+        for (const rule of flagRules) {
+          for (const condition of rule.conditions) {
+            if (isSegmentRuleCondition(condition) && condition.segmentId) {
+              ruleSegmentIds.add(condition.segmentId);
+            }
+          }
+        }
+
+        segments = await repositories.segmentsRepository.list({
+          filters: { segmentIds: Array.from(ruleSegmentIds) },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        });
+        const segmentsRules = await repositories.rulesRepository.list({
+          filters: { segmentIds: Array.from(ruleSegmentIds) },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        });
       }
 
       const variations = flagVariations.reduce<FeatureFlagVariation<FeatureFlagType>>((accumulator, variation) => {
@@ -307,6 +308,7 @@ function createFeatureFlagService({
             key: segment.key,
             description: segment.description,
           }));
+          // TODO: Need to get the return of these created segments and update the segmentRules to match with the segments
           await services.segmentsService.createManySegments(segmentsPayload, actorId);
         }
 
