@@ -31,7 +31,7 @@ import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCel
 import { CreateApplicationModal } from '../CreateApplicationModal/CreateApplicationModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { useIdentityManaged } from '../../providers/IdentityModesProvider';
+import useIdentityManaged from '../../hooks/useIdentityManaged';
 import { RemoveApplicationModal } from '../RemoveApplicationModal/RemoveApplicationModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 

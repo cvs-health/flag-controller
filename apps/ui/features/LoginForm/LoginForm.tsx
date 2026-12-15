@@ -10,7 +10,13 @@ import { SignInErrorCode } from 'shared-types';
 import styles from './LoginForm.module.scss';
 import useGetApiConfigQuery from '../../api/queries/useGetApiConfigQuery';
 import { ActionStatus } from '../../typings/common';
-import { InlineNotification, ModalBody, ModalFooter, ModalHeader } from '../../components/Carbon';
+import {
+  ActionableNotification,
+  InlineNotification,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+} from '../../components/Carbon';
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 import { useAuthClient } from '../../providers/AuthProvider';
 
@@ -72,10 +78,13 @@ export function LoginForm({ className, signInError }: LoginFormProps) {
       <ModalHeader title="Welcome" />
       <ModalBody>
         {getApiConfigQuery.isError && (
-          <InlineNotification
+          <ActionableNotification
+            actionButtonLabel={getApiConfigQuery.isFetching ? 'Retrying…' : 'Retry'}
             hideCloseButton
+            inline
             kind="error"
-            subtitle="Sign-in options could not be loaded. Please refresh the page."
+            onActionButtonClick={() => getApiConfigQuery.refetch()}
+            subtitle="Sign-in options could not be loaded."
             title="Sign-in unavailable"
           />
         )}

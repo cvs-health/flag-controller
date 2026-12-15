@@ -4,10 +4,11 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { IDENTITY_MANAGED_DETAILS } from 'shared-types';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS } from 'shared-types';
 
 import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
+import resolvePromiseWithProblem from '../../../test/resolvePromiseWithProblem';
 import { TeamsTable } from '../TeamsTable';
 
 const mocks = vi.hoisted(() => ({
@@ -79,6 +80,27 @@ describe('TeamsTable', () => {
     expect(await screen.findByText('payments-platform')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
     expect(screen.getByText(IDENTITY_MANAGED_DETAILS.teams)).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('row', { name: 'payments-platform' })).getByRole('button'));
+    expect(screen.getByText('Remove team').closest('button')).toBeDisabled();
+  });
+
+  it('still lists teams but disables create and remove when the identity settings fail to load', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) =>
+      String(url).endsWith('api/config')
+        ? resolvePromiseWithProblem(ErrorCode.Internal)
+        : resolvePromiseWithData({
+            data: [{ id: 'b7Rt3Wz8YcD1', name: 'payments-platform', applications: [] }],
+            metadata: { totalRecords: 1 },
+          }),
+    );
+    render(
+      <TestProviders apiConfig={null}>
+        <TeamsTable />
+      </TestProviders>,
+    );
+
+    expect(await screen.findByText('payments-platform')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
     await userEvent.click(within(screen.getByRole('row', { name: 'payments-platform' })).getByRole('button'));
     expect(screen.getByText('Remove team').closest('button')).toBeDisabled();
   });

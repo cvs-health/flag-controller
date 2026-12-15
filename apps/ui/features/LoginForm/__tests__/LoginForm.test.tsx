@@ -3,10 +3,12 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorCode, LOCAL_IDENTITY_MODES, type PublicConfig } from 'shared-types';
 
 import { LoginForm } from '../LoginForm';
 import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
+import resolvePromiseWithProblem from '../../../test/resolvePromiseWithProblem';
 
 const mocks = vi.hoisted(() => ({ social: vi.fn(), sso: vi.fn() }));
 
@@ -14,10 +16,10 @@ vi.mock('better-auth/react', () => ({
   createAuthClient: () => ({ signIn: { social: mocks.social, sso: mocks.sso } }),
 }));
 
-const githubConfig = {
+const githubConfig: PublicConfig = {
   authProviders: [{ id: 'github', label: 'GitHub', kind: 'social' }],
   features: {},
-  modes: {},
+  modes: LOCAL_IDENTITY_MODES,
 };
 
 const redirects = {
@@ -32,9 +34,8 @@ describe('LoginForm', () => {
   });
 
   it('signs in with the provider the API reports', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
     render(
-      <TestProviders>
+      <TestProviders apiConfig={githubConfig}>
         <LoginForm />
       </TestProviders>,
     );
@@ -45,14 +46,10 @@ describe('LoginForm', () => {
   });
 
   it('does not assume GitHub when the API reports another provider', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
-      resolvePromiseWithData({
-        ...githubConfig,
-        authProviders: [{ id: 'gitlab', label: 'GitLab', kind: 'social' }],
-      }),
-    );
     render(
-      <TestProviders>
+      <TestProviders
+        apiConfig={{ ...githubConfig, authProviders: [{ id: 'gitlab', label: 'GitLab', kind: 'social' }] }}
+      >
         <LoginForm />
       </TestProviders>,
     );
@@ -63,14 +60,10 @@ describe('LoginForm', () => {
   });
 
   it('starts the OpenID Connect flow for an oidc provider', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
-      resolvePromiseWithData({
-        ...githubConfig,
-        authProviders: [{ id: 'corp', label: 'App Registry', kind: 'oidc' }],
-      }),
-    );
     render(
-      <TestProviders>
+      <TestProviders
+        apiConfig={{ ...githubConfig, authProviders: [{ id: 'corp', label: 'App Registry', kind: 'oidc' }] }}
+      >
         <LoginForm />
       </TestProviders>,
     );
@@ -82,14 +75,8 @@ describe('LoginForm', () => {
   });
 
   it('uses a generic label and still signs in when the API omits the provider label', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(
-      resolvePromiseWithData({
-        ...githubConfig,
-        authProviders: [{ id: 'corp', kind: 'oidc' }],
-      }),
-    );
     render(
-      <TestProviders>
+      <TestProviders apiConfig={{ ...githubConfig, authProviders: [{ id: 'corp', kind: 'oidc' }] }}>
         <LoginForm />
       </TestProviders>,
     );
@@ -104,7 +91,7 @@ describe('LoginForm', () => {
   it('keeps the button disabled until the API has answered', () => {
     vi.spyOn(global, 'fetch').mockReturnValueOnce(new Promise(() => {}));
     render(
-      <TestProviders>
+      <TestProviders apiConfig={null}>
         <LoginForm />
       </TestProviders>,
     );
@@ -113,10 +100,9 @@ describe('LoginForm', () => {
   });
 
   it('shows an error when login fails', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
     mocks.social.mockRejectedValueOnce(new Error('Authentication failed'));
     render(
-      <TestProviders>
+      <TestProviders apiConfig={githubConfig}>
         <LoginForm />
       </TestProviders>,
     );
@@ -126,18 +112,44 @@ describe('LoginForm', () => {
     expect(await screen.findByText('There was an error authenticating. Please try again.')).toBeInTheDocument();
   });
 
-  it('shows an error instead of an empty page when the API cannot be reached', async () => {
-    vi.spyOn(global, 'fetch').mockRejectedValueOnce(new TypeError('fetch failed'));
+  it('uses the config the layout read without fetching it again', () => {
+    const fetchSpy = vi.spyOn(global, 'fetch');
     render(
-      <TestProviders>
+      <TestProviders apiConfig={githubConfig}>
         <LoginForm />
       </TestProviders>,
     );
 
-    expect(
-      await screen.findByText('Sign-in options could not be loaded. Please refresh the page.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Login with GitHub' })).toBeEnabled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows an error instead of an empty page when the API cannot be reached', async () => {
+    vi.spyOn(global, 'fetch').mockRejectedValueOnce(new TypeError('fetch failed'));
+    render(
+      <TestProviders apiConfig={null}>
+        <LoginForm />
+      </TestProviders>,
+    );
+
+    expect(await screen.findByText('Sign-in options could not be loaded.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Login' })).toBeDisabled();
+  });
+
+  it('recovers when a retry loads the config after a failure', async () => {
+    vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(resolvePromiseWithProblem(ErrorCode.Internal))
+      .mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
+    render(
+      <TestProviders apiConfig={null}>
+        <LoginForm />
+      </TestProviders>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'Login with GitHub' })).toBeEnabled();
+    expect(screen.queryByText('Sign-in options could not be loaded.')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -159,9 +171,8 @@ describe('LoginForm', () => {
     ],
     ['anything_else', 'Sign-in failed. Please try again or contact your administrator.'],
   ])('explains a rejected sign-in with code %s', async (code, message) => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce(resolvePromiseWithData(githubConfig));
     render(
-      <TestProviders>
+      <TestProviders apiConfig={githubConfig}>
         <LoginForm signInError={code} />
       </TestProviders>,
     );
