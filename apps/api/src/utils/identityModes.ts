@@ -33,9 +33,10 @@ const AUTH_PATHS: Record<keyof IdentityModes, string[]> = {
 export const PROVISIONED_ENTITIES: ReadonlySet<keyof IdentityModes> = new Set();
 
 /**
- * Refuses a write to an entity the identity provider owns. Call it after assertCanWrite, so callers
- * without access get the usual 403 Forbidden. The order isn't a security boundary: the modes are
- * public through GET /api/config.
+ * Refuses a write to an entity the identity provider owns. Check access first where Flag Controller checks it, so
+ * callers without access get the usual 403 Forbidden. Better Auth checks access inside its own endpoints, so
+ * authHandler refuses those before they run. The order isn't a security boundary: the modes are public through
+ * GET /api/config.
  */
 export function assertLocallyManaged(modes: IdentityModes, entity: keyof IdentityModes) {
   if (modes[entity] === IdentityMode.External) {
