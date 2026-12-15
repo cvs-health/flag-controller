@@ -11,8 +11,7 @@ import './globals.scss';
 import Providers from './providers';
 import getPathname from '../utils/getPathname';
 import validatePublicAuthUrl from '../utils/validatePublicAuthUrl';
-import { LOCAL_IDENTITY_MODES } from 'shared-types';
-import getApiConfig from '../api/requests/getApiConfig';
+import getIdentityModes from '../api/requests/getIdentityModes';
 import getSession from '../api/requests/getSession';
 import styles from './layout.module.css';
 import { Header } from '../components/Header/Header';
@@ -36,15 +35,7 @@ interface RootLayoutProps {
 export default async function RootLayout({ children }: RootLayoutProps) {
   await connection();
   const publicAuthUrl = validatePublicAuthUrl(process.env.PUBLIC_BETTER_AUTH_URL);
-  const [pathname, session, identityModes] = await Promise.all([
-    getPathname(),
-    getSession(),
-    // Read before render so write controls never flash enabled. Failing open is safe: the API refuses the writes.
-    getApiConfig().then(
-      ({ modes }) => modes,
-      () => LOCAL_IDENTITY_MODES,
-    ),
-  ]);
+  const [pathname, session, identityModes] = await Promise.all([getPathname(), getSession(), getIdentityModes()]);
 
   if (!session && pathname !== '/login') {
     redirect('/login');
