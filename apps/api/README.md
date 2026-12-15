@@ -256,15 +256,15 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 `IDENTITY_USERS_MODE`, `IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
 
-With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. With external users, sign-in can't create an account the directory didn't provision, and `/update-user` is refused.
+With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. With external users, only the first sign-in creates an account, so whoever sets up a new deployment owns its organization and joins the default team when teams are local. After that, only existing accounts can sign in, and `/update-user` is refused.
 
-The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATHS`. Add new Better Auth write endpoints to that list when upgrading. Server-side `auth.api` calls skip the check, so provisioning can use them. `GET /api/config` returns the modes to the UI.
+The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATHS`. Add new Better Auth write endpoints to that list when upgrading. Server-side `auth.api` calls skip that list, so provisioning can use them. Account creation is refused in a database hook instead, so a provisioning source needs its own exception there. `GET /api/config` returns the modes to the UI.
 
 `IDENTITY_DEFAULT_TEAM=true` needs local teams. It defaults to false with external teams, and then new users join no team.
 
 | Set to `external` | API refuses | UI disables |
 | --- | --- | --- |
-| `IDENTITY_USERS_MODE` | Creating an account at sign-in, `/update-user` | Nothing to disable; the login page says the account isn't provisioned |
+| `IDENTITY_USERS_MODE` | Creating an account at sign-in, except the first, `/update-user` | Nothing to disable; the login page says the account isn't provisioned |
 | `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
 

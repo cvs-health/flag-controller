@@ -169,7 +169,7 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async () => assertCanSignUp(authConfig.identity.modes),
+        before: async () => assertCanSignUp(authConfig.identity.modes, createRepositories(db).usersRepository.count),
         after: async (user) => {
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 
 import { SYSTEM } from '../constants/common.js';
@@ -20,7 +20,14 @@ vi.mock('../utils/createRepositories.js', () => ({
   default: vi.fn(() => ({
     teamsRepository: mockRepositories.teamsRepository,
     logsRepository: mockRepositories.logsRepository,
+    usersRepository: mockRepositories.usersRepository,
   })),
+}));
+
+// No provisioning source exists yet, so stand one in for the external-mode hooks.
+vi.mock('../utils/identityModes.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/identityModes.js')>()),
+  PROVISIONED_ENTITIES: new Set(['users', 'teams', 'applications']),
 }));
 
 vi.mock('../services/organizationsService.js', () => ({
@@ -247,6 +254,39 @@ describe('auth database hooks', () => {
         subjectType: SubjectType.Team,
       });
     });
+  });
+});
+
+describe('auth with identity modes', () => {
+  // auth.ts reads the config when it loads, so each test loads a fresh copy after configuring.
+  async function loadAuth(env: Record<string, string>) {
+    vi.resetModules();
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    await (await import('../utils/getAuthConfig.js')).initializeAuthConfig();
+
+    return (await import('../auth.js')).auth;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('lets the first user sign up when users are external', async () => {
+    const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
+    mockRepositories.usersRepository.count.mockResolvedValueOnce(0);
+
+    await expect(databaseHooks.user.create.before()).resolves.toBeUndefined();
+  });
+
+  it('refuses a later sign-up when users are external', async () => {
+    const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
+    mockRepositories.usersRepository.count.mockResolvedValueOnce(1);
+
+    await expect(databaseHooks.user.create.before()).rejects.toMatchObject({ body: { code: 'IDENTITY_MANAGED' } });
   });
 });
 
