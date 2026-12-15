@@ -65,6 +65,18 @@ function createUsersRepository(db: NodePgDatabase) {
 
       return result.count;
     },
+    findByExternalId: async (externalId: string) => {
+      const [user = null] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.externalId, externalId))
+        .limit(1);
+
+      return user;
+    },
+    setExternalId: async (userId: string, externalId: string) => {
+      await db.update(users).set({ externalId }).where(eq(users.id, userId));
+    },
   };
 }
 

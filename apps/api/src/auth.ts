@@ -9,7 +9,6 @@ import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { getCurrentAdapter } from '@better-auth/core/context';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
-import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { organization, type OrganizationOptions } from 'better-auth/plugins';
@@ -25,6 +24,7 @@ import normalizeTeamName from 'utils/normalizeTeamName.js';
 import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
 import { assertCanSignUp } from 'utils/identityModes.js';
+import { currentDb, trackTransactions } from 'utils/authTransaction.js';
 import { createScimIdentity } from 'utils/scimUser.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
@@ -42,6 +42,9 @@ const ssoConfig = 'sso' in authConfig ? authConfig.sso : undefined;
 const db = drizzle(pool);
 const withTransaction = createWithTransaction(db);
 
+/** Services that join the Better Auth transaction the caller runs in, so they see its uncommitted rows. */
+const currentServices = () => createServices(createRepositories(currentDb(db)), withTransaction);
+
 function createSsoPlugin(config: SsoConfig) {
   return sso({
     defaultSSO: [
@@ -53,9 +56,11 @@ function createSsoPlugin(config: SsoConfig) {
     ],
     // The provider comes from the environment only; registering one through the API is disabled.
     providersLimit: 0,
-    resolveUser: createResolveSsoUser(config),
+    resolveUser: createResolveSsoUser(config, (externalId) =>
+      currentServices().usersService.findByExternalId(externalId),
+    ),
     provisionUser: createProvisionSsoUser(config, (userId, externalId) =>
-      db.update(schema.users).set({ externalId }).where(eq(schema.users.id, userId)),
+      currentServices().usersService.setExternalId(userId, externalId),
     ),
     provisionUserOnEveryLogin: true,
   });
@@ -64,7 +69,7 @@ function createSsoPlugin(config: SsoConfig) {
 function createScimPlugin({ connectionId, token }: ScimConfig) {
   return scim({
     connections: [{ id: connectionId, credentials: [{ type: 'bearer', id: `${connectionId}-token`, token }] }],
-    identity: createScimIdentity(connectionId),
+    identity: createScimIdentity(() => currentServices().usersService),
   });
 }
 
@@ -149,7 +154,7 @@ async function addUserToDefaultTeam(
 
 export const auth = betterAuth({
   // The SSO plugin's resolveUser requires native transactions; after-hooks still run post-commit.
-  database: drizzleAdapter(db, {
+  database: drizzleAdapter(trackTransactions(db), {
     provider: 'pg',
     usePlural: true,
     schema: { ...schema, ...scimSchema },
@@ -181,10 +186,7 @@ export const auth = betterAuth({
           if (session.activeOrganizationId || !ctx) {
             return;
           }
-          const organization = await ctx.context.adapter.findOne<{ id: string }>({
-            model: 'organization',
-            where: [{ field: 'slug', value: DEFAULT_ORGANIZATION.slug }],
-          });
+          const organization = await currentServices().organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
           if (organization) {
             await ctx.context.internalAdapter.updateSession(session.token, { activeOrganizationId: organization.id });
           }
@@ -193,7 +195,7 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async (_user, ctx) => {
+        before: async (user, ctx) => {
           const repositories = createRepositories(db);
 
           if (!ctx?.path?.startsWith('/scim/')) {
@@ -214,6 +216,9 @@ export const auth = betterAuth({
                 'Sign in to Flag Controller once before provisioning users, so that account owns the organization.',
             });
           }
+          // SSO sign-in finds the user by this subject, the same one their SCIM resource carries.
+          const externalId: unknown = ctx.body?.externalId;
+          return typeof externalId === 'string' ? { data: { ...user, externalId } } : undefined;
         },
         after: async (user) => {
           const repositories = createRepositories(db);

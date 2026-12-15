@@ -105,17 +105,13 @@ describe('auth database hooks', () => {
   });
 
   describe('session create after hook', () => {
-    function hookContext(organization: { id: string } | null) {
-      return {
-        context: {
-          adapter: { findOne: vi.fn().mockResolvedValue(organization) },
-          internalAdapter: { updateSession: vi.fn() },
-        },
-      };
+    function hookContext() {
+      return { context: { internalAdapter: { updateSession: vi.fn() } } };
     }
 
     it("sets the default organization on the first user's session once it exists", async () => {
-      const ctx = hookContext({ id: 'org-1' });
+      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+      const ctx = hookContext();
 
       await hooks.session.create.after({ ...session, token: 'token-1' }, ctx as never);
 
@@ -125,11 +121,11 @@ describe('auth database hooks', () => {
     });
 
     it('leaves a session that already has an active organization alone', async () => {
-      const ctx = hookContext({ id: 'org-1' });
+      const ctx = hookContext();
 
       await hooks.session.create.after({ ...session, activeOrganizationId: 'org-1' }, ctx as never);
 
-      expect(ctx.context.adapter.findOne).not.toHaveBeenCalled();
+      expect(mocks.getBySlug).not.toHaveBeenCalled();
       expect(ctx.context.internalAdapter.updateSession).not.toHaveBeenCalled();
     });
   });
@@ -326,7 +322,18 @@ describe('auth with identity modes', () => {
     mockRepositories.usersRepository.count.mockResolvedValue(1);
     mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
 
-    await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users' } as never)).resolves.toBeUndefined();
+    await expect(
+      databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body: { externalId: 'oid-1' } } as never),
+    ).resolves.toEqual({ data: { ...user, externalId: 'oid-1' } });
+  });
+
+  it('creates a SCIM user without a subject when the directory sends no externalId', async () => {
+    const { databaseHooks } = (await loadAuth({})).options;
+    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+
+    await expect(
+      databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body: {} } as never),
+    ).resolves.toBeUndefined();
   });
 
   it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {

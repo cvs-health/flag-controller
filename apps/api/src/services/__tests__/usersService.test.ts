@@ -51,4 +51,17 @@ describe('createUsersService', () => {
       },
     });
   });
+
+  it('finds a user by external id', async () => {
+    vi.mocked(mockRepositories.usersRepository.findByExternalId).mockResolvedValue({ id: 'user-1' });
+
+    expect(await service.findByExternalId('oid-1')).toEqual({ id: 'user-1' });
+    expect(mockRepositories.usersRepository.findByExternalId).toHaveBeenCalledExactlyOnceWith('oid-1');
+  });
+
+  it('stores an external id', async () => {
+    await service.setExternalId('user-1', 'oid-1');
+
+    expect(mockRepositories.usersRepository.setExternalId).toHaveBeenCalledExactlyOnceWith('user-1', 'oid-1');
+  });
 });

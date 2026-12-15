@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { users } from 'db/schema/auth.js';
@@ -55,6 +55,30 @@ describe('usersRepository', () => {
       await usersRepository.count();
 
       expect(methods.where).toHaveBeenCalledExactlyOnceWith(undefined);
+    });
+  });
+
+  describe('findByExternalId', () => {
+    it('finds the user who holds the subject', async () => {
+      methods.limit.mockResolvedValueOnce([{ id: 'user-1' }]);
+
+      expect(await usersRepository.findByExternalId('oid-1')).toEqual({ id: 'user-1' });
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(eq(users.externalId, 'oid-1'));
+    });
+
+    it('returns null when nobody holds it', async () => {
+      methods.limit.mockResolvedValueOnce([]);
+
+      expect(await usersRepository.findByExternalId('oid-1')).toBeNull();
+    });
+  });
+
+  describe('setExternalId', () => {
+    it('stores the subject on the user', async () => {
+      await usersRepository.setExternalId('user-1', 'oid-1');
+
+      expect(methods.set).toHaveBeenCalledExactlyOnceWith({ externalId: 'oid-1' });
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(eq(users.id, 'user-1'));
     });
   });
 });

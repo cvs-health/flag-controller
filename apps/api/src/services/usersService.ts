@@ -28,6 +28,10 @@ function createUsersService({ repositories }: ServiceDependencies<'usersService'
 
       return buildListResult(usersResult, countResult, { page: params.pagination.page, rows: params.pagination.rows });
     },
+    /** The IdP subject is the only key sign-in and provisioning match accounts on, never the email. */
+    findByExternalId: (externalId: string) => repositories.usersRepository.findByExternalId(externalId),
+    setExternalId: (userId: string, externalId: string) =>
+      repositories.usersRepository.setExternalId(userId, externalId),
   };
 }
 
