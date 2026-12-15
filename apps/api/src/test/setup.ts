@@ -10,6 +10,7 @@ import { initializeAuthConfig } from '../utils/getAuthConfig.js';
 process.env.AUTH_PROVIDER = 'github';
 process.env.GITHUB_CLIENT_ID = 'test-github-client-id';
 process.env.GITHUB_CLIENT_SECRET = 'test-github-client-secret';
+process.env.SCIM_BEARER_TOKEN = '';
 // Normally done by main(), which tests skip.
 await initializeAuthConfig();
 

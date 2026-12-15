@@ -12,6 +12,8 @@ const SSO_PROVIDER_ID = 'sso';
 const DEFAULT_SSO_SCOPES = ['openid', 'profile', 'email'];
 // Entra ID sends oid; other IdPs only send sub.
 const DEFAULT_EXTERNAL_ID_CLAIMS = ['oid', 'sub'];
+const DEFAULT_SCIM_CONNECTION_ID = 'scim';
+const MIN_SCIM_TOKEN_LENGTH = 32;
 
 const AUTH_PROVIDERS = {
   github: readGithubConfig,
@@ -158,6 +160,28 @@ function readIdentityConfig() {
   return { modes, defaultTeam };
 }
 
+/** SCIM is on only when SCIM_BEARER_TOKEN is set. */
+function readScimConfig() {
+  const token = readEnv('SCIM_BEARER_TOKEN');
+  const connectionId = readEnv('SCIM_CONNECTION_ID') ?? DEFAULT_SCIM_CONNECTION_ID;
+
+  if (!token) {
+    return undefined;
+  }
+  if (token.length < MIN_SCIM_TOKEN_LENGTH) {
+    fail(
+      `SCIM_BEARER_TOKEN must be at least ${MIN_SCIM_TOKEN_LENGTH} characters, got ${token.length}. Generate one with: openssl rand -base64 48`,
+    );
+  }
+  if (!/^[a-z0-9-]+$/.test(connectionId)) {
+    fail(`SCIM_CONNECTION_ID may only contain lowercase letters, numbers and hyphens, got "${connectionId}"`);
+  }
+
+  return { token, connectionId };
+}
+
+export type ScimConfig = NonNullable<ReturnType<typeof readScimConfig>>;
+
 async function readAuthConfig() {
   const id = readEnv('AUTH_PROVIDER') ?? DEFAULT_AUTH_PROVIDER;
 
@@ -165,7 +189,7 @@ async function readAuthConfig() {
     fail(`AUTH_PROVIDER must be one of ${Object.keys(AUTH_PROVIDERS).join(', ')}, got "${id}"`);
   }
 
-  return { ...(await AUTH_PROVIDERS[id]()), identity: readIdentityConfig() };
+  return { ...(await AUTH_PROVIDERS[id]()), identity: readIdentityConfig(), scim: readScimConfig() };
 }
 
 export async function initializeAuthConfig() {
