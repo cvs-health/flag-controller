@@ -19,7 +19,7 @@ describe('patch/applications/[applicationId]', () => {
   };
 
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.applications.updateApplication).mockResolvedValue(application);
+    vi.mocked(mockServices.applicationsService.updateApplication).mockResolvedValue(application);
 
     const app = build();
 
@@ -35,7 +35,7 @@ describe('patch/applications/[applicationId]', () => {
     await app.close();
 
     expect(response.statusCode).toEqual(200);
-    expect(mockServices.applications.updateApplication).toHaveBeenCalledExactlyOnceWith(
+    expect(mockServices.applicationsService.updateApplication).toHaveBeenCalledExactlyOnceWith(
       'app-1',
       { description: 'Updated' },
       user.id,

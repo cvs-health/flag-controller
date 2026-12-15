@@ -12,7 +12,7 @@ describe('get/segments/:segmentId/audit-log', () => {
   it('requests the route successfully', async () => {
     const app = build();
 
-    vi.mocked(mockServices.segments.getSegmentById).mockResolvedValue({
+    vi.mocked(mockServices.segmentsService.getSegmentById).mockResolvedValue({
       applicationId: 'application-id',
       applicationName: 'application-name',
       createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -22,7 +22,7 @@ describe('get/segments/:segmentId/audit-log', () => {
       key: 'segment-key',
       updatedAt: new Date('2024-01-01T00:00:00.000Z'),
     });
-    vi.mocked(mockServices.rules.listRules).mockResolvedValue({
+    vi.mocked(mockServices.rulesService.listRules).mockResolvedValue({
       data: [
         {
           conditions: [],
@@ -51,7 +51,7 @@ describe('get/segments/:segmentId/audit-log', () => {
         totalRecords: 0,
       },
     });
-    vi.mocked(mockServices.logs.listLogs).mockResolvedValue({
+    vi.mocked(mockServices.logsService.listLogs).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

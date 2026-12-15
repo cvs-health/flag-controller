@@ -30,7 +30,7 @@ describe('get/feature-flags/:featureFlagId/variations', () => {
     ];
     const app = build();
 
-    vi.mocked(mockServices.variations.listVariations).mockResolvedValue({
+    vi.mocked(mockServices.variationsService.listVariations).mockResolvedValue({
       data: variations,
       metadata: { page: 1, records: 1, rows: 1, totalPages: 1, totalRecords: 1 },
     });

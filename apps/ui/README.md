@@ -172,6 +172,19 @@ This keeps server actions consistent and reduces repeated auth/session boilerpla
 
 ## Other
 
+### UI notifications
+
+Use the `notify` helper from `utils/notify.tsx` to show a Carbon toast notification from a Client Component. Pass `notify` the Carbon `ToastNotification` props:
+
+```tsx
+notify({
+  kind: 'success',
+  title: 'Flag updated',
+  subtitle: 'The flag was saved successfully.',
+});
+```
+
+
 ### ID generation for pending, unsaved items
 We use `Math.random` to generate non-permanent short-lived ID's for items such as conditions or rules in their pending, unsaved state. We could use a library to generate the ID, but the chances of the same number being returned by `Math.random` is small enough compared to the number of pending items created at any one time.
 

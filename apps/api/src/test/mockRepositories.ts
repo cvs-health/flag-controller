@@ -16,8 +16,8 @@ import createRulesRepository from 'repositories/rulesRepository.js';
 import createSegmentsRepository from 'repositories/segmentsRepository.js';
 import createTeamsRepository from 'repositories/teamsRepository.js';
 import createUsersRepository from 'repositories/usersRepository.js';
+import createServices from 'utils/createServices.js';
 import type { WithTransaction } from 'utils/withTransaction.js';
-import type { Tx } from '../types/db.js';
 import type { MockedMethods } from '../types/tests.js';
 
 function mockRepository<R extends object>(repository: R): MockedMethods<R> {
@@ -49,13 +49,14 @@ type RepoMocks = ReturnType<typeof createRepositoryMocks>;
 
 /**
  * Builds a passthrough `WithTransaction` for tests: it invokes the callback
- * immediately with the given mock repositories and a stub transaction handle,
+ * immediately with the given mock repositories and services,
  * so no real database transaction is opened.
  */
-export const createMockWithTransaction =
-  (repositories: RepoMocks): WithTransaction =>
-  (fn) =>
-    fn(repositories, {} as Tx);
+export const createMockWithTransaction = (repositories: RepoMocks): WithTransaction => {
+  const withTransaction: WithTransaction = (fn) => fn(repositories, services);
+  const services = createServices(repositories, withTransaction);
+  return withTransaction;
+};
 
 let singleton: RepoMocks | null = null;
 

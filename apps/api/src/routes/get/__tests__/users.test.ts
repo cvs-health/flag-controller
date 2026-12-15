@@ -9,7 +9,7 @@ import { ColumnSortingDirection } from '../../../types/common.js';
 
 describe('get/users', () => {
   it('returns the users', async () => {
-    vi.mocked(mockServices.users.listUsers).mockResolvedValue({
+    vi.mocked(mockServices.usersService.listUsers).mockResolvedValue({
       data: [],
       metadata: {
         page: 1,

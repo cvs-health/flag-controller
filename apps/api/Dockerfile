@@ -26,17 +26,15 @@ COPY --from=pruner /app/out/full .
 COPY turbo.json turbo.json
 
 RUN pnpm turbo build --filter=flag-controller-api
+RUN pnpm --filter flag-controller-api deploy --prod --legacy /prod
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
 WORKDIR /app
 
-COPY --from=installer --chown="nonroot:nonroot" /app .
+COPY --from=installer --chown="nonroot:nonroot" /prod .
 
 ENV NODE_ENV=production
 
 EXPOSE 8080
-
-#Change working directory before running the application
-WORKDIR /app/apps/api
 
 CMD ["./dist/index.js"]

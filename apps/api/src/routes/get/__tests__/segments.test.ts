@@ -62,7 +62,7 @@ const listSegmentsResponse = {
 
 describe('get/segments', () => {
   it('requests the route successfully', async () => {
-    vi.mocked(mockServices.segments.listSegments).mockResolvedValue(listSegmentsResponse);
+    vi.mocked(mockServices.segmentsService.listSegments).mockResolvedValue(listSegmentsResponse);
 
     const app = build();
 
@@ -76,8 +76,8 @@ describe('get/segments', () => {
 
     await app.close();
 
-    expect(mockServices.applications.listApplications).not.toHaveBeenCalled();
-    expect(mockServices.segments.listSegments).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.applicationsService.listApplications).not.toHaveBeenCalled();
+    expect(mockServices.segmentsService.listSegments).toHaveBeenCalledExactlyOnceWith({
       filters: {
         applicationIds: [],
         search: undefined,
@@ -119,7 +119,7 @@ describe('get/segments', () => {
       },
     };
 
-    vi.mocked(mockServices.segments.listSegments).mockResolvedValue(listSegmentsResponseWithSearch);
+    vi.mocked(mockServices.segmentsService.listSegments).mockResolvedValue(listSegmentsResponseWithSearch);
 
     const app = build();
 
@@ -133,7 +133,7 @@ describe('get/segments', () => {
 
     await app.close();
 
-    expect(mockServices.segments.listSegments).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.segmentsService.listSegments).toHaveBeenCalledExactlyOnceWith({
       filters: {
         applicationIds: [],
         search: 'some-segment-key',
@@ -167,8 +167,8 @@ describe('get/segments', () => {
   });
 
   it('limits results to the current user when scope is me', async () => {
-    vi.mocked(mockServices.applications.listApplications).mockResolvedValue(listApplicationsResponse);
-    vi.mocked(mockServices.segments.listSegments).mockResolvedValue(listSegmentsResponse);
+    vi.mocked(mockServices.applicationsService.listApplications).mockResolvedValue(listApplicationsResponse);
+    vi.mocked(mockServices.segmentsService.listSegments).mockResolvedValue(listSegmentsResponse);
 
     const app = build();
 
@@ -182,7 +182,7 @@ describe('get/segments', () => {
 
     await app.close();
 
-    expect(mockServices.applications.listApplications).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.applicationsService.listApplications).toHaveBeenCalledExactlyOnceWith({
       filters: {
         teamIds: ['123'],
       },
@@ -195,7 +195,7 @@ describe('get/segments', () => {
         field: 'name',
       },
     });
-    expect(mockServices.segments.listSegments).toHaveBeenCalledExactlyOnceWith({
+    expect(mockServices.segmentsService.listSegments).toHaveBeenCalledExactlyOnceWith({
       filters: {
         applicationIds: ['app-1'],
         search: undefined,

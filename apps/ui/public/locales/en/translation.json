@@ -7,6 +7,7 @@
   },
   "ui": {
     "documentationLabel": "Documentation",
-    "documentationUrl": ""
+    "documentationUrl": "",
+    "segmentsDocumentationUrl": ""
   }
 }

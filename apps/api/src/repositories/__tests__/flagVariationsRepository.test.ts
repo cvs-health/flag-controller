@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import createFlagVariationsRepository from 'repositories/flagVariationsRepository.js';
 import mockDb, { mockReturning, type MockMethods } from 'test/mockDb.js';
-import type { DbOrTx } from '../../types/db.js';
 import { InternalError, NotFoundError } from '../../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { flagVariations } from 'db/schema/flagVariations.js';
@@ -24,7 +24,7 @@ const mockVariation = {
 
 describe('flagVariationsRepository', () => {
   let repository: ReturnType<typeof createFlagVariationsRepository>;
-  let db: DbOrTx;
+  let db: NodePgDatabase;
   let methods: MockMethods;
 
   beforeEach(() => {
