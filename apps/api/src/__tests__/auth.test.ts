@@ -7,6 +7,7 @@ import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { SYSTEM } from '../constants/common.js';
 import { afterCreateTeam, auth, beforeCreateTeam, organizationRoles } from '../auth.js';
 import { mockRepositories } from 'test/testUtils.js';
+import { user } from 'test/setup.js';
 
 const mocks = vi.hoisted(() => ({
   betterAuth: vi.fn(),
@@ -287,6 +288,26 @@ describe('auth with identity modes', () => {
     mockRepositories.usersRepository.count.mockResolvedValueOnce(1);
 
     await expect(databaseHooks.user.create.before()).rejects.toMatchObject({ body: { code: 'IDENTITY_MANAGED' } });
+  });
+
+  it.each([
+    [{}, true],
+    [{ IDENTITY_DEFAULT_TEAM: 'false' }, false],
+    [{ IDENTITY_TEAMS_MODE: 'external' }, false],
+  ])('passes the default team setting to the organization plugin with %o', async (env, enabled) => {
+    await loadAuth(env);
+    const { organization } = await import('better-auth/plugins');
+
+    expect(vi.mocked(organization).mock.calls[0]?.[0]?.teams?.defaultTeam).toEqual({ enabled });
+  });
+
+  it('leaves a new user out of the default team when it is off', async () => {
+    const { databaseHooks } = (await loadAuth({ IDENTITY_DEFAULT_TEAM: 'false' })).options;
+    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+
+    await databaseHooks.user.create.after(user);
+
+    expect(mocks.addMembers).not.toHaveBeenCalled();
   });
 });
 
