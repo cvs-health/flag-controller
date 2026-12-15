@@ -264,7 +264,7 @@ The checks live in `src/utils/identityModes.ts`. The team and application servic
 
 | Set to `external` | API refuses | UI disables |
 | --- | --- | --- |
-| `IDENTITY_USERS_MODE` | Creating an account at sign-in, except the first, `/update-user` | Nothing to disable; the login page says the account isn't provisioned |
+| `IDENTITY_USERS_MODE` | Creating an account at sign-in, except the first, `/update-user` | Nothing to disable; the login page explains the refusal |
 | `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
 

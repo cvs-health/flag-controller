@@ -31,7 +31,7 @@ export const LOCAL_IDENTITY_MODES: IdentityModes = {
 
 /** Why a write is refused when the identity provider owns the entity. The API's errors and the UI's tooltips share it. */
 export const IDENTITY_MANAGED_DETAILS: Record<keyof IdentityModes, string> = {
-  users: 'Your account has not been provisioned by your identity provider.',
+  users: 'Accounts are managed by your identity provider.',
   teams: 'Teams and their members are managed by your identity provider.',
   applications: 'Applications are managed by your identity provider.',
 };
