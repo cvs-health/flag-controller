@@ -4,15 +4,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createServiceWithMocks, mockRepositories } from 'test/testUtils.js';
-import { createScimIdentity } from '../scimUser.js';
+import { createScimIdentity, scimActorId } from '../scimUser.js';
 
 type Identity = ReturnType<typeof createScimIdentity>;
 type ResolveArgs = Parameters<NonNullable<Identity['resolveUser']>>;
+type ReconcileArgs = Parameters<NonNullable<Identity['reconcileUser']>>;
 
 const connectionId = 'entra-contoso';
 const oid = '0e7a3f52-6c1d-4b9e-a4f8-2d5c7b9e1a03';
 const userId = 'bJB6nVXAOQeYlunWrVSOWuTAQFfdl6Ck';
-const identity = createScimIdentity(() => createServiceWithMocks.users);
+const identity = createScimIdentity(connectionId, () => createServiceWithMocks.users);
 
 function resolve(externalId?: string) {
   return identity.resolveUser?.(
@@ -46,5 +47,17 @@ describe('resolveUser', () => {
   it('creates without looking anyone up when the directory sends no externalId', async () => {
     expect(await resolve()).toEqual({ action: 'create' });
     expect(mockRepositories.usersRepository.findByExternalId).not.toHaveBeenCalled();
+  });
+});
+
+describe('reconcileUser', () => {
+  it.each([false, true])('sets active=%s as the SCIM connection', async (active) => {
+    await identity.reconcileUser?.({ userId, active, sources: [] }, {} as ReconcileArgs[1]);
+
+    expect(mockRepositories.usersRepository.setDeactivated).toHaveBeenCalledExactlyOnceWith(userId, !active);
+  });
+
+  it('names the connection as the audit actor', () => {
+    expect(scimActorId(connectionId)).toBe('system:scim:entra-contoso');
   });
 });

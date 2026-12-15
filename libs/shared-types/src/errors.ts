@@ -40,9 +40,13 @@ export const SignInErrorCode = {
   ClaimNotAllowed: 'sso_claim_not_allowed',
   ExternalIdMissing: 'sso_external_id_missing',
   ProtocolNotSupported: 'sso_protocol_not_supported',
+  UserDeactivated: 'user_deactivated',
 } as const;
 
 export type SignInErrorCode = (typeof SignInErrorCode)[keyof typeof SignInErrorCode];
+
+/** Why sign-in refuses an account the directory deactivated. The API's error and the login page share it. */
+export const USER_DEACTIVATED_DETAIL = 'Your account has been deactivated.';
 
 export interface ProblemFieldError {
   /** Dotted path to the offending input, e.g. `key` or `variations.0.value`. */
