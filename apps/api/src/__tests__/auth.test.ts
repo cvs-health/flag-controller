@@ -321,6 +321,24 @@ describe('auth with identity modes', () => {
     expect(mockRepositories.usersRepository.count).not.toHaveBeenCalled();
   });
 
+  it('lets SCIM create users when users are external', async () => {
+    const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
+    mockRepositories.usersRepository.count.mockResolvedValue(1);
+    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+
+    await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users' } as never)).resolves.toBeUndefined();
+  });
+
+  it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {
+    const { databaseHooks } = (await loadAuth({})).options;
+    mocks.getBySlug.mockResolvedValue(null);
+
+    await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users' } as never)).rejects.toMatchObject({
+      statusCode: 409,
+      body: { detail: expect.stringContaining('Sign in to Flag Controller once') },
+    });
+  });
+
   it.each([
     [{}, true],
     [{ IDENTITY_DEFAULT_TEAM: 'false' }, false],
