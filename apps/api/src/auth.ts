@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
+import { ActionType, IdentityMode, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { APIError } from 'better-auth/api';
 import { sso } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
@@ -121,6 +121,7 @@ async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typ
     withTransaction,
     // No caller to authorize against here; see hooks below. Don't reuse this instance elsewhere.
     services: { ...services, authorizationService: { assertCanWrite: () => Promise.resolve() } },
+    identityModes: authConfig.identity.modes,
   });
   const defaultTeam = await teamService.getTeamByName(DEFAULT_ORGANIZATION.slug);
   await teamService.addMembers(defaultTeam.id, [userId], userId);
@@ -180,7 +181,9 @@ export const auth = betterAuth({
                 userId: user.id,
               },
             });
-            await addUserToDefaultTeam(user.id, repositories);
+            if (authConfig.identity.modes.teams === IdentityMode.Local) {
+              await addUserToDefaultTeam(user.id, repositories);
+            }
           } else {
             // Creates the default organization and team of the same name
             await auth.api.createOrganization({

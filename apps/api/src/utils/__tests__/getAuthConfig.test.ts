@@ -5,6 +5,7 @@ import { discoverOIDCConfig } from '@better-auth/sso';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clientSecret, discovery, issuer, loadSsoConfig, stubSsoEnv } from 'test/sso.js';
+import { LOCAL_IDENTITY_MODES } from 'shared-types';
 import { getAuthConfig, getPublicConfig, initializeAuthConfig } from '../getAuthConfig.js';
 
 afterEach(async () => {
@@ -21,6 +22,7 @@ describe('getAuthConfig', () => {
       socialProviders: {
         github: { clientId: 'test-github-client-id', clientSecret: 'test-github-client-secret' },
       },
+      identity: { modes: LOCAL_IDENTITY_MODES },
     });
   });
 
@@ -85,6 +87,7 @@ describe('getAuthConfig with AUTH_PROVIDER=sso', () => {
           overrideUserInfo: true,
         },
       },
+      identity: { modes: LOCAL_IDENTITY_MODES },
     });
   });
 
@@ -158,7 +161,7 @@ describe('getPublicConfig', () => {
     expect(publicConfig).toEqual({
       authProviders: [{ id: 'github', label: 'GitHub', kind: 'social' }],
       features: {},
-      modes: {},
+      modes: LOCAL_IDENTITY_MODES,
     });
     expect(JSON.stringify(publicConfig)).not.toContain('test-github-client');
   });
@@ -168,8 +171,27 @@ describe('getPublicConfig', () => {
 
     const publicConfig = JSON.stringify(getPublicConfig());
 
-    expect(publicConfig).toBe('{"authProviders":[{"id":"sso","kind":"oidc"}],"features":{},"modes":{}}');
+    expect(publicConfig).toBe(
+      '{"authProviders":[{"id":"sso","kind":"oidc"}],"features":{},"modes":{"teams":"local","applications":"local"}}',
+    );
     expect(publicConfig).not.toContain(clientSecret);
     expect(publicConfig).not.toContain('sso.example.com');
+  });
+});
+
+describe('identity config', () => {
+  it('reads each mode', async () => {
+    vi.stubEnv('IDENTITY_TEAMS_MODE', 'external');
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'external');
+
+    expect((await initializeAuthConfig()).identity.modes).toEqual({ teams: 'external', applications: 'external' });
+  });
+
+  it('fails startup on an invalid mode', async () => {
+    vi.stubEnv('IDENTITY_TEAMS_MODE', 'blended');
+
+    await expect(initializeAuthConfig()).rejects.toThrow(
+      'IDENTITY_TEAMS_MODE must be local or external, got "blended"',
+    );
   });
 });

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import { type IdentityModes, LOCAL_IDENTITY_MODES } from 'shared-types';
 import { vi } from 'vitest';
 
 import createApplicationsService from 'services/applicationsService.js';
@@ -53,20 +54,28 @@ const serviceConfig = {
     usersService: mockServices.usersService,
     variationsService: mockServices.variationsService,
   },
+  identityModes: LOCAL_IDENTITY_MODES,
 };
 
-export const createServiceWithMocks = {
-  applications: createApplicationsService(serviceConfig),
-  authorization: createAuthorizationService(serviceConfig),
-  environments: createEnvironmentsService(serviceConfig),
-  featureFlag: createFeatureFlagService(serviceConfig),
-  flagEnvironments: createFlagEnvironmentsService(serviceConfig),
-  flagd: createFlagdService(serviceConfig),
-  logs: createLogsService(serviceConfig),
-  organizations: createOrganizationsService(serviceConfig),
-  rules: createRulesService(serviceConfig),
-  segments: createSegmentsService(serviceConfig),
-  teams: createTeamsService(serviceConfig),
-  users: createUsersService(serviceConfig),
-  variations: createVariationsService(serviceConfig),
-};
+/** Services whose writes follow the given identity modes, for per-mode tests. Unset entities stay local. */
+export function createServicesWithModes(modes: Partial<IdentityModes>) {
+  const config = { ...serviceConfig, identityModes: { ...LOCAL_IDENTITY_MODES, ...modes } };
+
+  return {
+    applications: createApplicationsService(config),
+    authorization: createAuthorizationService(config),
+    environments: createEnvironmentsService(config),
+    featureFlag: createFeatureFlagService(config),
+    flagEnvironments: createFlagEnvironmentsService(config),
+    flagd: createFlagdService(config),
+    logs: createLogsService(config),
+    organizations: createOrganizationsService(config),
+    rules: createRulesService(config),
+    segments: createSegmentsService(config),
+    teams: createTeamsService(config),
+    users: createUsersService(config),
+    variations: createVariationsService(config),
+  };
+}
+
+export const createServiceWithMocks = createServicesWithModes({});

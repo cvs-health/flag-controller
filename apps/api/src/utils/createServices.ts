@@ -16,6 +16,7 @@ import createUsersService from 'services/usersService.js';
 import createVariationsService from 'services/variationsService.js';
 import type { Repositories } from 'utils/createRepositories.js';
 import type { ServiceDependencies, Services } from '../types/services.js';
+import { getAuthConfig } from 'utils/getAuthConfig.js';
 import type { WithTransaction } from 'utils/withTransaction.js';
 
 type ServiceKey = Exclude<keyof Services, 'authorizationService'>;
@@ -38,6 +39,7 @@ export const serviceCreators: ServiceCreators = {
 
 function createServices(repositories: Repositories, withTransaction: WithTransaction) {
   const authorizationService = createAuthorizationService({ repositories });
+  const { modes: identityModes } = getAuthConfig().identity;
   const services = new Map<ServiceKey, Services[ServiceKey]>();
   const names = Object.keys(serviceCreators) as ServiceKey[];
 
@@ -48,6 +50,7 @@ function createServices(repositories: Repositories, withTransaction: WithTransac
     const service = serviceCreators[name]({
       repositories,
       withTransaction,
+      identityModes,
       services: getServicesFor(name),
     });
     services.set(name, service);
