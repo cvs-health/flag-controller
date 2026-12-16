@@ -292,7 +292,7 @@ Configure the directory with:
 
 **Deactivation.** Setting `active=false`, or deleting the user, ends their sessions and sets `users.deactivated_at`, and sign-in then refuses them with `user_deactivated`. Setting `active=true` clears it. Users are never deleted, because audit rows point at them.
 
-**Audit.** Provisioning, deactivating and reactivating a user each write an audit row with the actor `system:scim:<SCIM_CONNECTION_ID>`.
+**Audit.** Provisioning, deactivating and reactivating a user each write an audit row with the actor `system:scim:<SCIM_CONNECTION_ID>`. Provisioning is recorded once per user and connection, whether SCIM created the account or linked an existing one.
 
 Groups are accepted and stored, but don't map to teams yet.
 

@@ -67,18 +67,53 @@ describe('createUsersService', () => {
     expect(mockRepositories.usersRepository.setExternalId).toHaveBeenCalledExactlyOnceWith('user-1', 'oid-1');
   });
 
-  it('audits a provisioned user', async () => {
-    await service.logProvisioned({ id: 'user-1', email: 'ada@example.com' }, 'system:scim:entra');
-
-    expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith({
+  describe('logProvisioned', () => {
+    const provisioned = {
       action: ActionType.Create,
       actorId: 'system:scim:entra',
-      applicationId: null,
-      newData: { email: 'ada@example.com' },
-      oldData: null,
       subjectId: 'user-1',
-      subjectKey: 'ada@example.com',
       subjectType: SubjectType.User,
+    };
+
+    it('audits the first provisioning by a connection', async () => {
+      vi.mocked(mockRepositories.logsRepository.existsWithoutApplication).mockResolvedValue(false);
+      vi.mocked(mockRepositories.usersRepository.list).mockResolvedValue([
+        { id: 'user-1', email: 'ada@example.com', name: 'Ada', createdAt: new Date(), updatedAt: new Date() },
+      ]);
+
+      await service.logProvisioned('user-1', 'system:scim:entra');
+
+      expect(mockRepositories.logsRepository.existsWithoutApplication).toHaveBeenCalledExactlyOnceWith(provisioned);
+      expect(mockRepositories.usersRepository.list).toHaveBeenCalledExactlyOnceWith({
+        filters: { userIds: ['user-1'] },
+        pagination: { limit: 1, offset: 0 },
+      });
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith({
+        ...provisioned,
+        applicationId: null,
+        newData: { email: 'ada@example.com' },
+        oldData: null,
+        subjectKey: 'ada@example.com',
+      });
+    });
+
+    it('writes nothing when the connection already provisioned the user', async () => {
+      vi.mocked(mockRepositories.logsRepository.existsWithoutApplication).mockResolvedValue(true);
+
+      await service.logProvisioned('user-1', 'system:scim:entra');
+
+      expect(mockRepositories.usersRepository.list).not.toHaveBeenCalled();
+      expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('fails, so the SCIM transaction rolls back, when the user is missing', async () => {
+      vi.mocked(mockRepositories.logsRepository.existsWithoutApplication).mockResolvedValue(false);
+      vi.mocked(mockRepositories.usersRepository.list).mockResolvedValue([]);
+
+      await expect(service.logProvisioned('user-1', 'system:scim:entra')).rejects.toThrow(
+        'Provisioned user user-1 not found',
+      );
+      expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
     });
   });
 
