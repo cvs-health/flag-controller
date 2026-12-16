@@ -25,10 +25,12 @@ export const AUTH_PATH_ENTITIES: ReadonlyMap<string, keyof IdentityModes> = new 
 ]);
 
 /**
- * Entities a registered provisioning source (SCIM, the bulk endpoint) can manage. Startup refuses an
- * external mode for any entity not listed here. Signing in through SSO doesn't provision anything.
+ * Entities the configured provisioning sources can manage. Startup refuses an external mode for any other
+ * entity. Signing in through SSO doesn't provision anything.
  */
-export const PROVISIONED_ENTITIES: ReadonlySet<keyof IdentityModes> = new Set();
+export function provisionedEntities(sources: { scim: boolean }): ReadonlySet<keyof IdentityModes> {
+  return new Set(sources.scim ? ['users'] : []);
+}
 
 /**
  * Refuses a write to an entity the identity provider owns. Check access first where Flag Controller checks it, so

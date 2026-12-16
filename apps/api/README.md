@@ -268,7 +268,13 @@ The checks live in `src/utils/identityModes.ts`. The team and application servic
 | `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
 
-An external mode also needs a provisioning source (SCIM or the bulk endpoint) for that entity, listed in `PROVISIONED_ENTITIES` in `src/utils/identityModes.ts`. None exists yet, so startup fails on any external mode and names the variable. SSO sign-in isn't a provisioning source.
+An external mode also needs a configured provisioning source for that entity, or startup fails and names the variable. `provisionedEntities` in `src/utils/identityModes.ts` lists them:
+
+| Source | Provisions |
+| --- | --- |
+| SCIM (`SCIM_BEARER_TOKEN`) | users |
+
+SSO sign-in isn't a provisioning source.
 
 #### SCIM provisioning
 

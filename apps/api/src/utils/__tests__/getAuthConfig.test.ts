@@ -208,7 +208,7 @@ describe('identity config', () => {
     vi.stubEnv(name, 'external');
 
     await expect(initializeAuthConfig()).rejects.toThrow(
-      `Invalid auth configuration: ${name}=external isn't supported yet: nothing provisions ${entity}`,
+      `Invalid auth configuration: ${name}=external needs a provisioning source, and nothing provisions ${entity}`,
     );
   });
 
@@ -216,7 +216,7 @@ describe('identity config', () => {
     stubSsoEnv();
     vi.stubEnv('IDENTITY_TEAMS_MODE', 'external');
 
-    await expect(initializeAuthConfig()).rejects.toThrow("IDENTITY_TEAMS_MODE=external isn't supported yet");
+    await expect(initializeAuthConfig()).rejects.toThrow('IDENTITY_TEAMS_MODE=external needs a provisioning source');
   });
 
   it('lets IDENTITY_DEFAULT_TEAM=false turn the default team off', async () => {
@@ -261,6 +261,22 @@ describe('SCIM config', () => {
     vi.stubEnv('SCIM_CONNECTION_ID', 'entra-contoso');
 
     expect((await readScim())?.connectionId).toBe('entra-contoso');
+  });
+
+  it.each(['IDENTITY_USERS_MODE'])('is a provisioning source for %s=external', async (name) => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv(name, 'external');
+
+    await expect(initializeAuthConfig()).resolves.toBeDefined();
+  });
+
+  it('is not a provisioning source for applications', async () => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'external');
+
+    await expect(initializeAuthConfig()).rejects.toThrow(
+      'IDENTITY_APPLICATIONS_MODE=external needs a provisioning source',
+    );
   });
 
   it.each([
