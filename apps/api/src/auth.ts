@@ -24,7 +24,7 @@ import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
 import { assertCanSignUp } from 'utils/identityModes.js';
 import { currentDb, trackTransactions } from 'utils/authTransaction.js';
-import { createScimIdentity, scimActorId } from 'utils/scimUser.js';
+import { createScimIdentity } from 'utils/scimUser.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
 import { getAuthConfig, type ScimConfig, type SsoConfig } from './utils/getAuthConfig.js';
@@ -169,13 +169,14 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (session) => {
-          if (await currentServices().usersService.isDeactivated(session.userId)) {
+          const { usersService, organizationsService } = currentServices();
+          if (await usersService.isDeactivated(session.userId)) {
             throw new APIError('FORBIDDEN', {
               code: SignInErrorCode.UserDeactivated,
               message: USER_DEACTIVATED_DETAIL,
             });
           }
-          const organization = await currentServices().organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
+          const organization = await organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
 
           return {
             data: {
@@ -199,7 +200,8 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async (user, ctx) => {
+        // Typed as the endpoint context fields it reads.
+        before: async (user, ctx: { path?: string; body?: { externalId?: unknown } } | null) => {
           // Inside Better Auth's transaction, so a busy pool can't leave the hook waiting for a second connection.
           const repositories = createRepositories(currentDb(db));
 
@@ -217,18 +219,12 @@ export const auth = betterAuth({
             });
           }
           // SSO sign-in finds the user by this subject, the same one their SCIM resource carries.
-          const externalId: unknown = ctx.body?.externalId;
+          const externalId = ctx.body?.externalId;
           return typeof externalId === 'string' ? { data: { ...user, externalId } } : undefined;
         },
-        after: async (user, ctx) => {
+        after: async (user) => {
           const repositories = createRepositories(db);
-          const { organizationsService: organizationService, usersService } = createServices(
-            repositories,
-            withTransaction,
-          );
-          if (authConfig.scim && ctx?.path?.startsWith('/scim/')) {
-            await usersService.logProvisioned(user, scimActorId(authConfig.scim.connectionId));
-          }
+          const organizationService = createServices(repositories, withTransaction).organizationsService;
           const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
 
           if (organization) {

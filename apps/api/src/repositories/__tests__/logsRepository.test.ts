@@ -3,7 +3,7 @@
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ActionType, SubjectType } from 'shared-types';
-import { and, gte, ilike, inArray, lte, or } from 'drizzle-orm';
+import { and, eq, gte, ilike, inArray, isNull, lte, or } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import createLogsRepository, { type LogInsert } from 'repositories/logsRepository.js';
@@ -74,6 +74,33 @@ describe('logsRepository', () => {
     it('returns empty array when no logs', async () => {
       const result = await logsRepository.createMany([]);
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('existsWithoutApplication', () => {
+    const entry = {
+      action: ActionType.Create,
+      actorId: 'system:scim:entra',
+      subjectId: 'user-1',
+      subjectType: SubjectType.User,
+    };
+
+    it.each([
+      [[{ id: 'log-1' }], true],
+      [[], false],
+    ])('finds %o, so returns %s', async (rows, expected) => {
+      methods.limit.mockResolvedValueOnce(rows);
+
+      expect(await logsRepository.existsWithoutApplication(entry)).toBe(expected);
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(
+          isNull(logs.applicationId),
+          eq(logs.subjectId, entry.subjectId),
+          eq(logs.subjectType, entry.subjectType),
+          eq(logs.action, entry.action),
+          eq(logs.actorId, entry.actorId),
+        ),
+      );
     });
   });
 
