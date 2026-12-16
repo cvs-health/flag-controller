@@ -14,8 +14,26 @@ describe('post/rules/:ruleId/copy', () => {
       newRuleKey: 'copied-rule',
       toEnvironmentId: 'target-environment',
     };
+    const copiedRule = {
+      conditions: [],
+      createdAt: new Date('2026-12-15T15:00:00.000Z'),
+      deletedAt: null,
+      environmentId: body.toEnvironmentId,
+      flagId: 'feature-flag-id',
+      flagKey: 'feature-flag-key',
+      id: 'copied-rule-id',
+      key: body.newRuleKey,
+      orderPosition: 0,
+      segmentId: null,
+      segmentKey: null,
+      serveFractional: null,
+      serveFractionalId: null,
+      serveVariationId: 'variation-id',
+      serveVariationKey: 'variation-key',
+      updatedAt: new Date('2026-12-15T15:00:00.000Z'),
+    };
 
-    vi.mocked(mockServices.rules.duplicateRule).mockResolvedValue(undefined);
+    vi.mocked(mockServices.rulesService.duplicateRule).mockResolvedValue(copiedRule);
 
     const response = await app.inject({
       method: 'POST',
@@ -34,6 +52,24 @@ describe('post/rules/:ruleId/copy', () => {
       user.id,
     );
     expect(response.statusCode).toEqual(201);
+    expect(response.json()).toEqual({
+      conditions: [],
+      createdAt: '2026-12-15T15:00:00.000Z',
+      deletedAt: null,
+      environmentId: body.toEnvironmentId,
+      flagId: 'feature-flag-id',
+      flagKey: 'feature-flag-key',
+      id: 'copied-rule-id',
+      key: body.newRuleKey,
+      orderPosition: 0,
+      segmentId: null,
+      segmentKey: null,
+      serveFractional: null,
+      serveFractionalId: null,
+      serveVariationId: 'variation-id',
+      serveVariationKey: 'variation-key',
+      updatedAt: '2026-12-15T15:00:00.000Z',
+    });
   });
 
   it('returns 400 when required body fields are missing', async () => {

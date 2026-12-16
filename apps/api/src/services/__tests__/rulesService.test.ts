@@ -29,6 +29,7 @@ import { user } from 'test/setup.js';
 describe('createRulesService', () => {
   let service: RulesService;
   const fractional = {
+    deletedAt: null,
     id: 'fractional-1',
     type: FractionalType.Contextual,
     var: 'version',
@@ -607,9 +608,12 @@ describe('createRulesService', () => {
         flagIds: [rule.flagId],
       });
       expect(mockRepositories.rulesRepository.list).toHaveBeenCalledExactlyOnceWith({
-        filters: { flagIds: [rule.flagId] },
+        filters: {
+          flagIds: [rule.flagId],
+          environmentIds: [payload.toEnvironmentId],
+        },
         pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        sort: { field: 'position', direction: ColumnSortingDirection.DESC },
+        sort: { field: 'orderPosition', direction: ColumnSortingDirection.DESC },
       });
       expect(createRule).toHaveBeenCalledExactlyOnceWith(
         {
@@ -618,8 +622,9 @@ describe('createRulesService', () => {
           flagId: rule.flagId,
           key: payload.newRuleKey,
           orderPosition: 5,
-          serveFractionalId: rule.serveFractionalId,
+          serveFractionalId: null,
           serveVariationId: rule.serveVariationId,
+          serve: undefined,
         },
         user.id,
       );
@@ -634,6 +639,41 @@ describe('createRulesService', () => {
       await service.duplicateRule(payload, user.id);
 
       expect(createRule).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ orderPosition: 0 }), user.id);
+    });
+
+    it('copies the fractional when duplicating a rule that serves a fractional', async () => {
+      const fractionalRule = {
+        ...rule,
+        serveFractionalId: fractional.id,
+        serveVariationId: null,
+        serveFractional: fractional,
+      };
+
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(fractionalRule);
+      vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
+      vi.mocked(mockRepositories.fractionalsRepository.getById).mockResolvedValue(fractional);
+      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(fractionalRule);
+
+      await service.duplicateRule(payload, user.id);
+
+      expect(mockRepositories.fractionalsRepository.getById).toHaveBeenCalledExactlyOnceWith(fractional.id);
+      expect(createRule).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          serveFractionalId: null,
+          serveVariationId: null,
+          serve: {
+            type: RuleServeType.Fractional,
+            action: RulesServeAction.Create,
+            value: {
+              type: fractional.type,
+              var: fractional.var,
+              weights: fractional.weights,
+            },
+          },
+        }),
+        user.id,
+      );
     });
 
     it('rejects a rule that does not belong to a feature flag', async () => {

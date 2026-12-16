@@ -326,6 +326,29 @@ describe('FeatureFlagRulesForm', () => {
     expect(screen.getByRole('button', { name: "No, don't save the rules" })).toBeVisible();
   });
 
+  it('should show unsaved changes in the copy modal without navigating', async () => {
+    render(
+      <TestProviders>
+        <FeatureFlagRulesForm
+          applicationId={applicationId}
+          defaultVariationId={variation.id}
+          environment={environment}
+          existingRules={[baseRule]}
+          featureFlagId={featureFlagId}
+          featureFlagType={FeatureFlagType.Boolean}
+          segments={[segment]}
+          variations={[variation, variation2]}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.selectOptions(screen.getAllByLabelText('Serve')[0], variation.id);
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Copy to Development'));
+
+    expect(screen.getByText("Unsaved changes won't be copied.")).toBeVisible();
+  });
+
   it('should handle validation unsaved changes by presenting a modal', () => {
     mocks.changesNavGuard.active = false;
     mocks.validationNavGuard.active = true;

@@ -212,9 +212,10 @@ export function FeatureFlagRulesForm({
             <SkeletonPlaceholder className={styles.skeleton} />
           ) : (
             <RulesList
+              defaultVariationId={defaultVariationId}
               environment={environment}
               environments={normalizedEnvironments}
-              defaultVariationId={defaultVariationId}
+              existingRules={existingRules}
               rules={rules}
               segments={segments}
               variations={variations}

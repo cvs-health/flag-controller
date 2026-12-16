@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FlagVariationsTableColumns } from 'shared-types';
-import { Button, ComposedModal, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
+import { Button, ComposedModal, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import { type SubmitEvent, useActionState, useEffect } from 'react';
 
 import copyRule, { type CopyRuleActionState } from '../../actions/copyRule';
@@ -17,6 +17,7 @@ import { environmentLabels } from '../../constants/common';
 
 export interface RuleToCopy {
   id: string;
+  isChanged: boolean;
   key: string;
   summary: FeatureFlagRuleSummary;
 }
@@ -33,14 +34,14 @@ interface CopyRuleModalProps {
 }
 
 export function CopyRuleModal({
+  environment,
   existingRule,
   onClose,
   onDuplicateKey,
   onSuccess,
   open,
-  environment,
-  variations,
   segments,
+  variations,
 }: CopyRuleModalProps) {
   const initialActionState: CopyRuleActionState = {
     form: {
@@ -79,6 +80,13 @@ export function CopyRuleModal({
             The rule will appear at the bottom of your {environmentLabel} rule list with -copy appended, and will be
             saved to the target environment.
           </p>
+          {existingRule.isChanged && (
+            <InlineNotification
+              kind="warning"
+              subtitle="Only the saved version of this rule will be copied. Your unsaved changes won't be included."
+              title="Unsaved changes won't be copied."
+            />
+          )}
           <div className={styles.summary}>
             <span className={styles.ruleKey}>{existingRule.key}</span>
             <RuleSummary

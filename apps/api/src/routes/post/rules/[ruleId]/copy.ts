@@ -4,7 +4,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { FromSchema } from 'json-schema-to-ts';
 
-import { featureFlagSchema } from 'schemas/featureFlags.js';
+import { ruleSchema } from 'schemas/rules.js';
 
 const paramsSchema = {
   type: 'object',
@@ -29,7 +29,7 @@ const schema = {
   params: paramsSchema,
   body: bodySchema,
   response: {
-    201: featureFlagSchema,
+    201: ruleSchema,
   },
   tags: ['rules'],
 } as const;

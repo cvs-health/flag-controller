@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Activity, Fragment, useCallback, useMemo, useState } from 'react';
-import { EnvironmentKey, type FlagVariationsTableColumns, type SegmentsTableColumns } from 'shared-types';
+import {
+  EnvironmentKey,
+  type RulesJoined,
+  type FlagVariationsTableColumns,
+  type SegmentsTableColumns,
+} from 'shared-types';
 import { Stack } from '@carbon/react';
 import { createPortal } from 'react-dom';
 
@@ -16,11 +21,13 @@ import { DuplicateRuleKeyModal } from '../DuplicateRuleKeyModal/DuplicateRuleKey
 import { DefaultRule } from '../DefaultRule/DefaultRule';
 import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
 import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
+import isExistingRuleChanged from '../../utils/isExistingRuleChanged';
 
 interface RulesListProps {
   defaultVariationId: string;
   environment: Environment;
   environments: Environment[];
+  existingRules: RulesJoined[];
   rules: PendingFeatureFlagRule[];
   segments: SegmentsTableColumns[];
   variations: FlagVariationsTableColumns[];
@@ -30,6 +37,7 @@ export default function RulesList({
   defaultVariationId,
   environment,
   environments,
+  existingRules,
   rules,
   segments,
   variations,
@@ -61,6 +69,9 @@ export default function RulesList({
   const segmentsById = useMemo(() => {
     return mapIdTo(segments, 'key');
   }, [segments]);
+  const existingRulesById = useMemo(() => {
+    return mapIdTo(existingRules);
+  }, [existingRules]);
 
   function handleRemoveRule(ruleId: string) {
     setMarkedForRemoval({ ...markedForRemoval, [ruleId]: true });
@@ -87,9 +98,15 @@ export default function RulesList({
     const rule = rules.find((rule) => rule.id === ruleId);
 
     if (rule) {
+      const existingRule = existingRulesById.get(rule.id);
+      console.log('the existing rule', existingRule);
+      const isChanged =
+        existingRule && !rule.created ? isExistingRuleChanged(existingRule, { ...rule, serve: null }) : false;
+
       setDuplicateKey(null);
       setRuleToCopy({
         id: rule.id,
+        isChanged,
         key: rule.key,
         summary: {
           conditions: addIdToRuleConditions(rule.id, rule.conditions),
