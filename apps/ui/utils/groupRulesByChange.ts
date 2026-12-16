@@ -7,6 +7,7 @@ import type { CreateFeatureFlagRuleRequestPayload } from '../api/requests/postRu
 import type { ParsedFeatureFlagRule } from './featureFlagRulesFormDataToRules';
 import type { PatchFeatureFlagRulesRequestPayload } from '../api/requests/patchRules';
 import isExistingRuleChanged from './isExistingRuleChanged';
+import isFractionalServeUnchanged from './isFractionalServeUnchanged';
 
 type Rule = ParsedFeatureFlagRule;
 type GroupedRule = Omit<ParsedFeatureFlagRule, 'created' | 'removed'>;
@@ -59,10 +60,19 @@ function groupRulesByChange(rules: Rule[], existingRules: RulesJoined[]) {
         return [rules[0], rules[1], rules[2], [...rules[3], updatedRuleWithOrderPosition]];
       }
 
-      const { flagId, environmentId, key, ...updatedRule } = updatedRuleWithOrderPosition;
+      const { flagId, environmentId, key, serve, serveFractionalId, ...updatedRule } = updatedRuleWithOrderPosition;
+      let unknownRule: PatchFeatureFlagRulesRequestPayload;
+
+      if (serve && existingRule && isFractionalServeUnchanged(existingRule, updatedRuleWithOrderPosition)) {
+        unknownRule = { ...updatedRule, serveFractionalId };
+      } else if (serve) {
+        unknownRule = { ...updatedRule, serve };
+      } else {
+        unknownRule = { ...updatedRule, serveFractionalId, serve: null };
+      }
 
       // Unknown rules are also treated as updated rules
-      return [rules[0], [...rules[1], updatedRule as PatchFeatureFlagRulesRequestPayload], rules[2], rules[3]];
+      return [rules[0], [...rules[1], unknownRule], rules[2], rules[3]];
     },
     [[], [], [], []],
   );
