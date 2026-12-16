@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { IdentityModes } from 'shared-types';
 import type { ApplicationsService } from 'services/applicationsService.js';
 import type { AuthorizationService } from 'services/authorizationService.js';
 import type { EnvironmentsService } from 'services/environmentsService.js';
@@ -38,6 +39,7 @@ export interface ServiceDependencies<S extends keyof Services> {
   repositories: Repositories;
   services: Omit<Services, S>;
   withTransaction: WithTransaction;
+  identityModes: IdentityModes;
 }
 
 export interface Services {

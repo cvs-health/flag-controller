@@ -8,9 +8,15 @@ import { ColumnSortingDirection } from '../../types/common.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
 import { ForbiddenError } from '../../errors/AppError.js';
-import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMemberError } from 'test/testUtils.js';
+import {
+  createServicesWithModes,
+  createServiceWithMocks,
+  mockAssertCanWrite,
+  mockRepositories,
+  notAMemberError,
+} from 'test/testUtils.js';
 import { user } from 'test/setup.js';
-import { EnvironmentKey, FeatureFlagType } from 'shared-types';
+import { EnvironmentKey, ErrorCode, FeatureFlagType, IDENTITY_MANAGED_DETAILS } from 'shared-types';
 
 describe('createApplicationsService', () => {
   let service: ApplicationsService;
@@ -300,6 +306,42 @@ describe('createApplicationsService', () => {
         expect(mockRepositories.applicationsRepository.softDeleteById).not.toHaveBeenCalled();
         expect(mockRepositories.applicationsRepository.hardDeleteById).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('with IDENTITY_APPLICATIONS_MODE=external', () => {
+    const { applications } = createServicesWithModes({ applications: 'external' });
+    const input = { name: 'checkout-web', description: 'Checkout storefront', teamId: 'team-1' };
+
+    it.each([
+      [
+        'createApplication',
+        () => applications.createApplication(input, user.id),
+        mockRepositories.applicationsRepository.create,
+      ],
+      [
+        'updateApplication',
+        () => applications.updateApplication(mockApplication.id, { teamId: 'team-9' }, user.id),
+        mockRepositories.applicationsRepository.updateById,
+      ],
+      [
+        'deleteApplication',
+        () => applications.deleteApplication(mockApplication.id, user.id),
+        mockRepositories.applicationsRepository.softDeleteById,
+      ],
+    ])('refuses %s before writing', async (_, call, write) => {
+      await expect(call()).rejects.toMatchObject({
+        code: ErrorCode.IdentityManaged,
+        status: 403,
+        detail: IDENTITY_MANAGED_DETAILS.applications,
+      });
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('refuses a caller without access as Forbidden first', async () => {
+      mockAssertCanWrite.mockRejectedValueOnce(notAMemberError());
+
+      await expect(applications.createApplication(input, user.id)).rejects.toBeInstanceOf(ForbiddenError);
     });
   });
 });
