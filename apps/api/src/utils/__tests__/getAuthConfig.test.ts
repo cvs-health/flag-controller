@@ -263,6 +263,22 @@ describe('SCIM config', () => {
     expect((await readScim())?.connectionId).toBe('entra-contoso');
   });
 
+  it.each(['IDENTITY_USERS_MODE'])('is a provisioning source for %s=external', async (name) => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv(name, 'external');
+
+    await expect(initializeAuthConfig()).resolves.toBeDefined();
+  });
+
+  it('is not a provisioning source for applications', async () => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'external');
+
+    await expect(initializeAuthConfig()).rejects.toThrow(
+      'IDENTITY_APPLICATIONS_MODE=external needs a provisioning source',
+    );
+  });
+
   it.each([
     [
       { SCIM_BEARER_TOKEN: 'too-short-0123456789' },

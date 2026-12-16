@@ -5,7 +5,7 @@ import { discoverOIDCConfig } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { IdentityMode, type IdentityModes, type PublicConfig } from 'shared-types';
 
-import { PROVISIONED_ENTITIES } from './identityModes.js';
+import { provisionedEntities } from './identityModes.js';
 
 const DEFAULT_AUTH_PROVIDER = 'github';
 const SSO_PROVIDER_ID = 'sso';
@@ -140,7 +140,7 @@ function isAuthProviderId(id: string): id is keyof typeof AUTH_PROVIDERS {
   return Object.hasOwn(AUTH_PROVIDERS, id);
 }
 
-function readIdentityConfig() {
+function readIdentityConfig(provisioned: ReadonlySet<keyof IdentityModes>) {
   const modes: IdentityModes = {
     users: readIdentityMode('users'),
     teams: readIdentityMode('teams'),
@@ -152,7 +152,7 @@ function readIdentityConfig() {
     fail('IDENTITY_DEFAULT_TEAM=true needs IDENTITY_TEAMS_MODE=local');
   }
   for (const entity of Object.keys(modes) as (keyof IdentityModes)[]) {
-    if (modes[entity] === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
+    if (modes[entity] === IdentityMode.External && !provisioned.has(entity)) {
       fail(`${IDENTITY_MODE_ENV[entity]}=external needs a provisioning source for ${entity}, and none is registered`);
     }
   }
@@ -189,7 +189,13 @@ async function readAuthConfig() {
     fail(`AUTH_PROVIDER must be one of ${Object.keys(AUTH_PROVIDERS).join(', ')}, got "${id}"`);
   }
 
-  return { ...(await AUTH_PROVIDERS[id]()), identity: readIdentityConfig(), scim: readScimConfig() };
+  const scim = readScimConfig();
+
+  return {
+    ...(await AUTH_PROVIDERS[id]()),
+    identity: readIdentityConfig(provisionedEntities({ scim: Boolean(scim) })),
+    scim,
+  };
 }
 
 export async function initializeAuthConfig() {

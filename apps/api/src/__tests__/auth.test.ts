@@ -24,10 +24,10 @@ vi.mock('../utils/createRepositories.js', () => ({
   })),
 }));
 
-// No provisioning source exists yet, so stand one in for the external-mode hooks.
+// Stand in a provisioning source for every entity, so the hooks can be tested under each external mode.
 vi.mock('../utils/identityModes.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/identityModes.js')>()),
-  PROVISIONED_ENTITIES: new Set(['users', 'teams', 'applications']),
+  provisionedEntities: () => new Set(['users', 'teams', 'applications']),
 }));
 
 vi.mock('../services/organizationsService.js', () => ({
