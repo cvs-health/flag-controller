@@ -43,7 +43,7 @@ const updatedRule = { serveFractionalId: fractional.id, serve };
 
 describe('isFractionalServeUnchanged', () => {
   it('treats reordered weights and additional zero weights as unchanged without mutating them', () => {
-    expect(isFractionalServeUnchanged(existingRule, updatedRule)).toBe(true);
+    expect(isFractionalServeUnchanged(existingRule, updatedRule)).toEqual(true);
     expect(fractional.weights).toEqual([
       ['var-b', 40],
       ['var-a', 60],
@@ -56,17 +56,23 @@ describe('isFractionalServeUnchanged', () => {
   });
 
   it('compares fractional IDs when no serve object is supplied', () => {
-    expect(isFractionalServeUnchanged(existingRule, { serve: null, serveFractionalId: fractional.id })).toBe(true);
-    expect(isFractionalServeUnchanged(existingRule, { serve: null, serveFractionalId: 'other' })).toBe(false);
-    expect(isFractionalServeUnchanged({ ...existingRule, serveFractionalId: null }, updatedRule)).toBe(false);
+    expect(isFractionalServeUnchanged(existingRule, { serve: null, serveFractionalId: fractional.id })).toEqual(true);
+    expect(isFractionalServeUnchanged(existingRule, { serve: null, serveFractionalId: 'other' })).toEqual(false);
+    expect(isFractionalServeUnchanged({ ...existingRule, serveFractionalId: null }, updatedRule)).toEqual(false);
   });
 
-  it('treats created fractionals, different IDs, and missing existing content as changed', () => {
-    const createServe = { type: RuleServeType.Fractional, action: RulesServeAction.Create, value: serve.value } as const;
+  it('treats created fractionals, different IDs, and missing existing data as changed', () => {
+    const createServe = {
+      type: RuleServeType.Fractional,
+      action: RulesServeAction.Create,
+      value: serve.value,
+    } as const;
 
-    expect(isFractionalServeUnchanged(existingRule, { ...updatedRule, serve: createServe })).toBe(false);
-    expect(isFractionalServeUnchanged(existingRule, { ...updatedRule, serve: { ...serve, id: 'other' } })).toBe(false);
-    expect(isFractionalServeUnchanged({ ...existingRule, serveFractional: null }, updatedRule)).toBe(false);
+    expect(isFractionalServeUnchanged(existingRule, { ...updatedRule, serve: createServe })).toEqual(false);
+    expect(isFractionalServeUnchanged(existingRule, { ...updatedRule, serve: { ...serve, id: 'other' } })).toEqual(
+      false,
+    );
+    expect(isFractionalServeUnchanged({ ...existingRule, serveFractional: null }, updatedRule)).toEqual(false);
   });
 
   it('detects changes to the type, variable, or weights', () => {
@@ -75,25 +81,25 @@ describe('isFractionalServeUnchanged', () => {
         ...updatedRule,
         serve: { ...serve, value: { ...serve.value, type: FractionalType.WeightOnly } },
       }),
-    ).toBe(false);
+    ).toEqual(false);
     expect(
       isFractionalServeUnchanged(existingRule, {
         ...updatedRule,
         serve: { ...serve, value: { ...serve.value, var: 'user.address.zip' } },
       }),
-    ).toBe(false);
+    ).toEqual(false);
     expect(
       isFractionalServeUnchanged(existingRule, {
         ...updatedRule,
         serve: { ...serve, value: { ...serve.value, weights: [['var-a', 100]] } },
       }),
-    ).toBe(false);
+    ).toEqual(false);
   });
 
   it('treats a null and empty variable as equivalent', () => {
     const existing = { ...existingRule, serveFractional: { ...fractional, var: null } };
     const updated = { ...updatedRule, serve: { ...serve, value: { ...serve.value, var: '' } } };
 
-    expect(isFractionalServeUnchanged(existing, updated)).toBe(true);
+    expect(isFractionalServeUnchanged(existing, updated)).toEqual(true);
   });
 });
