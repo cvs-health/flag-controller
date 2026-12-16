@@ -258,7 +258,7 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. With external users, only the first sign-in creates an account, so whoever sets up a new deployment owns its organization and joins the default team when teams are local. After that, only existing accounts can sign in, and `/update-user` is refused.
 
-The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATHS`. Add new Better Auth write endpoints to that list when upgrading. Server-side `auth.api` calls skip that list, so provisioning can use them. Account creation is refused in a database hook instead, so a provisioning source needs its own exception there. `GET /api/config` returns the modes to the UI.
+The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATH_ENTITIES`. Add new Better Auth write endpoints to that map when upgrading. Server-side `auth.api` calls skip that list, so provisioning can use them. Account creation is refused in a database hook instead, so a provisioning source needs its own exception there. `GET /api/config` returns the modes to the UI.
 
 `IDENTITY_DEFAULT_TEAM=true` needs local teams. It defaults to false with external teams, and then new users join no team.
 

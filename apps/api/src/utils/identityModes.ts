@@ -8,24 +8,21 @@ import { IdentityManagedError } from '../errors/AppError.js';
 
 // Better Auth endpoints that write what the identity provider owns. Server-side auth.api calls don't
 // go through authHandler, so provisioning can still use them.
-const AUTH_PATHS: Record<keyof IdentityModes, string[]> = {
-  users: ['/update-user'],
-  teams: [
-    '/organization/create-team',
-    '/organization/update-team',
-    '/organization/remove-team',
-    '/organization/add-team-member',
-    '/organization/remove-team-member',
-    // Each of these also changes team memberships.
-    '/organization/create',
-    '/organization/delete',
-    '/organization/invite-member',
-    '/organization/accept-invitation',
-    '/organization/leave',
-    '/organization/remove-member',
-  ],
-  applications: [],
-};
+export const AUTH_PATH_ENTITIES: ReadonlyMap<string, keyof IdentityModes> = new Map<string, keyof IdentityModes>([
+  ['/update-user', 'users'],
+  ['/organization/create-team', 'teams'],
+  ['/organization/update-team', 'teams'],
+  ['/organization/remove-team', 'teams'],
+  ['/organization/add-team-member', 'teams'],
+  ['/organization/remove-team-member', 'teams'],
+  // Each of these also changes team memberships.
+  ['/organization/create', 'teams'],
+  ['/organization/delete', 'teams'],
+  ['/organization/invite-member', 'teams'],
+  ['/organization/accept-invitation', 'teams'],
+  ['/organization/leave', 'teams'],
+  ['/organization/remove-member', 'teams'],
+]);
 
 /**
  * Entities a registered provisioning source (SCIM, the bulk endpoint) can manage. Startup refuses an
@@ -51,10 +48,9 @@ export function assertLocallyManaged(modes: IdentityModes, entity: keyof Identit
 
 /** Refuses a Better Auth endpoint, given its path below the auth base path, that writes an entity the identity provider owns. */
 export function assertAuthPathLocallyManaged(modes: IdentityModes, path: string) {
-  for (const [entity, paths] of Object.entries(AUTH_PATHS)) {
-    if (paths.includes(path)) {
-      assertLocallyManaged(modes, entity as keyof IdentityModes);
-    }
+  const entity = AUTH_PATH_ENTITIES.get(path);
+  if (entity) {
+    assertLocallyManaged(modes, entity);
   }
 }
 
