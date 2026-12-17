@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Activity, Fragment, useCallback, useMemo, useState } from 'react';
-import {
-  EnvironmentKey,
-  type FlagVariationsTableColumns,
-  type SegmentsTableColumns,
-} from 'shared-types';
+import { EnvironmentKey, type FlagVariationsTableColumns, type SegmentsTableColumns } from 'shared-types';
 import { Stack } from '@carbon/react';
 import { createPortal } from 'react-dom';
 
