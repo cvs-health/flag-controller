@@ -13,14 +13,12 @@ import styles from './page.module.scss';
 import tryCatchApiRequest from '../../../../../utils/tryCatchApiRequest';
 import { throwPageError } from '../../../../../utils/throwPageError';
 import userAssociatedApplication from '../../../../../utils/userAssociatedApplication';
-import { Hero } from '../../../../../components/Hero/Hero';
 import { InlineNotification, Layer, TabList, TabPanel, TabPanels, Tabs } from '../../../../../components/Carbon';
 import { ReadOnlySegmentRules } from '../../../../../components/ReadOnlySegmentRules/ReadOnlySegmentRules';
-import { SegmentDescription } from '../../../../../features/SegmentDescription/SegmentDescription';
+import { SegmentDetails } from '../../../../../features/SegmentDetails/SegmentDetails';
 import { SegmentLogTable } from '../../../../../features/SegmentLogTable/SegmentLogTable';
 import { SegmentRules } from '../../../../../features/SegmentRules/SegmentRules';
 import { TabLink } from '../../../../../components/TabLink/TabLink';
-import { ViewLink } from '../../../../../components/ViewLink/ViewLink';
 
 interface Params {
   applicationName: string;
@@ -78,28 +76,15 @@ async function Segment({ searchParams, params }: SegmentProps) {
           title="You do not have permission to edit this segment"
         />
       )}
-      <Hero
-        details={[
-          {
-            label: 'Segment',
-            data: parameters.segmentKey,
-          },
-          {
-            label: 'Application',
-            data: parameters.applicationName,
-            sublabel: <ViewLink type="application" value={parameters.applicationName} />,
-          },
-          {
-            label: 'Team',
-            data: teamName,
-            sublabel: <ViewLink type="team" value={teamName} />,
-          },
-        ]}
-      />
-      <SegmentDescription
+      <SegmentDetails
+        applicationName={parameters.applicationName}
         description={applicationSegment.description || ''}
-        segmentId={segmentId}
+        environments={applicationEnvironments}
+        flagTargetCounts={applicationSegment.flagTargetCounts}
         readOnly={!userCanActOnSegment}
+        segmentId={segmentId}
+        segmentKey={parameters.segmentKey}
+        teamName={teamName}
       />
       <Tabs selectedIndex={selectedIndex}>
         <TabList aria-label="List of tabs" contained role="tablist">

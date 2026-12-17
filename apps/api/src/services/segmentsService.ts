@@ -137,8 +137,10 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
     },
     getSegmentByApplicationNameAndKey: async (applicationName: string, segmentKey: string) => {
       const segment = await repositories.segmentsRepository.getByApplicationNameAndKey(applicationName, segmentKey);
+      const counts = await repositories.segmentsRepository.countFlagTargetsPerEnvironment(segment.id);
+      const flagTargetCounts = Object.fromEntries(counts.map(({ environmentKey, count }) => [environmentKey, count]));
 
-      return segment;
+      return { ...segment, flagTargetCounts };
     },
     findSegmentByKey: async (applicationId: string, segmentKey: string) => {
       const segment = await repositories.segmentsRepository.findByKey(applicationId, segmentKey);

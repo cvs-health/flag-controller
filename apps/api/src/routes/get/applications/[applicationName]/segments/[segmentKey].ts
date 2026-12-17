@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import type { FromSchema } from 'json-schema-to-ts';
 import type { PreSerializedFromSchema } from '../../../../../types/preSerializedFromSchema.js';
 
-import { segmentSchemaJoined } from 'schemas/segments.js';
+import { segmentSchemaWithFlagTargetCounts } from 'schemas/segments.js';
 
 const paramsSchema = {
   type: 'object',
@@ -18,7 +18,7 @@ const paramsSchema = {
 const schema = {
   description: 'Gets a segment for an application',
   response: {
-    200: segmentSchemaJoined,
+    200: segmentSchemaWithFlagTargetCounts,
   },
   params: paramsSchema,
   tags: ['applications'],

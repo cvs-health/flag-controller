@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EnvironmentKey } from 'shared-types';
 
 import type { SegmentsService } from '../segmentsService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
@@ -173,8 +174,12 @@ describe('createSegmentsService', () => {
   });
 
   describe('getSegmentByApplicationNameAndKey', () => {
-    it('returns segment when found', async () => {
+    it('returns the segment with the number of flags targeting it per environment key', async () => {
       vi.mocked(mockRepositories.segmentsRepository.getByApplicationNameAndKey).mockResolvedValue(testSegment);
+      vi.mocked(mockRepositories.segmentsRepository.countFlagTargetsPerEnvironment).mockResolvedValue([
+        { count: 2, environmentKey: EnvironmentKey.Development },
+        { count: 1, environmentKey: EnvironmentKey.Production },
+      ]);
 
       const result = await service.getSegmentByApplicationNameAndKey('test-app', 'test-segment');
 
@@ -182,7 +187,13 @@ describe('createSegmentsService', () => {
         'test-app',
         'test-segment',
       );
-      expect(result).toEqual(testSegment);
+      expect(mockRepositories.segmentsRepository.countFlagTargetsPerEnvironment).toHaveBeenCalledExactlyOnceWith(
+        testSegment.id,
+      );
+      expect(result).toEqual({
+        ...testSegment,
+        flagTargetCounts: { [EnvironmentKey.Development]: 2, [EnvironmentKey.Production]: 1 },
+      });
     });
 
     it('throws when segment is not found', async () => {
@@ -193,6 +204,7 @@ describe('createSegmentsService', () => {
       await expect(service.getSegmentByApplicationNameAndKey('test-app', 'test-segment')).rejects.toThrow(
         'Segment with applicationName test-app and key test-segment not found',
       );
+      expect(mockRepositories.segmentsRepository.countFlagTargetsPerEnvironment).not.toHaveBeenCalled();
     });
   });
 

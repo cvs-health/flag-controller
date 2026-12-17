@@ -4,24 +4,11 @@
 
 @use '@carbon/layout';
 
-.root {
-    padding: layout.$spacing-07;
-}
-
 .notification {
-    margin-bottom: layout.$spacing-06;
-  }
-
-.textArea {
-    margin-bottom: layout.$spacing-05;
+  margin-bottom: layout.$spacing-06;
 }
 
-.actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-svg.icon {
-    margin-left: layout.$spacing-03;
+.description {
+  display: flex;
+  align-items: flex-start;
 }

@@ -5,6 +5,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, count, countDistinct, eq, ilike, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 
 import { applications } from 'db/schema/applications.js';
+import { environments } from 'db/schema/environments.js';
 import { rules } from 'db/schema/rules.js';
 import { segments } from 'db/schema/segments.js';
 import getOrderByFromSort from 'utils/getOrderByFromSort.js';
@@ -135,6 +136,15 @@ function createSegmentsRepository(db: NodePgDatabase) {
       const [result = { count: 0 }] = await db.select({ count: count() }).from(segments).where(conditions);
 
       return result.count;
+    },
+    countFlagTargetsPerEnvironment: async (segmentId: string) => {
+      return db
+        .select({ count: countDistinct(rules.flagId), environmentKey: environments.key })
+        .from(rules)
+        .innerJoin(environments, eq(rules.environmentId, environments.id))
+        .crossJoin(sql`jsonb_array_elements(${rules.conditions}) AS cond`)
+        .where(and(isNull(rules.deletedAt), sql`cond->>'segmentId' = ${segmentId}`))
+        .groupBy(environments.key);
     },
     exists: async (filters: SegmentsFilters) => {
       const conditions = buildListConditions(filters);
