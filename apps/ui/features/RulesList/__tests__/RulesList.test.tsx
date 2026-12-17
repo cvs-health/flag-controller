@@ -3,7 +3,7 @@
 
 import userEvent from '@testing-library/user-event';
 import { Clause, EnvironmentKey, Operator, RuleConditionType, RuleConditionValueType } from 'shared-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import RulesList from '../RulesList';
@@ -46,12 +46,15 @@ describe('RulesList', () => {
   const environments = [environment, { id: 'production-environment-id', key: EnvironmentKey.Production }];
 
   it('should handle removing a rule', async () => {
+    const isRuleChanged = vi.fn().mockReturnValue(false);
+
     render(
       <TestProviders>
         <RulesList
           defaultVariationId={variation.id}
           environment={environment}
           environments={environments}
+          isRuleChanged={isRuleChanged}
           rules={[rule]}
           segments={[]}
           variations={[variation]}
@@ -67,12 +70,15 @@ describe('RulesList', () => {
   });
 
   it('opens the copy modal from a rule menu', async () => {
+    const isRuleChanged = vi.fn().mockReturnValue(false);
+
     render(
       <TestProviders>
         <RulesList
           defaultVariationId={variation.id}
           environment={environment}
           environments={environments}
+          isRuleChanged={isRuleChanged}
           rules={[rule]}
           segments={[]}
           variations={[variation]}
@@ -83,6 +89,7 @@ describe('RulesList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
     await userEvent.click(screen.getByText('Copy to Production'));
 
+    expect(isRuleChanged).toHaveBeenCalledWith(rule.id);
     expect(screen.getByText('Are you sure you want to copy this rule to Production?')).toBeInTheDocument();
   });
 });

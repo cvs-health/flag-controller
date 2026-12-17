@@ -47,7 +47,8 @@ vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
   useActionState: vi.fn(() => [mocks.state, mocks.dispatch]),
 }));
-vi.mock('react-dom', () => ({
+vi.mock('react-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-dom')>()),
   useFormStatus: vi.fn(() => ({
     pending: false,
   })),
@@ -126,6 +127,7 @@ describe('FeatureFlagRulesForm', () => {
     id: 'rule-1',
     orderPosition: 0,
   };
+  const copyRule = { ...baseRule, conditions: [{ ...baseContextCondition, clause: Clause.And }] };
 
   afterEach(() => {
     navigationGuardCallCount = 0;
@@ -333,7 +335,7 @@ describe('FeatureFlagRulesForm', () => {
           applicationId={applicationId}
           defaultVariationId={variation.id}
           environment={environment}
-          existingRules={[baseRule]}
+          existingRules={[copyRule]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
           segments={[segment]}
@@ -342,11 +344,34 @@ describe('FeatureFlagRulesForm', () => {
       </TestProviders>,
     );
 
-    await userEvent.selectOptions(screen.getAllByLabelText('Serve')[0], variation.id);
+    await userEvent.selectOptions(screen.getAllByLabelText('Serve')[0] as HTMLSelectElement, variation.id);
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
     await userEvent.click(screen.getByText('Copy to Development'));
 
     expect(screen.getByText("Unsaved changes won't be copied.")).toBeVisible();
+  });
+
+  it('does not show an unsaved changes warning when copying an unchanged rule', async () => {
+    render(
+      <TestProviders>
+        <FeatureFlagRulesForm
+          applicationId={applicationId}
+          defaultVariationId={variation.id}
+          environment={environment}
+          existingRules={[copyRule]}
+          featureFlagId={featureFlagId}
+          featureFlagType={FeatureFlagType.Boolean}
+          segments={[segment]}
+          variations={[variation, variation2]}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Copy to Development'));
+
+    expect(screen.getByLabelText('Copy rule modal')).toBeVisible();
+    expect(screen.queryByText("Unsaved changes won't be copied.")).not.toBeInTheDocument();
   });
 
   it('should handle validation unsaved changes by presenting a modal', () => {

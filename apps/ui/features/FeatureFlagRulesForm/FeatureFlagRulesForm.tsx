@@ -151,6 +151,17 @@ export function FeatureFlagRulesForm({
     }
   }
 
+  function isRuleChanged(ruleId: string) {
+    if (!formRef.current) {
+      throw new Error('Cannot compare rule changes without the rules form');
+    }
+
+    const rules = featureFlagRulesFormDataToRules(new FormData(formRef.current));
+    const [, modifiedRules] = groupRulesByChange(rules, existingRules);
+
+    return modifiedRules.some((rule) => rule.id === ruleId);
+  }
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -215,7 +226,7 @@ export function FeatureFlagRulesForm({
               defaultVariationId={defaultVariationId}
               environment={environment}
               environments={normalizedEnvironments}
-              existingRules={existingRules}
+              isRuleChanged={isRuleChanged}
               rules={rules}
               segments={segments}
               variations={variations}
