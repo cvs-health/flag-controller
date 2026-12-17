@@ -1,4 +1,4 @@
-FROM docker.io/library/node:24-bookworm-slim AS base
+FROM docker.io/library/node:24-alpine AS base
 ARG PNPM_VERSION="12.11.0"
 ARG TURBO_VERSION="2.9.16"
 
@@ -28,13 +28,14 @@ COPY turbo.json turbo.json
 RUN pnpm turbo build --filter=flag-controller-api
 RUN pnpm --filter flag-controller-api deploy --prod --legacy /prod
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
+FROM docker.io/library/node:24-alpine AS runner
 WORKDIR /app
 
-COPY --from=installer --chown="nonroot:nonroot" /prod .
+COPY --from=installer --chown="node:node" /prod .
 
 ENV NODE_ENV=production
+USER node
 
 EXPOSE 8080
 
-CMD ["./dist/index.js"]
+CMD ["node", "./dist/index.js"]

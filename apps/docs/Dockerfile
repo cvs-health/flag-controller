@@ -30,7 +30,11 @@ RUN pnpm turbo build --filter=flag-controller-docs
 
 FROM docker.io/nginx/nginx-unprivileged:1.31.10-alpine AS runner
 USER root
-RUN apk add --no-cache --upgrade 'brotli-libs>=1.2.1-r0'
+RUN apk add --no-cache --upgrade \
+    'brotli-libs>=1.2.1-r0' \
+    'busybox>=1.37.0-r32' \
+    'busybox-binsh>=1.37.0-r32' \
+    'ssl_client>=1.37.0-r32'
 USER nginx
 WORKDIR /app
 

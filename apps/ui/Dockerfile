@@ -1,4 +1,4 @@
-FROM docker.io/library/node:24-bookworm-slim AS base
+FROM docker.io/library/node:24-alpine AS base
 ARG PNPM_VERSION="12.11.0"
 ARG TURBO_VERSION="2.9.16"
 
@@ -31,22 +31,23 @@ COPY --from=pruner /app/out/full/ .
 
 RUN pnpm turbo build --filter=flag-controller-ui...
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
+FROM docker.io/library/node:24-alpine AS runner
 WORKDIR /app
 
-COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/next.config.js .
-COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/package.json .
+COPY --from=installer --chown="node:node" /app/apps/ui/next.config.js .
+COPY --from=installer --chown="node:node" /app/apps/ui/package.json .
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 
-COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/.next/standalone ./
-COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/.next/static ./apps/ui/.next/static
-COPY --from=installer --chown="nonroot:nonroot" /app/apps/ui/public ./apps/ui/public
+COPY --from=installer --chown="node:node" /app/apps/ui/.next/standalone ./
+COPY --from=installer --chown="node:node" /app/apps/ui/.next/static ./apps/ui/.next/static
+COPY --from=installer --chown="node:node" /app/apps/ui/public ./apps/ui/public
 
 EXPOSE 3000
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+USER node
 
-CMD ["apps/ui/server.js"]
+CMD ["node", "apps/ui/server.js"]
