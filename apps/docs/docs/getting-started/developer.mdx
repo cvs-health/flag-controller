@@ -49,7 +49,7 @@ The local services are available at:
 - API documentation: [http://localhost:8080/documentation](http://localhost:8080/documentation)
 - Documentation site: [http://localhost:3001](http://localhost:3001)
 
-To run the UI and API separately, start PostgreSQL, apply the API migrations, and use the development scripts:
+To run the UI and API separately, start PostgreSQL, apply the API migrations (`pnpm migrate` builds the shared libraries it needs), and use the development scripts:
 
 ```bash
 cd apps/api

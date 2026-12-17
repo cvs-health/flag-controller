@@ -135,7 +135,7 @@ In order to use the database for local development:
    ```
    Or skip steps 1 and 2 and run `docker compose up -d db` from the repo root, which creates the same database.
 3. Copy `.env.example` to `.env`. Its `DATABASE_URL` already matches the `db` service in `docker-compose.yml`. If you use your own Postgres, change the user and password in the URL to match it.
-4. From the `apps/api` directory, apply the committed migrations with `pnpm migrate`. This updates the database with the existing Drizzle migrations in `drizzle`.
+4. From the `apps/api` directory, apply the committed migrations with `pnpm migrate`. This builds the shared libraries first, then updates the database with the existing Drizzle migrations in `drizzle`. You can run it before step 5 of Getting started.
 
 #### Migrations
 
@@ -143,7 +143,7 @@ If the database schemas in `src/db/schema` change, we will need to generate a mi
 
 We generate migrations from the `apps/api` directory with `pnpm generate:migration` ([Drizzle migration documentation](https://orm.drizzle.team/docs/migrations)). The generated SQL file is written to `drizzle`.
 
-To apply pending migrations from the `apps/api` directory: `pnpm migrate`
+To apply pending migrations from the `apps/api` directory: `pnpm migrate` (builds the shared libraries it depends on first)
 
 To generate a migration from the `apps/api` directory: `pnpm generate:migration`.
 
@@ -729,8 +729,8 @@ We will need to account for more environments in the future post-MLP, but it is 
 Every CUD operation *must* write to the `logs` table. We need to ensure each route writes to the `logs` table so that every action has a recorded event.
 
 ## FAQ / Troubleshooting
-1. Issue: When starting the API with `pnpm start`, you encounter `Module not found`.
-- Solution: The shared libraries haven't been built yet. Build them as described in step 5 of [Getting started](#getting-started).
+1. Issue: When starting the API with `pnpm start`, or running `pnpm migrate`, you see `Cannot find package '.../libs/shared-types/dist/index.js'` or `ERR_MODULE_NOT_FOUND`.
+- Solution: The shared libraries haven't been built yet. `pnpm migrate` builds them first, and `pnpm start` builds the API. To build them directly, run step 5 of [Getting started](#getting-started).
 
 2. Failure to update schemas when running `pnpm update:schemas`
 - This is common behind corporate proxies or networks that use TLS-intercepting certificates not trusted by Node.js.
