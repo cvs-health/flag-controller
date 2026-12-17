@@ -76,7 +76,7 @@ export function CopyRuleModal({
       >
         <ModalHeader title={`Are you sure you want to copy this rule to ${environmentLabel}?`} />
         <ModalBody>
-          <p>
+          <p className={styles.description}>
             The rule will appear at the bottom of your {environmentLabel} rule list with -copy appended, and will be
             saved to the target environment.
           </p>

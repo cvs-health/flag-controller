@@ -16,6 +16,10 @@
   display: flex;
   flex-direction: column;
   gap: layout.$spacing-04;
-  margin-top: layout.$spacing-06;
+  margin-top: layout.$spacing-04;
   padding: layout.$spacing-05;
+}
+
+.description {
+  margin-bottom: layout.$spacing-06;
 }
