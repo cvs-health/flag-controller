@@ -60,6 +60,22 @@ Add the ADR as a Markdown file under `docs/` in a pull request. Use the [OpenFea
 
 Ideally, the ADR is merged before implementation issues are created and work begins. This is a best practice, not a requirement.
 
+## Pull Requests
+
+Every pull request should tie back to an issue. Make the relationship evident in the PR description, for example `Closes #123`. The [pull request template](.github/pull_request_template.md) prompts for this, along with steps to test and evidence.
+
+### Branch naming
+
+Name branches `{conventional verb}/{issue number}/{short description}`, for example `docs/159/contributing-governance`. The verb is a [conventional commit](https://www.conventionalcommits.org/en/v1.0.0/) type such as `feat`, `fix`, `docs`, `refactor`, `test`, or `chore`.
+
+### Commit messages
+
+Write commit messages following the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification, for example `docs: add pull request template`.
+
+### Labels
+
+We encourage using labels on issues and pull requests, especially `good first issue` to help new contributors find a place to start. Labels are not required.
+
 ## Maintainers
 
 See [MAINTAINERS.md](MAINTAINERS.md).
