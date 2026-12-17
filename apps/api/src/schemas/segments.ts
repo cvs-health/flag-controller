@@ -56,3 +56,18 @@ export const segmentListSchema = {
   type: 'array',
   items: segmentSchemaListItem,
 } as const;
+
+export const segmentSchemaWithFlagTargetCounts = {
+  title: 'Segment',
+  description: 'A segment entity with joins and the number of flags targeting it per environment key',
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    ...segmentSchemaJoined.properties,
+    flagTargetCounts: {
+      type: 'object',
+      additionalProperties: { type: 'number' },
+    },
+  },
+  required: [...segmentSchemaJoined.required, 'flagTargetCounts'],
+} as const;

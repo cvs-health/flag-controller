@@ -15,6 +15,7 @@ const segment = {
   id: '1',
   key: 'segmentKey',
   updatedAt: new Date('2023-10-01T00:00:00Z'),
+  flagTargetCounts: { development: 2, production: 1 },
 };
 
 describe('get/applications/:applicationName/segments/:segmentKey', () => {

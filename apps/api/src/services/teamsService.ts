@@ -10,6 +10,7 @@ import type { With } from '../types/common.js';
 import type { teams, users } from 'db/schema/auth.js';
 import { NotFoundError, UnprocessableError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
+import { assertLocallyManaged } from '../utils/identityModes.js';
 
 interface ListTeamsWith extends With {
   applications: boolean;
@@ -17,10 +18,16 @@ interface ListTeamsWith extends With {
 
 export type TeamsService = ReturnType<typeof createTeamsService>;
 
-function createTeamsService({ repositories, services, withTransaction }: ServiceDependencies<'teamsService'>) {
+function createTeamsService({
+  repositories,
+  services,
+  withTransaction,
+  identityModes,
+}: ServiceDependencies<'teamsService'>) {
   return {
     addMembers: async (teamId: string, userIds: string[], actorUserId: string) => {
       await services.authorizationService.assertCanWrite(actorUserId, 'team', teamId);
+      assertLocallyManaged(identityModes, 'teams');
 
       const uniqueUserIds = [...new Set(userIds)];
 
@@ -35,6 +42,7 @@ function createTeamsService({ repositories, services, withTransaction }: Service
     },
     removeMember: async (teamId: string, userId: string, actorUserId: string) => {
       await services.authorizationService.assertCanWrite(actorUserId, 'team', teamId);
+      assertLocallyManaged(identityModes, 'teams');
 
       const removed = await repositories.teamsRepository.removeMember(teamId, userId);
       if (!removed) {
@@ -158,6 +166,7 @@ function createTeamsService({ repositories, services, withTransaction }: Service
     },
     deleteTeam: async (teamId: string, userId: string, hard = false) => {
       await services.authorizationService.assertCanWrite(userId, 'team', teamId);
+      assertLocallyManaged(identityModes, 'teams');
 
       const team = await repositories.teamsRepository.findById(teamId);
       if (!team) {

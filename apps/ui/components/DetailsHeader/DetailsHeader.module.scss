@@ -2,12 +2,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-@use "@carbon/colors";
+@use '@carbon/colors';
 @use '@carbon/layout';
 @use '@carbon/type';
 @include type.type-classes();
 
-.key {
+.root {
+  padding: layout.$spacing-07;
+}
+
+.title {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -15,10 +19,6 @@
 
 .heading {
   @extend .cds--type-fluid-heading-06;
-}
-
-.details {
-  padding: layout.$spacing-07;
 }
 
 .divided {
