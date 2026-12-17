@@ -33,6 +33,7 @@ describe('CopyRuleModal', () => {
   const environment = { id: 'production-id', key: EnvironmentKey.Production };
   const existingRule = {
     id: 'rule-id',
+    isChanged: false,
     key: 'rule-key',
     summary: {
       conditions: [],
@@ -80,12 +81,33 @@ describe('CopyRuleModal', () => {
     expect(screen.getByText('Are you sure you want to copy this rule to Production?')).toBeInTheDocument();
     expect(screen.getByText(existingRule.key)).toBeInTheDocument();
     expect(screen.getByText('enabled')).toBeInTheDocument();
+    expect(screen.queryByText("Unsaved changes won't be copied.")).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yes, copy to Production' })).toBeEnabled();
     expect(Object.fromEntries(new FormData(screen.getByRole<HTMLFormElement>('form')))).toEqual({
       newRuleKey: 'rule-key-copy',
       existingRuleId: existingRule.id,
       toEnvironmentId: environment.id,
     });
+  });
+
+  it('warns when the rule has unsaved changes', () => {
+    render(
+      <CopyRuleModal
+        environment={environment}
+        existingRule={{ ...existingRule, isChanged: true }}
+        onClose={vi.fn()}
+        onDuplicateKey={vi.fn()}
+        onSuccess={vi.fn()}
+        open
+        segments={new Map()}
+        variations={variations}
+      />,
+    );
+
+    expect(screen.getByText("Unsaved changes won't be copied.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Only the saved version of this rule will be copied. Your unsaved changes won't be included."),
+    ).toBeInTheDocument();
   });
 
   it('calls onClose when canceled', async () => {

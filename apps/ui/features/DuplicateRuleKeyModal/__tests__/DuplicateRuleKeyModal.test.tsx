@@ -27,6 +27,7 @@ describe('DuplicateRuleKeyModal', () => {
   const environment = { id: 'production-id', key: EnvironmentKey.Production };
   const existingRule = {
     id: 'rule-id',
+    isChanged: false,
     key: 'rule-key',
     summary: {
       conditions: [],
