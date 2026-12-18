@@ -31,7 +31,7 @@ describe('get/applications/:applicationId/environments', () => {
     await app.close();
 
     expect(app.services.environmentsService.listEnvironments).toHaveBeenCalledExactlyOnceWith({
-      filters: { applicationId: 'app-1' },
+      filters: { applicationIds: ['app-1'] },
       pagination: { page: 1, rows: PAGINATION_NO_LIMIT },
       sort: {
         direction: ColumnSortingDirection.ASC,

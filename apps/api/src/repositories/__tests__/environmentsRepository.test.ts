@@ -157,19 +157,19 @@ describe('environmentsRepository', () => {
 
   describe('list', () => {
     it('fetches based on available params', async () => {
-      const applicationId = 'app-1';
+      const applicationIds = ['app-1', 'app-2'];
       const search = 'dev';
       const keys = [EnvironmentKey.Development, EnvironmentKey.Production];
       const environmentIds = ['env-1', 'env-2'];
 
       await repository.list({
-        filters: { applicationId, search, keys, environmentIds },
+        filters: { applicationIds, search, keys, environmentIds },
         pagination: { limit: 10, offset: 20 },
       });
 
       expect(methods.where).toHaveBeenCalledExactlyOnceWith(
         and(
-          eq(environments.applicationId, applicationId),
+          inArray(environments.applicationId, applicationIds),
           ilike(environments.key, `%${search}%`),
           inArray(environments.key, keys),
           inArray(environments.id, environmentIds),

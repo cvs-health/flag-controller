@@ -38,7 +38,7 @@ function createFlagEnvironmentsService({
       repos: Repositories = repositories,
     ) => {
       const environments = await repos.environmentsRepository.list({
-        filters: { applicationId: input.applicationId },
+        filters: { applicationIds: [input.applicationId] },
         pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
       });
 

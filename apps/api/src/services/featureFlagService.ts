@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Actor, EnvironmentKey, FeatureFlagType, FeatureFlagVariation } from 'shared-types';
+import type { EnvironmentKey, FeatureFlagType, FeatureFlagVariation } from 'shared-types';
 import { ActionType, FieldErrorCode, SubjectType } from 'shared-types';
 
 import type {
@@ -14,6 +14,8 @@ import type { ServiceDependencies, ServiceListParams } from '../types/services.j
 import validateVariationValuesByFeatureFlagType from 'utils/validateVariationValuesByFeatureFlagType.js';
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
+import { isSegmentRuleCondition } from 'shared-utils';
+import { SegmentsSelect } from 'repositories/segmentsRepository.js';
 
 export type FeatureFlagService = ReturnType<typeof createFeatureFlagService>;
 type FeatureFlagWithEnvironments = FeatureFlagsJoined & {
@@ -25,7 +27,7 @@ interface ListFeatureFlagsFilters extends FeatureFlagsListFilters {
 }
 
 export interface CreateFeatureFlagPayload {
-  actor: Actor;
+  actorId: string;
   applicationId: string;
   defaultVariationKey: string;
   description: string;
@@ -33,6 +35,12 @@ export interface CreateFeatureFlagPayload {
   key: string;
   type: FeatureFlagType;
   variations: FeatureFlagVariation<FeatureFlagType>;
+}
+
+export interface DuplicateFeatureFlagPayload {
+  targetApplicationId: string;
+  key: string;
+  description?: string;
 }
 
 function createFeatureFlagService({
@@ -113,9 +121,9 @@ function createFeatureFlagService({
     return buildListResult(data, totalRecords, pagination);
   }
 
-  return {
+  const service = {
     createFeatureFlag: async (payload: CreateFeatureFlagPayload) => {
-      await services.authorizationService.assertCanWrite(payload.actor.id, 'application', payload.applicationId);
+      await services.authorizationService.assertCanWrite(payload.actorId, 'application', payload.applicationId);
 
       if (Object.keys(payload.variations).length === 0) {
         throw new ValidationError({
@@ -176,7 +184,7 @@ function createFeatureFlagService({
 
         const baseLogEntry = {
           action: ActionType.Create,
-          actorId: payload.actor.id,
+          actorId: payload.actorId,
           applicationId: flag.applicationId,
           oldData: null,
         };
@@ -213,6 +221,104 @@ function createFeatureFlagService({
       });
     },
 
+    duplicateFeatureFlag: async (flagId: string, payload: DuplicateFeatureFlagPayload, actorId: string) => {
+      // TODO: Might not need since the createFeatureFlag does the check
+      // await assertCanWrite(actorId, 'application', payload.targetApplicationId);
+
+      const flag = await repositories.featureFlagsRepository.getById(flagId);
+      const [flagVariations, flagEnvironments, flagRules] = await Promise.all([
+        repositories.flagVariationsRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+        repositories.flagEnvironmentsRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+        repositories.rulesRepository.list({
+          filters: { flagIds: [flagId] },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        }),
+      ]);
+      const applicationEnvironments = await repositories.environmentsRepository.list({
+        filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, flag.applicationId])) },
+        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+      });
+      let segments: SegmentsSelect[] = [];
+
+      // Ensure the target application has consistent environment keys with the source application
+      if (payload.targetApplicationId !== flag.applicationId) {
+        const targetApplicationEnvironmentKeys = applicationEnvironments
+          .filter((environment) => environment.applicationId === payload.targetApplicationId)
+          .map((environment) => environment.key);
+        const flagApplicationEnvironmentKeys = applicationEnvironments
+          .filter((environment) => environment.applicationId === flag.applicationId)
+          .map((environment) => environment.key);
+
+        if (!flagApplicationEnvironmentKeys.every((key) => targetApplicationEnvironmentKeys.includes(key))) {
+          throw new ValidationError({
+            message: 'Target application has inconsistent environment keys',
+            detail: 'The target application must have the same unique environment keys as the source application.',
+          });
+        }
+
+        const ruleSegmentIds = new Set<string>();
+
+        for (const rule of flagRules) {
+          for (const condition of rule.conditions) {
+            if (isSegmentRuleCondition(condition) && condition.segmentId) {
+              ruleSegmentIds.add(condition.segmentId);
+            }
+          }
+        }
+
+        segments = await repositories.segmentsRepository.list({
+          filters: { segmentIds: Array.from(ruleSegmentIds) },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        });
+        const segmentsRules = await repositories.rulesRepository.list({
+          filters: { segmentIds: Array.from(ruleSegmentIds) },
+          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+        });
+      }
+
+      const variations = flagVariations.reduce<FeatureFlagVariation<FeatureFlagType>>((accumulator, variation) => {
+        accumulator[variation.key] = variation.value;
+
+        return accumulator;
+      }, {});
+
+      // console.log('rules.....', [...segmentsRules, ...flagRules]);
+
+      return withTransaction(async (repos, services) => {
+        await services.featureFlagService.createFeatureFlag({
+          actorId,
+          applicationId: payload.targetApplicationId,
+          defaultVariationKey: flagEnvironments[0].defaultServeKey as string,
+          description: payload.description ?? flag.description,
+          enabled: false,
+          key: payload.key,
+          type: flag.type,
+          variations,
+        });
+
+        if (segments.length) {
+          const segmentsPayload = segments.map((segment) => ({
+            applicationId: payload.targetApplicationId,
+            key: segment.key,
+            description: segment.description,
+          }));
+
+          // TODO: Need to get the return of these created segments and update the segmentRules to match with the segments
+          const createdSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
+        }
+
+        // Parse the rules so that the segment rules point to the right newly created segments! If its the same application, just keep the segmentId as is.
+        await services.rulesService.createMany([...segmentsRules, ...flagRules], actorId);
+        // TODO: Create any fractionals
+      });
+    },
+
     listFeatureFlags,
 
     countFeatureFlags: async (filters?: FeatureFlagsListFilters) => {
@@ -234,8 +340,8 @@ function createFeatureFlagService({
       return featureFlag;
     },
 
-    updateFeatureFlag: async (flagId: string, payload: FeatureFlagsUpdate, userId: string) => {
-      await services.authorizationService.assertCanWrite(userId, 'featureFlag', flagId);
+    updateFeatureFlag: async (flagId: string, payload: FeatureFlagsUpdate, actorId: string) => {
+      await services.authorizationService.assertCanWrite(actorId, 'featureFlag', flagId);
 
       const featureFlag = await repositories.featureFlagsRepository.getById(flagId);
 
@@ -258,7 +364,7 @@ function createFeatureFlagService({
 
         const featureFlagLogEntry = {
           action,
-          actorId: userId,
+          actorId,
           applicationId: updatedFlag.applicationId,
           oldData: featureFlag,
           subjectId: updatedFlag.id,
@@ -273,6 +379,8 @@ function createFeatureFlagService({
       });
     },
   };
+
+  return service;
 }
 
 export default createFeatureFlagService;
