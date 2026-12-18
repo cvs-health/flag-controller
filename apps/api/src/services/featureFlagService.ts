@@ -288,7 +288,7 @@ function createFeatureFlagService({
         return accumulator;
       }, {});
 
-      console.log('rules.....', [...segmentsRules, ...flagRules]);
+      // console.log('rules.....', [...segmentsRules, ...flagRules]);
 
       return withTransaction(async (repos, services) => {
         await services.featureFlagService.createFeatureFlag({
@@ -308,8 +308,9 @@ function createFeatureFlagService({
             key: segment.key,
             description: segment.description,
           }));
+
           // TODO: Need to get the return of these created segments and update the segmentRules to match with the segments
-          await services.segmentsService.createManySegments(segmentsPayload, actorId);
+          const createdSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
         }
 
         // Parse the rules so that the segment rules point to the right newly created segments! If its the same application, just keep the segmentId as is.
