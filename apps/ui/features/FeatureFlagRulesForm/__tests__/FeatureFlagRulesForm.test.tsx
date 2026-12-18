@@ -72,6 +72,36 @@ describe('FeatureFlagRulesForm', () => {
     key: EnvironmentKey.Development,
     id: environmentId,
   };
+  const environments = [
+    {
+      createdAt: '2023-10-01T00:00:00Z',
+      defaultServeId: 'variation-1',
+      enabled: true,
+      environmentId,
+      environmentKey: EnvironmentKey.Development,
+      flagId: featureFlagId,
+      flag: {
+        applicationId,
+        key: 'featureFlagKey',
+      },
+      defaultServeKey: 'yes',
+      updatedAt: '2023-10-01T00:00:00Z',
+    },
+    {
+      createdAt: '2023-10-01T00:00:00Z',
+      defaultServeId: 'variation-1',
+      enabled: true,
+      environmentId: 'production-environment-id',
+      environmentKey: EnvironmentKey.Production,
+      flagId: featureFlagId,
+      flag: {
+        applicationId,
+        key: 'featureFlagKey',
+      },
+      defaultServeKey: 'yes',
+      updatedAt: '2023-10-01T00:00:00Z',
+    },
+  ];
   const variation = {
     applicationName: 'applicationName',
     createdAt: '',
@@ -335,6 +365,7 @@ describe('FeatureFlagRulesForm', () => {
           applicationId={applicationId}
           defaultVariationId={variation.id}
           environment={environment}
+          environments={environments}
           existingRules={[copyRule]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -346,7 +377,7 @@ describe('FeatureFlagRulesForm', () => {
 
     await userEvent.selectOptions(screen.getAllByLabelText('Serve')[0] as HTMLSelectElement, variation.id);
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-    await userEvent.click(screen.getByText('Copy to Development'));
+    await userEvent.click(screen.getByText('Copy to Production'));
 
     expect(screen.getByText("Unsaved changes won't be copied.")).toBeVisible();
   });
@@ -358,6 +389,7 @@ describe('FeatureFlagRulesForm', () => {
           applicationId={applicationId}
           defaultVariationId={variation.id}
           environment={environment}
+          environments={environments}
           existingRules={[copyRule]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -368,7 +400,7 @@ describe('FeatureFlagRulesForm', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-    await userEvent.click(screen.getByText('Copy to Development'));
+    await userEvent.click(screen.getByText('Copy to Production'));
 
     expect(screen.getByLabelText('Copy rule modal')).toBeVisible();
     expect(screen.queryByText("Unsaved changes won't be copied.")).not.toBeInTheDocument();

@@ -589,6 +589,15 @@ describe('createRulesService', () => {
       toEnvironmentId: 'target-environment',
     };
 
+    beforeEach(() => {
+      const teamId = 'team-id';
+      vi.mocked(mockRepositories.environmentsRepository.findOwningTeamId).mockResolvedValue(teamId);
+      vi.mocked(mockRepositories.featureFlagsRepository.findOwningTeamId).mockResolvedValue(teamId);
+      vi.mocked(mockRepositories.flagVariationsRepository.findOwningTeamId).mockResolvedValue(teamId);
+      vi.mocked(mockRepositories.teamsRepository.getAccessScope).mockResolvedValue({ teamIds: [teamId] });
+      vi.mocked(mockRepositories.flagVariationsRepository.findById).mockResolvedValue(variation);
+    });
+
     afterEach(() => {
       vi.restoreAllMocks();
     });
@@ -597,7 +606,7 @@ describe('createRulesService', () => {
       vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(rule);
       vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, orderPosition: 4 }]);
-      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(rule);
+      vi.mocked(mockRepositories.rulesRepository.create).mockResolvedValue(rule);
 
       await service.duplicateRule(payload, user.id);
 
@@ -615,30 +624,28 @@ describe('createRulesService', () => {
         pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
         sort: { field: 'orderPosition', direction: ColumnSortingDirection.DESC },
       });
-      expect(createRule).toHaveBeenCalledExactlyOnceWith(
-        {
-          conditions: rule.conditions,
-          environmentId: payload.toEnvironmentId,
-          flagId: rule.flagId,
-          key: payload.newRuleKey,
-          orderPosition: 5,
-          serveFractionalId: null,
-          serveVariationId: rule.serveVariationId,
-          serve: undefined,
-        },
-        user.id,
-      );
+      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith({
+        conditions: rule.conditions,
+        environmentId: payload.toEnvironmentId,
+        flagId: rule.flagId,
+        key: payload.newRuleKey,
+        orderPosition: 5,
+        serveFractionalId: null,
+        serveVariationId: rule.serveVariationId,
+      });
     });
 
     it('starts the order position at zero when the flag has no existing rules', async () => {
       vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(rule);
       vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
-      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(rule);
+      vi.mocked(mockRepositories.rulesRepository.create).mockResolvedValue(rule);
 
       await service.duplicateRule(payload, user.id);
 
-      expect(createRule).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ orderPosition: 0 }), user.id);
+      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ orderPosition: 0 }),
+      );
     });
 
     it('copies the fractional when duplicating a rule that serves a fractional', async () => {
@@ -648,31 +655,26 @@ describe('createRulesService', () => {
         serveVariationId: null,
         serveFractional: fractional,
       };
-
       vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(fractionalRule);
       vi.mocked(mockRepositories.rulesRepository.count).mockResolvedValue(0);
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
       vi.mocked(mockRepositories.fractionalsRepository.getById).mockResolvedValue(fractional);
-      const createRule = vi.spyOn(service, 'createRule').mockResolvedValue(fractionalRule);
+      vi.mocked(mockRepositories.fractionalsRepository.create).mockResolvedValue(fractional);
+      vi.mocked(mockRepositories.rulesRepository.create).mockResolvedValue(fractionalRule);
 
       await service.duplicateRule(payload, user.id);
 
       expect(mockRepositories.fractionalsRepository.getById).toHaveBeenCalledExactlyOnceWith(fractional.id);
-      expect(createRule).toHaveBeenCalledExactlyOnceWith(
+      expect(mockRepositories.fractionalsRepository.create).toHaveBeenCalledExactlyOnceWith({
+        type: fractional.type,
+        var: fractional.var,
+        weights: fractional.weights,
+      });
+      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
-          serveFractionalId: null,
+          serveFractionalId: fractional.id,
           serveVariationId: null,
-          serve: {
-            type: RuleServeType.Fractional,
-            action: RulesServeAction.Create,
-            value: {
-              type: fractional.type,
-              var: fractional.var,
-              weights: fractional.weights,
-            },
-          },
         }),
-        user.id,
       );
     });
 

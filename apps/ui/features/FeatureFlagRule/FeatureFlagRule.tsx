@@ -53,7 +53,7 @@ import { parseFeatureFlagRule } from '../../utils/parseFeatureFlagRule';
 interface FeatureFlagRuleProps {
   assignedKey: string;
   className?: string;
-  copyToEnvironment: Environment;
+  copyToEnvironment: Environment | null;
   defaultConditions: RuleConditionWithId[];
   id: string;
   newRule?: boolean;
@@ -190,7 +190,7 @@ export function FeatureFlagRule({
         actions={
           <OverflowMenu>
             <OverflowIconMenuItem icon={Edit} itemText="Edit" onClick={toggleExpanded} />
-            {!newRule && (
+            {!newRule && copyToEnvironment && (
               <OverflowIconMenuItem
                 icon={Copy}
                 itemText={`Copy to ${environmentLabels[copyToEnvironment.key]}`}

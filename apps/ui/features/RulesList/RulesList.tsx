@@ -58,7 +58,7 @@ export default function RulesList({
       environment.key === EnvironmentKey.Development ? EnvironmentKey.Production : EnvironmentKey.Development;
     const copyToEnvironment = environments.find((environment) => environment.key === copyToEnvironmentKey);
 
-    return copyToEnvironment || environment;
+    return copyToEnvironment || null;
   }, [environment, environments]);
   const segmentsById = useMemo(() => {
     return mapIdTo(segments, 'key');
@@ -152,6 +152,7 @@ export default function RulesList({
       })}
       <DefaultRule defaultVariationId={defaultVariationId} variations={variations} />
       {ruleToCopy &&
+        copyToEnvironment &&
         createPortal(
           duplicateKey !== null ? (
             <DuplicateRuleKeyModal
