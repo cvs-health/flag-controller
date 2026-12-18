@@ -57,6 +57,13 @@ describe('WeightRollout', () => {
     expect(screen.getByDisplayValue('country')).toBeInTheDocument();
   });
 
+  it('preserves nested attributes', () => {
+    render(<WeightRollout ruleOrderPosition={0} varValue="user.address.city" variations={[variation]} />);
+
+    expect(screen.getByLabelText('Context')).toHaveValue('user');
+    expect(screen.getByLabelText('Attribute')).toHaveValue('address.city');
+  });
+
   it('should validate context and attribute on blur', () => {
     const variations = [variation, { ...variation, id: '2', key: 'variation-key-2' }];
 

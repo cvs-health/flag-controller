@@ -17,6 +17,7 @@ import {
 import {
   type FlagVariationsTableColumns,
   type FractionalsTableColumns,
+  FractionalType,
   Operator,
   RuleConditionValueType,
   RuleServeType,
@@ -158,7 +159,9 @@ export function FeatureFlagRule({
   }
 
   function handleRuleServeChange(event: ChangeEvent<HTMLSelectElement>) {
-    setServeType(event.target.value === WEIGHTED_ROLLOUT_ID ? RuleServeType.Fractional : RuleServeType.Variation);
+    const weightedRolloutId = serveFractional?.id ?? WEIGHTED_ROLLOUT_ID;
+
+    setServeType(event.target.value === weightedRolloutId ? RuleServeType.Fractional : RuleServeType.Variation);
   }
 
   function handleInvalid() {
@@ -316,6 +319,11 @@ export function FeatureFlagRule({
                 />
               ) : null}
               <input type="hidden" name="serveType" value={serveType} />
+              <input
+                type="hidden"
+                name={`${id}-fractionalType`}
+                value={serveFractional?.type ?? FractionalType.Contextual}
+              />
             </Stack>
           </Layer>
         </TileBelowTheFoldContent>
