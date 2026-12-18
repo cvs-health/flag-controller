@@ -36,12 +36,13 @@ import { FeatureFlagRulesSidebar } from '../../components/FeatureFlagRulesSideba
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 import { UnsavedChangesModal } from '../../components/UnsavedChangesModal/UnsavedChangesModal';
 import { EnvironmentSwitcher } from '../EnvironmentSwitcher/EnvironmentSwitcher';
+import type { Environment } from '../../typings/environments';
 
 interface FeatureFlagRulesFormProps {
   applicationId: string;
   defaultVariationId: string;
+  environment: Environment;
   environments?: FeatureFlagEnvironmentsJoined[];
-  environmentId: string;
   existingRules: RulesJoined[];
   featureFlagId: string;
   featureFlagType: FeatureFlagType;
@@ -57,7 +58,7 @@ interface FeatureFlagRulesFormProps {
 export function FeatureFlagRulesForm({
   applicationId,
   defaultVariationId,
-  environmentId,
+  environment,
   environments = [],
   existingRules,
   featureFlagId,
@@ -90,7 +91,7 @@ export function FeatureFlagRulesForm({
     errorMessage: '',
     form: {
       applicationId,
-      environmentId,
+      environmentId: environment.id,
       featureFlagId,
     },
   };
@@ -112,7 +113,7 @@ export function FeatureFlagRulesForm({
     setRules([
       {
         conditions: [],
-        environmentId,
+        environmentId: environment.id,
         flagId: featureFlagId,
         id: id(),
         key: '',
@@ -148,6 +149,17 @@ export function FeatureFlagRulesForm({
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault();
     }
+  }
+
+  function isRuleChanged(ruleId: string) {
+    if (!formRef.current) {
+      throw new Error('Cannot compare rule changes without the rules form');
+    }
+
+    const rules = featureFlagRulesFormDataToRules(new FormData(formRef.current));
+    const [, modifiedRules] = groupRulesByChange(rules, existingRules);
+
+    return modifiedRules.some((rule) => rule.id === ruleId);
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -196,7 +208,7 @@ export function FeatureFlagRulesForm({
       <Stack orientation="horizontal" gap={7} className={styles.content}>
         <div>
           <div className={styles.toolbar}>
-            <EnvironmentSwitcher environments={normalizedEnvironments} environmentId={environmentId} />
+            <EnvironmentSwitcher environments={normalizedEnvironments} environmentId={environment.id} />
           </div>
           {formState.status === ActionStatus.Error && (
             <InlineNotification
@@ -212,6 +224,9 @@ export function FeatureFlagRulesForm({
           ) : (
             <RulesList
               defaultVariationId={defaultVariationId}
+              environment={environment}
+              environments={normalizedEnvironments}
+              isRuleChanged={isRuleChanged}
               rules={rules}
               segments={segments}
               variations={variations}
@@ -219,14 +234,14 @@ export function FeatureFlagRulesForm({
           )}
           <input type="hidden" name="applicationId" value={applicationId} readOnly />
           <input type="hidden" name="flagId" value={featureFlagId} readOnly />
-          <input type="hidden" name="environmentId" value={environmentId} readOnly />
+          <input type="hidden" name="environmentId" value={environment.id} readOnly />
           <input type="hidden" name="rules" value={JSON.stringify(existingRules)} readOnly />
         </div>
         <FeatureFlagRulesSidebar
           applicationId={applicationId}
           className={styles.sidebar}
           defaultVariationKey={defaultVariationKey}
-          environmentId={environmentId}
+          environmentId={environment.id}
           featureFlagType={featureFlagType}
           onAddRule={handleAddRule}
           onReorderRules={handleReorderRules}

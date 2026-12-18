@@ -28,10 +28,17 @@ import type { ServiceDependencies, ServiceListParams } from '../types/services.j
 import validateRuleConditions from 'utils/validateRuleConditions.js';
 import { ConflictError, UnprocessableError, ValidationError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
+import { ColumnSortingDirection } from '../types/common.js';
 
 export enum RulesServeAction {
   Create = 'create',
   Update = 'update',
+}
+
+interface DuplicateRulePayload {
+  existingRuleId: string;
+  newRuleKey: string;
+  toEnvironmentId: string;
 }
 
 export type RulesService = ReturnType<typeof createRulesService>;
@@ -186,6 +193,77 @@ function createRulesService({ repositories, withTransaction, services }: Service
         );
 
         return rules;
+      });
+    },
+
+    duplicateRule: async (payload: DuplicateRulePayload, actorId: string) => {
+      return withTransaction(async (repos, services) => {
+        const rule = await repos.rulesRepository.getById(payload.existingRuleId);
+
+        if (!rule.flagId) {
+          throw new ValidationError({
+            message: 'Rule does not belong to a feature flag',
+            detail:
+              'The rule must belong to a feature flag in order to be duplicated. Non-feature flag rules cannot be duplicated.',
+          });
+        }
+
+        const existingRuleByKey = await repos.rulesRepository.count({
+          keys: [payload.newRuleKey],
+          environmentIds: [payload.toEnvironmentId],
+          flagIds: [rule.flagId],
+        });
+
+        if (existingRuleByKey) {
+          throw new ValidationError({
+            message: 'Rule key already exists in the target environment',
+            detail: 'A rule with the same key already exists in the target environment.',
+            errors: [{ field: 'newRuleKey', code: FieldErrorCode.Duplicate }],
+          });
+        }
+
+        const flagRules = await repos.rulesRepository.list({
+          filters: {
+            flagIds: [rule.flagId],
+            environmentIds: [payload.toEnvironmentId],
+          },
+          pagination: {
+            limit: PAGINATION_NO_LIMIT,
+            offset: 0,
+          },
+          sort: {
+            field: 'orderPosition',
+            direction: ColumnSortingDirection.DESC,
+          },
+        });
+        const nextOrderPosition = flagRules.length ? flagRules[0].orderPosition + 1 : 0;
+        let serve: CreateRulePayload['serve'];
+
+        if (rule.serveFractionalId) {
+          const fractional = await repos.fractionalsRepository.getById(rule.serveFractionalId);
+          serve = {
+            type: RuleServeType.Fractional,
+            action: RulesServeAction.Create,
+            value: {
+              type: fractional.type,
+              var: fractional.var,
+              weights: fractional.weights,
+            },
+          };
+        }
+
+        const newRule = {
+          conditions: rule.conditions,
+          environmentId: payload.toEnvironmentId,
+          flagId: rule.flagId as string,
+          key: payload.newRuleKey,
+          orderPosition: nextOrderPosition,
+          serveFractionalId: null,
+          serveVariationId: rule.serveVariationId,
+          serve,
+        };
+
+        return services.rulesService.createRule(newRule, actorId);
       });
     },
 
@@ -565,11 +643,11 @@ async function updateRuleInTx(repos: Repositories, id: string, payload: UpdateRu
 }
 
 function isCreateSegmentRule(data: RulesCreate): data is CreateSegmentRulePayload {
-  return 'segmentId' in data;
+  return 'segmentId' in data && !!data.segmentId;
 }
 
 function isCreateFeatureFlagRule(data: RulesCreate): data is CreateFeatureFlagRulePayload {
-  return 'flagId' in data;
+  return 'flagId' in data && !!data.flagId;
 }
 
 function isUpdateFeatureFlagRule(data: UpdateRuleData): data is UpdateFeatureFlagRuleData {

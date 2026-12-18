@@ -6,13 +6,14 @@ import userEvent from '@testing-library/user-event';
 import {
   Clause,
   type ContextRuleCondition,
+  EnvironmentKey,
   FeatureFlagType,
   Operator,
   RuleConditionType,
   RuleConditionValueType,
   type RulesJoined,
 } from 'shared-types';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import TestProviders from '../../../test/TestProviders';
@@ -46,7 +47,8 @@ vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
   useActionState: vi.fn(() => [mocks.state, mocks.dispatch]),
 }));
-vi.mock('react-dom', () => ({
+vi.mock('react-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-dom')>()),
   useFormStatus: vi.fn(() => ({
     pending: false,
   })),
@@ -66,7 +68,40 @@ describe('FeatureFlagRulesForm', () => {
   const applicationId = 'application-id';
   const environmentId = 'environment-id';
   const featureFlagId = 'feature-flag-id';
-
+  const environment = {
+    key: EnvironmentKey.Development,
+    id: environmentId,
+  };
+  const environments = [
+    {
+      createdAt: '2023-10-01T00:00:00Z',
+      defaultServeId: 'variation-1',
+      enabled: true,
+      environmentId,
+      environmentKey: EnvironmentKey.Development,
+      flagId: featureFlagId,
+      flag: {
+        applicationId,
+        key: 'featureFlagKey',
+      },
+      defaultServeKey: 'yes',
+      updatedAt: '2023-10-01T00:00:00Z',
+    },
+    {
+      createdAt: '2023-10-01T00:00:00Z',
+      defaultServeId: 'variation-1',
+      enabled: true,
+      environmentId: 'production-environment-id',
+      environmentKey: EnvironmentKey.Production,
+      flagId: featureFlagId,
+      flag: {
+        applicationId,
+        key: 'featureFlagKey',
+      },
+      defaultServeKey: 'yes',
+      updatedAt: '2023-10-01T00:00:00Z',
+    },
+  ];
   const variation = {
     applicationName: 'applicationName',
     createdAt: '',
@@ -122,6 +157,7 @@ describe('FeatureFlagRulesForm', () => {
     id: 'rule-1',
     orderPosition: 0,
   };
+  const copyRule = { ...baseRule, conditions: [{ ...baseContextCondition, clause: Clause.And }] };
 
   afterEach(() => {
     navigationGuardCallCount = 0;
@@ -146,7 +182,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={rules}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -156,7 +192,10 @@ describe('FeatureFlagRulesForm', () => {
       </TestProviders>,
     );
 
-    await userEvent.click(screen.getAllByLabelText('Remove rule')[0] as HTMLElement);
+    const [ruleOptions] = screen.getAllByRole('button', { name: 'Options' });
+    assert(ruleOptions);
+    await userEvent.click(ruleOptions);
+    await userEvent.click(screen.getByText('Delete'));
 
     expect(screen.getByRole('button', { name: 'Cancel removal' })).toBeVisible();
   });
@@ -167,7 +206,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -181,7 +220,8 @@ describe('FeatureFlagRulesForm', () => {
 
     expect(screen.getByText('New Rule')).toBeVisible();
 
-    await userEvent.click(screen.getAllByLabelText('Remove rule')[0] as HTMLElement);
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Delete'));
 
     expect(screen.queryByText('New Rule')).toBeNull();
   });
@@ -192,7 +232,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -213,7 +253,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -271,7 +311,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={rules}
           featureFlagId={featureFlagId}
           segments={[segment]}
@@ -301,7 +341,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
@@ -318,6 +358,54 @@ describe('FeatureFlagRulesForm', () => {
     expect(screen.getByRole('button', { name: "No, don't save the rules" })).toBeVisible();
   });
 
+  it('should show unsaved changes in the copy modal without navigating', async () => {
+    render(
+      <TestProviders>
+        <FeatureFlagRulesForm
+          applicationId={applicationId}
+          defaultVariationId={variation.id}
+          environment={environment}
+          environments={environments}
+          existingRules={[copyRule]}
+          featureFlagId={featureFlagId}
+          featureFlagType={FeatureFlagType.Boolean}
+          segments={[segment]}
+          variations={[variation, variation2]}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.selectOptions(screen.getAllByLabelText('Serve')[0] as HTMLSelectElement, variation.id);
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Copy to Production'));
+
+    expect(screen.getByText("Unsaved changes won't be copied.")).toBeVisible();
+  });
+
+  it('does not show an unsaved changes warning when copying an unchanged rule', async () => {
+    render(
+      <TestProviders>
+        <FeatureFlagRulesForm
+          applicationId={applicationId}
+          defaultVariationId={variation.id}
+          environment={environment}
+          environments={environments}
+          existingRules={[copyRule]}
+          featureFlagId={featureFlagId}
+          featureFlagType={FeatureFlagType.Boolean}
+          segments={[segment]}
+          variations={[variation, variation2]}
+        />
+      </TestProviders>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await userEvent.click(screen.getByText('Copy to Production'));
+
+    expect(screen.getByLabelText('Copy rule modal')).toBeVisible();
+    expect(screen.queryByText("Unsaved changes won't be copied.")).not.toBeInTheDocument();
+  });
+
   it('should handle validation unsaved changes by presenting a modal', () => {
     mocks.changesNavGuard.active = false;
     mocks.validationNavGuard.active = true;
@@ -327,7 +415,7 @@ describe('FeatureFlagRulesForm', () => {
         <FeatureFlagRulesForm
           applicationId={applicationId}
           defaultVariationId={variation.id}
-          environmentId={environmentId}
+          environment={environment}
           existingRules={[]}
           featureFlagId={featureFlagId}
           featureFlagType={FeatureFlagType.Boolean}
