@@ -35,8 +35,6 @@ function getServeType(
 }
 
 function isExistingRuleChanged(existingRule: ExistingRuleForComparison, updatedRule: UpdatedRuleForComparison) {
-  console.log('existingRule', existingRule);
-  console.log('updatedRule', updatedRule);
   const {
     serveVariationId: existingServeVariationId,
     serveFractionalId: existingServeFractionalId,
@@ -63,9 +61,6 @@ function isExistingRuleChanged(existingRule: ExistingRuleForComparison, updatedR
   const existingServeType = getServeType(existingServeVariationId, existingServeFractionalId);
   const updatedServeType = getServeType(updatedServeVariationId, updatedServeFractionalId, updatedServe);
   const updatedFractionalServeId = (updatedServe as UpdateFractional)?.id;
-  // TODO: Firgure out why this comparison still includes serve fields which causes the copy change check to fail
-  console.log('updateRuleWithConditions', updateRuleWithConditions);
-  console.log('existingRuleWithConditions', existingRuleWithConditions);
   const isRuleUnchangedWithoutServe = isEqual(updateRuleWithConditions, existingRuleWithConditions);
   let isServeUnchanged = existingServeType === updatedServeType;
 
@@ -97,7 +92,6 @@ function isExistingRuleChanged(existingRule: ExistingRuleForComparison, updatedR
     }
   }
 
-  console.log('outcome', { isRuleUnchangedWithoutServe, isServeUnchanged });
   return !(isRuleUnchangedWithoutServe && isServeUnchanged);
 }
 
