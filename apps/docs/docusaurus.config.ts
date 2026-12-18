@@ -37,7 +37,7 @@ const config: Config = {
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
-  organizationName: 'GH-ORG-NAME', // Usually your GitHub org/user name.
+  organizationName: 'cvs-health', // Usually your GitHub org/user name.
   projectName: 'flag-controller', // Usually your repo name.
 
   onBrokenLinks: 'throw',
@@ -61,7 +61,7 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/GH-ORG-NAME/flag-controller/tree/main/apps/docs',
+          editUrl: 'https://github.com/cvs-health/flag-controller/tree/main/apps/docs',
           remarkPlugins: [remarkFeatureFlaggedHeadings],
         },
         theme: {
