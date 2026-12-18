@@ -12,7 +12,7 @@ import type {
 import apiRequest from '../../utils/apiRequest';
 
 export type PatchFeatureFlagRulesRequestPayload = UpdateFeatureFlagRulePayload & {
-  serve?: CreateFractional | UpdateFractional;
+  serve?: CreateFractional | UpdateFractional | null;
 };
 export type PatchSegmentRulesRequestPayload = UpdateSegmentRulePayload & {
   serve?: CreateFractional | UpdateFractional;

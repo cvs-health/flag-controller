@@ -11,9 +11,11 @@ import type { SegmentsRepository } from '../segmentsRepository.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ConflictError, InternalError, NotFoundError } from '../../errors/AppError.js';
 import { applications } from 'db/schema/applications.js';
+import { environments } from 'db/schema/environments.js';
 import { rules } from 'db/schema/rules.js';
 import { segments } from 'db/schema/segments.js';
 import { ColumnSortingDirection } from '../../types/common.js';
+import { EnvironmentKey } from 'shared-types';
 
 const mockSegment = {
   id: 'segment-1',
@@ -184,6 +186,23 @@ describe('segmentsRepository', () => {
 
       expect(result).toBe(0);
       expect(methods.where).toHaveBeenCalledExactlyOnceWith(and(isNull(segments.deletedAt)));
+    });
+  });
+
+  describe('countFlagTargetsPerEnvironment', () => {
+    it('counts distinct flags per environment whose active rules reference the segment', async () => {
+      const counts = [{ count: 2, environmentKey: EnvironmentKey.Development }];
+      methods.groupBy.mockResolvedValue(counts);
+
+      const result = await segmentsRepository.countFlagTargetsPerEnvironment('segment-1');
+
+      expect(result).toEqual(counts);
+      expect(methods.innerJoin).toHaveBeenCalledExactlyOnceWith(environments, eq(rules.environmentId, environments.id));
+      expect(methods.crossJoin).toHaveBeenCalledOnce();
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(isNull(rules.deletedAt), sql`cond->>'segmentId' = ${'segment-1'}`),
+      );
+      expect(methods.groupBy).toHaveBeenCalledExactlyOnceWith(environments.key);
     });
   });
 

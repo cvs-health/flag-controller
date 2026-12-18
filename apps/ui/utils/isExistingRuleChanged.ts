@@ -2,16 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isEqual } from 'es-toolkit/predicate';
-import {
-  RuleServeType,
-  RulesServeAction,
-  type UpdateFractional,
-  type RulesJoined,
-  type RuleCondition,
-} from 'shared-types';
+import { RuleServeType, type RulesJoined, type RuleCondition } from 'shared-types';
 
 import type { ParsedFeatureFlagRule } from './featureFlagRulesFormDataToRules';
 import type { RuleConditionWithId } from '../typings/rules';
+import isFractionalServeUnchanged from './isFractionalServeUnchanged';
 
 type ExistingRuleForComparison = Omit<RulesJoined, 'updatedAt' | 'createdAt' | 'deletedAt' | 'segmentId'>;
 type UpdatedRuleForComparison = Omit<ParsedFeatureFlagRule, 'created' | 'removed' | 'conditions'> & {
@@ -60,7 +55,6 @@ function isExistingRuleChanged(existingRule: ExistingRuleForComparison, updatedR
   };
   const existingServeType = getServeType(existingServeVariationId, existingServeFractionalId);
   const updatedServeType = getServeType(updatedServeVariationId, updatedServeFractionalId, updatedServe);
-  const updatedFractionalServeId = (updatedServe as UpdateFractional)?.id;
   const isRuleUnchangedWithoutServe = isEqual(updateRuleWithConditions, existingRuleWithConditions);
   let isServeUnchanged = existingServeType === updatedServeType;
 
@@ -69,27 +63,7 @@ function isExistingRuleChanged(existingRule: ExistingRuleForComparison, updatedR
   }
 
   if (isServeUnchanged && updatedServeType === RuleServeType.Fractional) {
-    if (!existingServeFractionalId && updatedServe) {
-      isServeUnchanged = false;
-    } else if (existingServeFractionalId && updatedServe) {
-      // If new rule has a serve with Update action and the ID matches existing,
-      // mark as changed because the serve content (weights, etc.) was edited
-      const isUpdateAction = (updatedServe as UpdateFractional).action === RulesServeAction.Update;
-      const isFractionalIdUnchanged =
-        !!updatedFractionalServeId && existingServeFractionalId === updatedFractionalServeId;
-
-      if (isUpdateAction && isFractionalIdUnchanged) {
-        isServeUnchanged = false;
-      } else {
-        isServeUnchanged = isFractionalIdUnchanged;
-      }
-    } else {
-      // No serve object, just compare the fractional IDs
-      const isFractionalIdUnchanged =
-        !!existingServeFractionalId && existingServeFractionalId === updatedServeFractionalId;
-
-      isServeUnchanged = isFractionalIdUnchanged;
-    }
+    isServeUnchanged = isFractionalServeUnchanged(existingRule, updatedRule);
   }
 
   return !(isRuleUnchangedWithoutServe && isServeUnchanged);

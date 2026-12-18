@@ -207,6 +207,8 @@ describe('groupRulesByChange', () => {
     const [, updatedRules, , unmodifiedRules] = groupRulesByChange(parsedRules, existingRules);
 
     expect(updatedRules).toHaveLength(1);
+    expect(updatedRules[0]).toHaveProperty('serve.action', RulesServeAction.Update);
+    expect(updatedRules[0]).not.toHaveProperty('serveFractionalId');
     expect(unmodifiedRules).toHaveLength(0);
   });
 
@@ -239,6 +241,8 @@ describe('groupRulesByChange', () => {
     const [, updatedRules, , unmodifiedRules] = groupRulesByChange(parsedRules, existingRules);
 
     expect(updatedRules).toHaveLength(1);
+    expect(updatedRules[0]).toHaveProperty('serve.action', RulesServeAction.Create);
+    expect(updatedRules[0]).not.toHaveProperty('serveFractionalId');
     expect(unmodifiedRules).toHaveLength(0);
   });
 });

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IDENTITY_MANAGED_DETAILS } from 'shared-types';
 
-import TestQueryClientProvider from '../../../test/TestQueryClientProvider';
+import TestProviders from '../../../test/TestProviders';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
 import { TeamsTable } from '../TeamsTable';
 
@@ -38,9 +40,9 @@ describe('TeamsTable', () => {
       resolvePromiseWithData({ data: [team], metadata: { totalRecords: 1 } }),
     );
     render(
-      <TestQueryClientProvider>
+      <TestProviders>
         <TeamsTable />
-      </TestQueryClientProvider>,
+      </TestProviders>,
     );
 
     expect(await screen.findByRole('link', { name: application.name })).toHaveAttribute(
@@ -53,11 +55,31 @@ describe('TeamsTable', () => {
   it('should show empty state when no teams exist when fetching the teams', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(resolvePromiseWithData({ data: [], metadata: { totalRecords: 0 } }));
     render(
-      <TestQueryClientProvider>
+      <TestProviders>
         <TeamsTable />
-      </TestQueryClientProvider>,
+      </TestProviders>,
     );
 
     expect(await screen.findByText('There are no teams assigned to you yet')).toBeInTheDocument();
+  });
+
+  it('disables create and remove when the identity provider manages teams', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      resolvePromiseWithData({
+        data: [{ id: 'b7Rt3Wz8YcD1', name: 'payments-platform', applications: [] }],
+        metadata: { totalRecords: 1 },
+      }),
+    );
+    render(
+      <TestProviders identityModes={{ teams: 'external' }}>
+        <TeamsTable />
+      </TestProviders>,
+    );
+
+    expect(await screen.findByText('payments-platform')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
+    expect(screen.getByText(IDENTITY_MANAGED_DETAILS.teams)).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('row', { name: 'payments-platform' })).getByRole('button'));
+    expect(screen.getByText('Remove team').closest('button')).toBeDisabled();
   });
 });

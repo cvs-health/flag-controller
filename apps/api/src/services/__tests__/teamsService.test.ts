@@ -2,12 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TeamDeleteErrorCode } from 'shared-types';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, TeamDeleteErrorCode } from 'shared-types';
 
 import type { TeamsService } from '../teamsService.js';
 import { ForbiddenError, NotFoundError, UnprocessableError } from '../../errors/AppError.js';
 import { ColumnSortingDirection } from '../../types/common.js';
-import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMemberError } from 'test/testUtils.js';
+import {
+  createServicesWithModes,
+  createServiceWithMocks,
+  mockAssertCanWrite,
+  mockRepositories,
+  notAMemberError,
+} from 'test/testUtils.js';
 
 describe('createTeamsService', () => {
   let service: TeamsService;
@@ -308,6 +314,33 @@ describe('createTeamsService', () => {
         expect(mockAssertCanWrite).toHaveBeenCalledWith('user-1', 'team', 'team-1');
         expect(mockRepositories.teamsRepository.removeMember).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('with IDENTITY_TEAMS_MODE=external', () => {
+    const { teams } = createServicesWithModes({ teams: 'external' });
+
+    it.each([
+      ['deleteTeam', () => teams.deleteTeam(team.id, 'user-1'), mockRepositories.teamsRepository.softDeleteById],
+      ['addMembers', () => teams.addMembers(team.id, ['user-2'], 'user-1'), mockRepositories.teamsRepository.addMember],
+      [
+        'removeMember',
+        () => teams.removeMember(team.id, 'user-1', 'user-9'),
+        mockRepositories.teamsRepository.removeMember,
+      ],
+    ])('refuses %s before writing', async (_, call, write) => {
+      await expect(call()).rejects.toMatchObject({
+        code: ErrorCode.IdentityManaged,
+        status: 403,
+        detail: IDENTITY_MANAGED_DETAILS.teams,
+      });
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('refuses a caller without access as Forbidden first', async () => {
+      mockAssertCanWrite.mockRejectedValueOnce(notAMemberError());
+
+      await expect(teams.deleteTeam(team.id, 'user-1')).rejects.toBeInstanceOf(ForbiddenError);
     });
   });
 });
