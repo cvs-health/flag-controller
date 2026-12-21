@@ -2,11 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ActionType, EnvironmentKey, FeatureFlagType, SubjectType } from 'shared-types';
+import {
+  ActionType,
+  Clause,
+  EnvironmentKey,
+  FeatureFlagType,
+  FractionalType,
+  LOCAL_IDENTITY_MODES,
+  Operator,
+  RuleConditionType,
+  RulesServeAction,
+  RuleServeType,
+  SubjectType,
+} from 'shared-types';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ColumnSortingDirection } from '../../types/common.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../errors/AppError.js';
-import type { CreateFeatureFlagPayload, FeatureFlagService } from 'services/featureFlagService.js';
+import createFeatureFlagService, {
+  type CreateFeatureFlagPayload,
+  type FeatureFlagService,
+} from 'services/featureFlagService.js';
 import {
   createServiceWithMocks,
   mockAssertCanWrite,
@@ -209,6 +224,242 @@ describe('featureFlagService', () => {
       vi.mocked(mockRepositories.applicationsRepository.findById).mockResolvedValue(null);
 
       await expect(service.createFeatureFlag(createPayload)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('duplicateFeatureFlag', () => {
+    const targetFlag = { ...baseFlag, id: 'flag-2' };
+    const targetVariationOn = { ...baseVariationOn, id: 'target-on', flagId: targetFlag.id };
+    const targetVariationOff = { ...baseVariationOff, id: 'target-off', flagId: targetFlag.id };
+    const rule = {
+      id: 'rule-1',
+      key: 'rule',
+      flagId: baseFlag.id,
+      flagKey: baseFlag.key,
+      segmentId: null,
+      segmentKey: null,
+      environmentId: baseEnvironment.id,
+      conditions: [],
+      orderPosition: 0,
+      serveFractionalId: null,
+      serveFractional: null,
+      serveVariationId: baseVariationOn.id,
+      serveVariationKey: baseVariationOn.key,
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+      deletedAt: null,
+    };
+
+    beforeEach(() => {
+      vi.resetAllMocks();
+      service = createFeatureFlagService({
+        repositories: mockRepositories,
+        services: mockServices,
+        withTransaction: (fn) => fn(mockRepositories, mockServices),
+        identityModes: LOCAL_IDENTITY_MODES,
+      });
+      vi.mocked(mockRepositories.featureFlagsRepository.getById).mockResolvedValue(baseFlag);
+      vi.mocked(mockRepositories.flagVariationsRepository.list).mockResolvedValue([baseVariationOn, baseVariationOff]);
+      vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([baseFlagEnvironment]);
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([baseEnvironment]);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([rule]);
+      vi.mocked(mockServices.featureFlagService.createFeatureFlag).mockResolvedValue(targetFlag);
+      vi.mocked(mockServices.variationsService.listVariations).mockResolvedValue({
+        data: [targetVariationOff, targetVariationOn],
+        metadata: { page: 1, records: 2, rows: 2, totalPages: 1, totalRecords: 2 },
+      });
+      vi.mocked(mockServices.rulesService.createMany).mockResolvedValue([]);
+    });
+
+    it('matches variation IDs by key and preserves rules without a variation', async () => {
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
+        rule,
+        { ...rule, id: 'rule-2', key: 'fractional', serveVariationId: null, serveVariationKey: null },
+      ]);
+
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({ serveVariationId: targetVariationOn.id }),
+          expect.objectContaining({ serveVariationId: null }),
+        ],
+        actorId,
+      );
+    });
+
+    it('rejects a missing target variation', async () => {
+      vi.mocked(mockServices.variationsService.listVariations).mockResolvedValue({
+        data: [targetVariationOn],
+        metadata: { page: 1, records: 1, rows: 1, totalPages: 1, totalRecords: 1 },
+      });
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source variation with key of off has no matching target variation.');
+    });
+
+    it('rejects a rule referencing an unknown source variation', async () => {
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, serveVariationId: 'unknown' }]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source variation with id of unknown has no matching target variation.');
+    });
+
+    it('includes fractional serve data when the source rule has a fractional', async () => {
+      const fractional = {
+        id: 'fractional-1',
+        type: FractionalType.WeightOnly,
+        var: null,
+        weights: [[baseVariationOn.id, 100]] as [string, number][],
+      };
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
+        {
+          ...rule,
+          serveVariationId: null,
+          serveVariationKey: null,
+          serveFractionalId: fractional.id,
+          serveFractional: fractional,
+        },
+      ]);
+
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({
+            serve: {
+              type: RuleServeType.Fractional,
+              action: RulesServeAction.Create,
+              value: { type: fractional.type, var: fractional.var, weights: fractional.weights },
+            },
+          }),
+        ],
+        actorId,
+      );
+    });
+
+    it('rejects a missing source fractional', async () => {
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
+        { ...rule, serveFractionalId: 'missing', serveFractional: null },
+      ]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source fractional with id of missing was not found.');
+    });
+
+    it('matches segment IDs by key when copying to another application', async () => {
+      const sourceSegments = [
+        { ...baseEnvironment, id: 'source-a', key: 'a', description: 'A', deletedAt: null },
+        { ...baseEnvironment, id: 'source-b', key: 'b', description: 'B', deletedAt: null },
+      ];
+      const targetSegments = [
+        { ...sourceSegments[1], id: 'target-b', applicationId: 'target-app' },
+        { ...sourceSegments[0], id: 'target-a', applicationId: 'target-app' },
+      ];
+      const conditions = sourceSegments.map((segment) => ({
+        type: RuleConditionType.Segment,
+        clause: Clause.If,
+        operator: Operator.In,
+        segmentId: segment.id,
+      }));
+      vi.mocked(mockRepositories.rulesRepository.list)
+        .mockResolvedValueOnce([{ ...rule, conditions }])
+        .mockResolvedValueOnce([]);
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
+        baseEnvironment,
+        { ...baseEnvironment, id: 'target-env', applicationId: 'target-app' },
+      ]);
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue(sourceSegments);
+      vi.mocked(mockServices.segmentsService.createManySegments).mockResolvedValue(targetSegments);
+
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({
+            conditions: [
+              { ...conditions[0], segmentId: 'target-a' },
+              { ...conditions[1], segmentId: 'target-b' },
+            ],
+          }),
+        ],
+        actorId,
+      );
+    });
+
+    it('preserves segment IDs when copying within the same application', async () => {
+      const condition = {
+        type: RuleConditionType.Segment,
+        clause: Clause.If,
+        operator: Operator.In,
+        segmentId: 'source-segment',
+      };
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, conditions: [condition] }]);
+
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.segmentsService.createManySegments).not.toHaveBeenCalled();
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
+        [expect.objectContaining({ conditions: [condition] })],
+        actorId,
+      );
+    });
+
+    it('rejects a segment condition without a source segment match', async () => {
+      vi.mocked(mockRepositories.rulesRepository.list)
+        .mockResolvedValueOnce([
+          {
+            ...rule,
+            conditions: [
+              { type: RuleConditionType.Segment, clause: Clause.If, operator: Operator.In, segmentId: 'missing' },
+            ],
+          },
+        ])
+        .mockResolvedValueOnce([]);
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
+        baseEnvironment,
+        { ...baseEnvironment, id: 'target-env', applicationId: 'target-app' },
+      ]);
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source segment with id of missing has no matching target segment.');
     });
   });
 

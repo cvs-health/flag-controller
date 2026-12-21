@@ -1,21 +1,32 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { EnvironmentKey, FeatureFlagType, FeatureFlagVariation } from 'shared-types';
-import { ActionType, FieldErrorCode, SubjectType } from 'shared-types';
+import type {
+  CreateFeatureFlagRulePayload,
+  CreateFractional,
+  CreateSegmentRulePayload,
+  EnvironmentKey,
+  FeatureFlagType,
+  FeatureFlagVariation,
+  FractionalValue,
+} from 'shared-types';
+import { ActionType, FieldErrorCode, RuleServeType, RulesServeAction, SubjectType } from 'shared-types';
 
 import type {
   FeatureFlagsListFilters,
   FeatureFlagsJoined,
   FeatureFlagsUpdate,
 } from 'repositories/featureFlagsRepository.js';
+import type { RulesSelectJoined } from 'repositories/rulesRepository.js';
 import buildListResult from 'utils/buildListResult.js';
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
 import validateVariationValuesByFeatureFlagType from 'utils/validateVariationValuesByFeatureFlagType.js';
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
 import { isSegmentRuleCondition } from 'shared-utils';
-import { SegmentsSelect } from 'repositories/segmentsRepository.js';
+import type { SegmentsSelect } from 'repositories/segmentsRepository.js';
+import type { EnvironmentSelect } from 'repositories/environmentsRepository.js';
+import { ColumnSortingDirection } from '../types/common.js';
 
 export type FeatureFlagService = ReturnType<typeof createFeatureFlagService>;
 type FeatureFlagWithEnvironments = FeatureFlagsJoined & {
@@ -40,7 +51,7 @@ export interface CreateFeatureFlagPayload {
 export interface DuplicateFeatureFlagPayload {
   targetApplicationId: string;
   key: string;
-  description?: string;
+  description: string;
 }
 
 function createFeatureFlagService({
@@ -119,6 +130,42 @@ function createFeatureFlagService({
     }
 
     return buildListResult(data, totalRecords, pagination);
+  }
+
+  function getEnvironmentIdMatch(environmentMap: Map<string, string>, environmentId: string) {
+    const environmentIdMatch = environmentMap.get(environmentId);
+
+    if (!environmentIdMatch) {
+      throw new ValidationError({
+        message: `Environment with id of ${environmentId} has no matching entry.`,
+      });
+    }
+
+    return environmentIdMatch;
+  }
+
+  function getVariationIdMatch(variationMap: Map<string, string>, variationId: string) {
+    const variationIdMatch = variationMap.get(variationId);
+
+    if (!variationIdMatch) {
+      throw new ValidationError({
+        message: `Source variation with id of ${variationId} has no matching target variation.`,
+      });
+    }
+
+    return variationIdMatch;
+  }
+
+  function getSegmentIdMatch(segmentMap: Map<string, string>, segmentId: string) {
+    const segmentIdMatch = segmentMap.get(segmentId);
+
+    if (!segmentIdMatch) {
+      throw new ValidationError({
+        message: `Source segment with id of ${segmentId} has no matching target segment.`,
+      });
+    }
+
+    return segmentIdMatch;
   }
 
   const service = {
@@ -222,100 +269,247 @@ function createFeatureFlagService({
     },
 
     duplicateFeatureFlag: async (flagId: string, payload: DuplicateFeatureFlagPayload, actorId: string) => {
-      // TODO: Might not need since the createFeatureFlag does the check
-      // await assertCanWrite(actorId, 'application', payload.targetApplicationId);
-
-      const flag = await repositories.featureFlagsRepository.getById(flagId);
-      const [flagVariations, flagEnvironments, flagRules] = await Promise.all([
-        repositories.flagVariationsRepository.list({
-          filters: { flagIds: [flagId] },
+      return withTransaction(async (repos, services) => {
+        let sourceSegments: SegmentsSelect[] = [];
+        let sourceSegmentsRules: RulesSelectJoined[] = [];
+        let targetSegmentsRules: CreateSegmentRulePayload[] = [];
+        let targetFlagRules: CreateFeatureFlagRulePayload[] = [];
+        const sourceFlag = await repos.featureFlagsRepository.getById(flagId);
+        const differentApplications = payload.targetApplicationId !== sourceFlag.applicationId;
+        const [sourceFlagVariations, sourceFlagEnvironments, sourceFlagRules] = await Promise.all([
+          repos.flagVariationsRepository.list({
+            filters: { flagIds: [flagId] },
+            pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+          }),
+          repos.flagEnvironmentsRepository.list({
+            filters: { flagIds: [flagId] },
+            pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+          }),
+          repos.rulesRepository.list({
+            filters: { flagIds: [flagId] },
+            pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+          }),
+        ]);
+        const applicationEnvironments = await repos.environmentsRepository.list({
+          filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, sourceFlag.applicationId])) },
           pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        }),
-        repositories.flagEnvironmentsRepository.list({
-          filters: { flagIds: [flagId] },
-          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        }),
-        repositories.rulesRepository.list({
-          filters: { flagIds: [flagId] },
-          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        }),
-      ]);
-      const applicationEnvironments = await repositories.environmentsRepository.list({
-        filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, flag.applicationId])) },
-        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-      });
-      let segments: SegmentsSelect[] = [];
+        });
+        const [sourceApplicationEnvironments, targetApplicationEnvironments, targetIdBySourceId] =
+          applicationEnvironments.reduce<
+            [Map<string, EnvironmentSelect>, Map<string, EnvironmentSelect>, Map<string, string>]
+          >(
+            (environments, environment) => {
+              if (environment.applicationId === sourceFlag.applicationId) {
+                const targetMatch = environments[1].get(environment.key);
 
-      // Ensure the target application has consistent environment keys with the source application
-      if (payload.targetApplicationId !== flag.applicationId) {
-        const targetApplicationEnvironmentKeys = applicationEnvironments
-          .filter((environment) => environment.applicationId === payload.targetApplicationId)
-          .map((environment) => environment.key);
-        const flagApplicationEnvironmentKeys = applicationEnvironments
-          .filter((environment) => environment.applicationId === flag.applicationId)
-          .map((environment) => environment.key);
+                environments[0].set(environment.key, environment);
 
-        if (!flagApplicationEnvironmentKeys.every((key) => targetApplicationEnvironmentKeys.includes(key))) {
-          throw new ValidationError({
-            message: 'Target application has inconsistent environment keys',
-            detail: 'The target application must have the same unique environment keys as the source application.',
-          });
+                if (targetMatch) {
+                  environments[2].set(environment.id, targetMatch.id);
+                }
+              }
+              if (environment.applicationId === payload.targetApplicationId) {
+                const sourceMatch = environments[0].get(environment.key);
+
+                environments[1].set(environment.key, environment);
+
+                if (sourceMatch) {
+                  environments[2].set(sourceMatch.id, environment.id);
+                }
+              }
+
+              return environments;
+            },
+            [new Map(), new Map(), new Map()],
+          );
+        const variations = sourceFlagVariations.reduce<FeatureFlagVariation<FeatureFlagType>>(
+          (accumulator, variation) => {
+            accumulator[variation.key] = variation.value;
+
+            return accumulator;
+          },
+          {},
+        );
+        const createdTargetFeatureFlag = await services.featureFlagService.createFeatureFlag({
+          actorId,
+          applicationId: payload.targetApplicationId,
+          defaultVariationKey: sourceFlagEnvironments[0].defaultServeKey as string,
+          description: payload.description,
+          enabled: false,
+          key: payload.key,
+          type: sourceFlag.type,
+          variations,
+        });
+        const targetVariations = await services.variationsService.listVariations({
+          filters: { flagIds: [createdTargetFeatureFlag.id] },
+          pagination: { rows: PAGINATION_NO_LIMIT, page: 1 },
+          sort: {
+            field: 'key',
+            direction: ColumnSortingDirection.ASC,
+          },
+        });
+        const targetVariationsByKey = new Map(targetVariations.data.map((variation) => [variation.key, variation.id]));
+        const targetVariationIdBySourceId = new Map<string, string>();
+        const sourceFractionalsById = new Map<string, FractionalValue>();
+        const targetSegmentIdBySourceId = new Map<string, string>();
+
+        sourceFlagRules.forEach((rule) => {
+          if (rule.serveFractionalId) {
+            if (!rule.serveFractional) {
+              throw new ValidationError({
+                message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
+              });
+            }
+            const { type, var: contextVariable, weights } = rule.serveFractional;
+            sourceFractionalsById.set(rule.serveFractionalId, { type, var: contextVariable, weights });
+          }
+        });
+
+        for (const variation of sourceFlagVariations) {
+          const targetVariationId = targetVariationsByKey.get(variation.key);
+
+          if (!targetVariationId) {
+            throw new ValidationError({
+              message: `Source variation with key of ${variation.key} has no matching target variation.`,
+            });
+          }
+
+          targetVariationIdBySourceId.set(variation.id, targetVariationId);
         }
 
-        const ruleSegmentIds = new Set<string>();
+        // Ensure the target application has consistent environment keys with the source application
+        if (differentApplications) {
+          if (
+            sourceApplicationEnvironments.size !== targetApplicationEnvironments.size ||
+            ![...sourceApplicationEnvironments.keys()].every((key) => targetApplicationEnvironments.has(key))
+          ) {
+            throw new ValidationError({
+              message: 'Target application has inconsistent environment keys',
+              detail: 'The target application must have the same unique environment keys as the source application.',
+            });
+          }
 
-        for (const rule of flagRules) {
-          for (const condition of rule.conditions) {
-            if (isSegmentRuleCondition(condition) && condition.segmentId) {
-              ruleSegmentIds.add(condition.segmentId);
+          const ruleSegmentIds = new Set<string>();
+
+          for (const rule of sourceFlagRules) {
+            for (const condition of rule.conditions) {
+              if (isSegmentRuleCondition(condition) && condition.segmentId) {
+                ruleSegmentIds.add(condition.segmentId);
+              }
             }
+          }
+
+          if (ruleSegmentIds.size) {
+            sourceSegments = await repos.segmentsRepository.list({
+              filters: { segmentIds: Array.from(ruleSegmentIds) },
+              pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+            });
+
+            sourceSegmentsRules = await repos.rulesRepository.list({
+              filters: { segmentIds: Array.from(ruleSegmentIds) },
+              pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+            });
           }
         }
 
-        segments = await repositories.segmentsRepository.list({
-          filters: { segmentIds: Array.from(ruleSegmentIds) },
-          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        });
-        const segmentsRules = await repositories.rulesRepository.list({
-          filters: { segmentIds: Array.from(ruleSegmentIds) },
-          pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-        });
-      }
-
-      const variations = flagVariations.reduce<FeatureFlagVariation<FeatureFlagType>>((accumulator, variation) => {
-        accumulator[variation.key] = variation.value;
-
-        return accumulator;
-      }, {});
-
-      // console.log('rules.....', [...segmentsRules, ...flagRules]);
-
-      return withTransaction(async (repos, services) => {
-        await services.featureFlagService.createFeatureFlag({
-          actorId,
-          applicationId: payload.targetApplicationId,
-          defaultVariationKey: flagEnvironments[0].defaultServeKey as string,
-          description: payload.description ?? flag.description,
-          enabled: false,
-          key: payload.key,
-          type: flag.type,
-          variations,
-        });
-
-        if (segments.length) {
-          const segmentsPayload = segments.map((segment) => ({
+        if (sourceSegments.length) {
+          const segmentsPayload = sourceSegments.map((segment) => ({
             applicationId: payload.targetApplicationId,
             key: segment.key,
             description: segment.description,
           }));
+          const createdTargetSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
+          const createdSegmentKeyToId = new Map(createdTargetSegments.map((segment) => [segment.key, segment.id]));
 
-          // TODO: Need to get the return of these created segments and update the segmentRules to match with the segments
-          const createdSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
+          for (const segment of sourceSegments) {
+            const targetSegmentId = createdSegmentKeyToId.get(segment.key);
+            if (!targetSegmentId) {
+              throw new ValidationError({
+                message: `Source segment with key of ${segment.key} has no matching target segment.`,
+              });
+            }
+            targetSegmentIdBySourceId.set(segment.id, targetSegmentId);
+          }
+
+          targetSegmentsRules = sourceSegmentsRules.map((rule) => {
+            if (!rule.segmentKey) {
+              throw new ValidationError({
+                message: `A source segment rule with key of ${rule.key} is missing its segment key`,
+              });
+            }
+
+            const segmentId = createdSegmentKeyToId.get(rule.segmentKey);
+
+            if (!segmentId) {
+              throw new ValidationError({
+                message: `A source segment rule with key of ${rule.key} has an invalid segment key of ${rule.segmentKey}`,
+              });
+            }
+
+            const environmentId = getEnvironmentIdMatch(targetIdBySourceId, rule.environmentId);
+
+            if (!environmentId) {
+              throw new ValidationError({
+                message: `A source segment rule with key of ${rule.key} has an invalid environment id of ${rule.environmentId}`,
+              });
+            }
+
+            return {
+              conditions: rule.conditions,
+              environmentId,
+              key: rule.key,
+              orderPosition: rule.orderPosition,
+              segmentId,
+            };
+          });
         }
 
+        targetFlagRules = sourceFlagRules.map((rule) => {
+          let serve: CreateFractional | undefined;
+          const serveVariationId = rule.serveVariationId
+            ? getVariationIdMatch(targetVariationIdBySourceId, rule.serveVariationId)
+            : null;
+          const conditions = rule.conditions.map((condition) => {
+            if (differentApplications && isSegmentRuleCondition(condition)) {
+              return { ...condition, segmentId: getSegmentIdMatch(targetSegmentIdBySourceId, condition.segmentId) };
+            }
+
+            return condition;
+          });
+
+          if (rule.serveFractionalId) {
+            const fractional = sourceFractionalsById.get(rule.serveFractionalId);
+
+            if (!fractional) {
+              throw new ValidationError({
+                message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
+              });
+            }
+
+            serve = {
+              type: RuleServeType.Fractional,
+              action: RulesServeAction.Create,
+              value: fractional,
+            };
+          }
+
+          return {
+            conditions,
+            flagId: createdTargetFeatureFlag.id,
+            applicationId: payload.targetApplicationId,
+            key: rule.key,
+            environmentId: differentApplications
+              ? getEnvironmentIdMatch(targetIdBySourceId, rule.environmentId)
+              : rule.environmentId,
+            orderPosition: rule.orderPosition,
+            serveFractionalId: null,
+            serveVariationId,
+            serve,
+          };
+        });
+
         // Parse the rules so that the segment rules point to the right newly created segments! If its the same application, just keep the segmentId as is.
-        await services.rulesService.createMany([...segmentsRules, ...flagRules], actorId);
-        // TODO: Create any fractionals
+        await services.rulesService.createMany([...targetSegmentsRules, ...targetFlagRules], actorId);
       });
     },
 
