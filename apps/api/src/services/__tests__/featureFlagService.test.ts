@@ -271,6 +271,113 @@ describe('featureFlagService', () => {
       vi.mocked(mockServices.rulesService.createMany).mockResolvedValue([]);
     });
 
+    it('preserves different environment defaults when copying within the same application', async () => {
+      vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([
+        baseFlagEnvironment,
+        {
+          ...baseFlagEnvironment,
+          environmentId: 'env-2',
+          environmentKey: EnvironmentKey.Production,
+          defaultServeId: baseVariationOff.id,
+          defaultServeKey: baseVariationOff.key,
+        },
+      ]);
+
+      const result = await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(result).toEqual(targetFlag);
+      expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledWith(
+        expect.objectContaining({ defaultVariationKey: 'on', enabled: false }),
+      );
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledTimes(2);
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenNthCalledWith(
+        1,
+        targetFlag.id,
+        baseEnvironment.id,
+        { defaultServeId: targetVariationOn.id },
+        actorId,
+      );
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenNthCalledWith(
+        2,
+        targetFlag.id,
+        'env-2',
+        { defaultServeId: targetVariationOff.id },
+        actorId,
+      );
+    });
+
+    it('matches environment defaults by key when copying to another application', async () => {
+      const sourceProduction = { ...baseEnvironment, id: 'source-prod', key: EnvironmentKey.Production };
+      vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([
+        baseFlagEnvironment,
+        {
+          ...baseFlagEnvironment,
+          environmentId: sourceProduction.id,
+          environmentKey: sourceProduction.key,
+          defaultServeId: baseVariationOff.id,
+          defaultServeKey: baseVariationOff.key,
+        },
+      ]);
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
+        { ...sourceProduction, id: 'target-prod', applicationId: 'target-app' },
+        baseEnvironment,
+        sourceProduction,
+        { ...baseEnvironment, id: 'target-dev', applicationId: 'target-app' },
+      ]);
+
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledTimes(2);
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledWith(
+        targetFlag.id,
+        'target-dev',
+        { defaultServeId: targetVariationOn.id },
+        actorId,
+      );
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledWith(
+        targetFlag.id,
+        'target-prod',
+        { defaultServeId: targetVariationOff.id },
+        actorId,
+      );
+    });
+
+    it('rejects a source flag without an environment default', async () => {
+      vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source feature flag has no environment with a default variation');
+      expect(mockServices.featureFlagService.createFeatureFlag).not.toHaveBeenCalled();
+    });
+
+    it('rejects an environment default that has no source variation', async () => {
+      vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([
+        { ...baseFlagEnvironment, defaultServeId: 'missing' },
+      ]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Source variation with id of missing has no matching target variation.');
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).not.toHaveBeenCalled();
+    });
+
     it('matches variation IDs by key and preserves rules without a variation', async () => {
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
         rule,
