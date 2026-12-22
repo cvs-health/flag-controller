@@ -47,15 +47,17 @@ import patchSegment from '../routes/patch/segments/[segmentId].js';
 import patchVariation from '../routes/patch/variations/[variationId].js';
 import patchVariations from '../routes/patch/variations.js';
 import postApiAuth from '../routes/post/application/[applicationId]/api/auth.js';
-import postApplications from '../routes/post/applications.js';
 import postApplicationEnvironment from '../routes/post/applications/[applicationId]/environment.js';
 import postApplicationFeatureFlag from '../routes/post/applications/[applicationId]/feature-flag.js';
+import postApplications from '../routes/post/applications.js';
+import postCopyRule from '../routes/post/rules/[ruleId]/copy.js';
 import postRules from '../routes/post/rules.js';
 import postSegments from '../routes/post/segments.js';
 import postTeamMembers from '../routes/post/teams/[teamId]/members.js';
 import postVariations from '../routes/post/variations.js';
 
 function registerAllRoutes(fastify: FastifyInstance) {
+  fastify.register(postCopyRule);
   fastify.register(deleteApplication);
   fastify.register(deleteRules);
   fastify.register(deleteTeam);

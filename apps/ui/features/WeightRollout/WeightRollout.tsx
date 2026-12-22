@@ -21,7 +21,8 @@ const ATTRIBUTE_PATTERN = /^\w+(\.\w+)*$/;
 export function WeightRollout({ varValue = '', weights = [], ruleOrderPosition, variations }: WeightRolloutProps) {
   const rolloutWeights = weightsDistributionFromExistingWeights(variations, weights);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [context = '', attribute = ''] = (varValue ?? '').split('.');
+  const [context = '', ...attributeParts] = (varValue ?? '').split('.');
+  const attribute = attributeParts.join('.');
 
   function handleAttributeBlur(event: FocusEvent<HTMLInputElement>) {
     const value = event.target.value.trim();

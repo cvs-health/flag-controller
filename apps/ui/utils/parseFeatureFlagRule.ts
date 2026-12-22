@@ -69,11 +69,13 @@ export function parseFeatureFlagRule(formData: FormData, key: string, index: num
     });
     const attribute = formData.get(`${index}-rule-rollout-attribute`) || '';
     const context = formData.get(`${index}-rule-rollout-context`) || '';
+    const varValue = `${context}${attribute ? `.${attribute}` : ''}`;
+    const isWeightOnly = formData.get(`${ruleId}-fractionalType`) === FractionalType.WeightOnly && !varValue;
     const fractionalBase = {
       type: RuleServeType.Fractional,
       value: {
-        var: `${context}${attribute ? `.${attribute}` : ''}`,
-        type: FractionalType.Contextual,
+        var: isWeightOnly ? null : varValue,
+        type: isWeightOnly ? FractionalType.WeightOnly : FractionalType.Contextual,
         weights,
       },
     };

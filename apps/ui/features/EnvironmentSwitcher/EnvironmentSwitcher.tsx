@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { EnvironmentKey } from 'shared-types';
+import type { Environment } from '../../typings/environments';
 import { startTransition, useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -10,11 +11,6 @@ import type { SwitchEventHandlersParams } from '../../typings/carbon';
 import updateSearchParams from '../../utils/updateSearchParams';
 import { ContentSwitcher, Switch } from '../../components/Carbon';
 import { environmentLabels } from '../../constants/common';
-
-interface Environment {
-  id: string;
-  key: EnvironmentKey;
-}
 
 interface EnvironmentSwitcherProps<T extends Environment> {
   environments: T[];

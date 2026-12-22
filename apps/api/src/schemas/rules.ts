@@ -137,11 +137,12 @@ export const ruleSchema = {
     serveFractional: {
       type: ['object', 'null'],
       properties: {
+        id: fractionalSchema.properties.id,
         var: fractionalSchema.properties.var,
         weights: fractionalSchema.properties.weights,
         type: fractionalSchema.properties.type,
       },
-      required: ['var', 'weights', 'type'],
+      required: ['id', 'var', 'weights', 'type'],
     },
   },
   required: [

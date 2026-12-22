@@ -130,7 +130,7 @@ function createRulesRepository(db: NodePgDatabase) {
       return rule;
     },
 
-    list: async (params: RepositoryListParams<RulesFilters>) => {
+    list: async (params: RepositoryListParams<RulesFilters, null, typeof rules.$inferSelect>) => {
       const conditions = buildListConditions(params.filters);
       const orderBy = getOrderByFromSort(rules, 'orderPosition:asc', params.sort);
       const query = db

@@ -13,16 +13,24 @@ import { RuleConditional, SegmentRuleConditional, type RuleConditionWithId } fro
 
 interface RuleSummary {
   conditions: RuleConditionWithId[];
+  hideLabel?: boolean;
   segments: Map<string, string>;
   serveFractional: Pick<FractionalsTableColumns, 'var' | 'weights'> | null;
   serveVariationId: string | null;
   variations: FlagVariationsTableColumns[];
 }
 
-export function RuleSummary({ conditions, segments, variations, serveVariationId, serveFractional }: RuleSummary) {
+export function RuleSummary({
+  conditions,
+  segments,
+  variations,
+  serveVariationId,
+  serveFractional,
+  hideLabel = false,
+}: RuleSummary) {
   return (
     <div>
-      <span className={classNames('cds--label')}>Summary</span>
+      {!hideLabel && <span className={classNames('cds--label')}>Summary</span>}
       {conditions.map((condition, index) => {
         const standardConditional = index ? RuleConditional.And : RuleConditional.If;
 
