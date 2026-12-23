@@ -18,8 +18,8 @@ import {
 type Condition = ContextRuleCondition | TimeRuleCondition | SegmentRuleCondition;
 type RuleParentIds = Pick<RulesTableColumns, 'flagId' | 'segmentId'>;
 
-type FeatureFlagRule<T extends RuleParentIds> = T & NonNullable<Pick<RuleParentIds, 'flagId'>>;
-type SegmentRule<T extends RuleParentIds> = T & NonNullable<Pick<RuleParentIds, 'segmentId'>>;
+type FeatureFlagRule<T extends RuleParentIds> = T & { flagId: NonNullable<T['flagId']>; segmentId: null };
+type SegmentRule<T extends RuleParentIds> = T & { segmentId: NonNullable<T['segmentId']>; flagId: null };
 
 export function isFeatureFlagRule<T extends RuleParentIds>(rule: T): rule is FeatureFlagRule<T> {
   return rule.flagId !== null && rule.segmentId === null;

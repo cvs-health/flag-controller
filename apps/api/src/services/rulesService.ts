@@ -236,15 +236,20 @@ async function getDuplicateRulesData(
   // All source rules must be the same type and belong to one parent
   let sourceParentIds: Set<string>;
   let sourceKind: RuleType;
+  const featureFlagRules = sourceRules.filter(isFeatureFlagRule);
 
-  if (sourceRules.every(isFeatureFlagRule)) {
+  if (featureFlagRules.length === sourceRules.length) {
     sourceKind = RuleType.FeatureFlag;
-    sourceParentIds = new Set(sourceRules.map((rule) => rule.flagId));
-  } else if (sourceRules.every(isSegmentRule)) {
-    sourceKind = RuleType.Segment;
-    sourceParentIds = new Set(sourceRules.map((rule) => rule.segmentId));
+    sourceParentIds = new Set(featureFlagRules.map((rule) => rule.flagId));
   } else {
-    throw new ValidationError({ message: 'Source rules must belong to the same parent of the target type.' });
+    const segmentRules = sourceRules.filter(isSegmentRule);
+
+    if (segmentRules.length === sourceRules.length) {
+      sourceKind = RuleType.Segment;
+      sourceParentIds = new Set(segmentRules.map((rule) => rule.segmentId));
+    } else {
+      throw new ValidationError({ message: 'Source rules must belong to the same parent of the target type.' });
+    }
   }
 
   const sourceParentId = sourceParentIds.values().next().value;
