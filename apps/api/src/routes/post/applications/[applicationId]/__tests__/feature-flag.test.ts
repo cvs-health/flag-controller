@@ -50,7 +50,7 @@ describe('post/applications/:applicationId/feature-flag', () => {
 
     expect(response.statusCode).toEqual(200);
     expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledExactlyOnceWith({
-      actor: { id: '123', email: 'testuser@email.com' },
+      actorId: '123',
       applicationId: 'test',
       ...newFeatureFlag,
     });

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ContextRuleCondition, FractionalWeight } from 'shared-types';
+import type { ContextRuleCondition, FractionalWeight, SegmentRuleCondition } from 'shared-types';
 import {
   ActionType,
   Clause,
@@ -9,6 +9,7 @@ import {
   FeatureFlagType,
   FieldErrorCode,
   FractionalType,
+  LOCAL_IDENTITY_MODES,
   Operator,
   RuleConditionType,
   RuleConditionValueType,
@@ -18,12 +19,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RulesCreate, RulesUpdate } from 'repositories/rulesRepository.js';
-import type { RulesService } from '../rulesService.js';
+import createRulesService, { type RulesService } from '../rulesService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
 import { ForbiddenError, ValidationError } from '../../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { RulesServeAction } from 'services/rulesService.js';
-import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMemberError } from 'test/testUtils.js';
+import {
+  createServiceWithMocks,
+  mockAssertCanWrite,
+  mockRepositories,
+  mockServices,
+  notAMemberError,
+} from 'test/testUtils.js';
 import { user } from 'test/setup.js';
 
 describe('createRulesService', () => {
@@ -128,6 +135,179 @@ describe('createRulesService', () => {
     vi.mocked(mockRepositories.segmentsRepository.getById).mockResolvedValue(segment);
     vi.mocked(mockRepositories.logsRepository.create).mockResolvedValue(logEntry);
     service = createServiceWithMocks.rules;
+  });
+
+  describe('duplicateManyRules', () => {
+    const segmentRule = { ...rule, flagId: null, flagKey: null, segmentId: segment.id, segmentKey: segment.key };
+    const targetSegment = { ...segment, id: 'target-segment' };
+    const sourceEnvironment = {
+      id: 'env-1',
+      applicationId: 'app-1',
+      key: EnvironmentKey.Development,
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+    };
+    const targetEnvironment = { ...sourceEnvironment, id: 'target-env' };
+    const payload = {
+      sourceRulesIds: [segmentRule.id],
+      targetRulesParentId: targetSegment.id,
+    };
+
+    beforeEach(() => {
+      vi.mocked(mockServices.rulesService.createMany).mockReset();
+      vi.mocked(mockServices.rulesService.createMany).mockResolvedValue([segmentRule]);
+      vi.mocked(mockRepositories.rulesRepository.getById).mockResolvedValue(segmentRule);
+      vi.mocked(mockRepositories.segmentsRepository.getById).mockImplementation(async (id) =>
+        id === targetSegment.id ? targetSegment : segment,
+      );
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([sourceEnvironment, targetEnvironment]);
+      service = createRulesService({
+        repositories: mockRepositories,
+        services: mockServices,
+        withTransaction: (fn) => fn(mockRepositories, mockServices),
+        identityModes: LOCAL_IDENTITY_MODES,
+      });
+    });
+
+    it('creates copied segment rules and returns the created rules', async () => {
+      const result = await service.duplicateManyRules(payload, user.id);
+
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
+        [
+          {
+            conditions: [],
+            environmentId: 'target-env',
+            key: rule.key,
+            orderPosition: 1,
+            segmentId: 'target-segment',
+          },
+        ],
+        user.id,
+      );
+      expect(result).toEqual([segmentRule]);
+    });
+
+    it('rejects source rules from different segments', async () => {
+      vi.mocked(mockRepositories.rulesRepository.getById).mockImplementation(async (id) =>
+        id === segmentRule.id ? segmentRule : { ...segmentRule, id, segmentId: 'another-segment' },
+      );
+
+      await expect(
+        service.duplicateManyRules({ ...payload, sourceRulesIds: [segmentRule.id, 'another-rule'] }, user.id),
+      ).rejects.toThrow('Source rules must belong to the same parent of the target type.');
+      expect(mockServices.rulesService.createMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects when a source environment has no target match', async () => {
+      vi.mocked(mockRepositories.environmentsRepository.list)
+        .mockResolvedValueOnce([sourceEnvironment])
+        .mockResolvedValueOnce([]);
+
+      await expect(service.duplicateManyRules(payload, user.id)).rejects.toThrow(
+        'Environment with id of env-1 has no matching entry.',
+      );
+      expect(mockServices.rulesService.createMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects when a source environment is missing', async () => {
+      vi.mocked(mockRepositories.environmentsRepository.list)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([targetEnvironment]);
+
+      await expect(service.duplicateManyRules(payload, user.id)).rejects.toThrow(
+        'Environment with id of env-1 has no matching entry.',
+      );
+      expect(mockServices.rulesService.createMany).not.toHaveBeenCalled();
+    });
+
+    it('handles duplications across across applications', async () => {
+      const targetFlag = { ...featureFlag, id: 'target-flag', applicationId: 'app-2' };
+      const targetVariation = { ...variation, id: 'target-variation', flagId: targetFlag.id };
+      const sourceSegment = { ...segment, id: 'source-segment' };
+      const targetSegment = { ...segment, id: 'target-segment', applicationId: targetFlag.applicationId };
+      const targetEnvironment = { ...sourceEnvironment, id: 'target-env', applicationId: targetFlag.applicationId };
+      const condition = {
+        clause: Clause.If,
+        operator: Operator.In,
+        segmentId: sourceSegment.id,
+        type: RuleConditionType.Segment,
+      } as SegmentRuleCondition;
+      const sourceFractional = {
+        ...fractional,
+        id: 'source-fractional',
+        weights: [[variation.id, 100]] as FractionalWeight[],
+      };
+      const sourceRules = [
+        { ...rule, id: 'rule-with-variation', conditions: [condition] },
+        {
+          ...rule,
+          id: 'rule-with-fractional',
+          conditions: [condition],
+          serveVariationId: null,
+          serveVariationKey: null,
+          serveFractionalId: sourceFractional.id,
+          serveFractional: sourceFractional,
+        },
+      ];
+
+      vi.mocked(mockRepositories.rulesRepository.getById)
+        .mockResolvedValueOnce(sourceRules[0])
+        .mockResolvedValueOnce(sourceRules[1]);
+      vi.mocked(mockRepositories.featureFlagsRepository.getById)
+        .mockResolvedValueOnce(featureFlag)
+        .mockResolvedValueOnce(targetFlag);
+      vi.mocked(mockRepositories.environmentsRepository.list)
+        .mockResolvedValueOnce([sourceEnvironment])
+        .mockResolvedValueOnce([targetEnvironment]);
+      vi.mocked(mockRepositories.flagVariationsRepository.list).mockResolvedValue([variation, targetVariation]);
+      vi.mocked(mockRepositories.segmentsRepository.list)
+        .mockResolvedValueOnce([sourceSegment])
+        .mockResolvedValueOnce([targetSegment]);
+
+      await service.duplicateManyRules(
+        { sourceRulesIds: sourceRules.map(({ id }) => id), targetRulesParentId: targetFlag.id },
+        user.id,
+      );
+
+      expect(mockServices.rulesService.createMany).toHaveBeenCalledExactlyOnceWith(
+        [
+          {
+            applicationId: targetFlag.applicationId,
+            conditions: [{ ...condition, segmentId: targetSegment.id }],
+            environmentId: targetEnvironment.id,
+            flagId: targetFlag.id,
+            key: rule.key,
+            orderPosition: rule.orderPosition,
+            serveFractionalId: null,
+            serveVariationId: targetVariation.id,
+            serve: undefined,
+          },
+          {
+            applicationId: targetFlag.applicationId,
+            conditions: [{ ...condition, segmentId: targetSegment.id }],
+            environmentId: targetEnvironment.id,
+            flagId: targetFlag.id,
+            key: rule.key,
+            orderPosition: rule.orderPosition,
+            serveFractionalId: null,
+            serveVariationId: null,
+            serve: {
+              type: RuleServeType.Fractional,
+              action: RulesServeAction.Create,
+              value: {
+                deletedAt: null,
+                createdAt: new Date('2024-01-01T00:00:00Z'),
+                type: FractionalType.Contextual,
+                updatedAt: new Date('2024-01-01T00:00:00Z'),
+                var: 'version',
+                weights: [[targetVariation.id, 100]],
+              },
+            },
+          },
+        ],
+        user.id,
+      );
+    });
   });
 
   describe('listRules', () => {
@@ -643,9 +823,15 @@ describe('createRulesService', () => {
 
       await service.duplicateRule(payload, user.id);
 
-      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ orderPosition: 0 }),
-      );
+      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith({
+        conditions: rule.conditions,
+        environmentId: payload.toEnvironmentId,
+        flagId: rule.flagId,
+        key: payload.newRuleKey,
+        orderPosition: 0,
+        serveFractionalId: null,
+        serveVariationId: rule.serveVariationId,
+      });
     });
 
     it('copies the fractional when duplicating a rule that serves a fractional', async () => {
@@ -670,12 +856,15 @@ describe('createRulesService', () => {
         var: fractional.var,
         weights: fractional.weights,
       });
-      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({
-          serveFractionalId: fractional.id,
-          serveVariationId: null,
-        }),
-      );
+      expect(mockRepositories.rulesRepository.create).toHaveBeenCalledExactlyOnceWith({
+        conditions: fractionalRule.conditions,
+        environmentId: payload.toEnvironmentId,
+        flagId: fractionalRule.flagId,
+        key: payload.newRuleKey,
+        orderPosition: 0,
+        serveFractionalId: fractional.id,
+        serveVariationId: null,
+      });
     });
 
     it('rejects a rule that does not belong to a feature flag', async () => {

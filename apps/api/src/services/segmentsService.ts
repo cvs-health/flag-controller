@@ -12,10 +12,16 @@ import listParamsSortToString from 'utils/listParamsSortToString.js';
 import buildListResult from 'utils/buildListResult.js';
 
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
-import { ConflictError, NotFoundError } from '../errors/AppError.js';
+import { ConflictError, NotFoundError, ValidationError } from '../errors/AppError.js';
 import { ActionType, FieldErrorCode, SubjectType } from 'shared-types';
+import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
 
 export type SegmentsService = ReturnType<typeof createSegmentsService>;
+
+export interface DuplicateManySegmentsPayload {
+  sourceSegmentIds: string[];
+  targetApplicationId: string;
+}
 
 function createSegmentsService({ repositories, withTransaction, services }: ServiceDependencies<'segmentsService'>) {
   async function listSegments(
@@ -122,6 +128,81 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
         await Promise.all(logEntries.map((logEntry) => repos.logsRepository.create(logEntry)));
 
         return segments;
+      });
+    },
+    duplicateManySegments: async (payload: DuplicateManySegmentsPayload, actorId: string) => {
+      const sourceIds = Array.from(new Set(payload.sourceSegmentIds));
+
+      if (!sourceIds.length) {
+        return new Map<string, string>();
+      }
+
+      return withTransaction(async (repos, services) => {
+        const [sourceSegments, sourceSegmentsRules] = await Promise.all([
+          repos.segmentsRepository.list({
+            filters: { segmentIds: sourceIds },
+            pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+          }),
+          repos.rulesRepository.list({
+            filters: { segmentIds: sourceIds },
+            pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+          }),
+        ]);
+        const sourceSegmentIds = new Set(sourceSegments.map((segment) => segment.id));
+
+        for (const id of sourceIds) {
+          if (!sourceSegmentIds.has(id)) {
+            throw new ValidationError({
+              message: `Source segment with id of ${id} has no matching target segment.`,
+            });
+          }
+        }
+
+        const segmentsPayload = sourceSegments.map((segment) => ({
+          applicationId: payload.targetApplicationId,
+          key: segment.key,
+          description: segment.description,
+        }));
+        const createdTargetSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
+        const createdSegmentKeyToId = new Map(createdTargetSegments.map((segment) => [segment.key, segment.id]));
+        const targetSegmentIdBySourceId = new Map<string, string>();
+
+        for (const segment of sourceSegments) {
+          const targetSegmentId = createdSegmentKeyToId.get(segment.key);
+
+          if (!targetSegmentId) {
+            throw new ValidationError({
+              message: `Source segment with key of ${segment.key} has no matching target segment.`,
+            });
+          }
+
+          targetSegmentIdBySourceId.set(segment.id, targetSegmentId);
+        }
+
+        for (const segment of sourceSegments) {
+          const sourceRulesIds = sourceSegmentsRules
+            .filter((rule) => rule.segmentId === segment.id)
+            .map((rule) => rule.id);
+
+          if (sourceRulesIds.length) {
+            const targetSegmentId = targetSegmentIdBySourceId.get(segment.id);
+            if (!targetSegmentId) {
+              throw new ValidationError({
+                message: `Source segment with key of ${segment.key} has no matching target segment.`,
+              });
+            }
+
+            await services.rulesService.duplicateManyRules(
+              {
+                sourceRulesIds,
+                targetRulesParentId: targetSegmentId,
+              },
+              actorId,
+            );
+          }
+        }
+
+        return createdTargetSegments;
       });
     },
     listSegments,
