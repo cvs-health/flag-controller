@@ -178,13 +178,14 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
-        before: async (_user, ctx) =>
-          assertCanSignUp(authConfig.identity.modes, async () =>
-            ctx
-              ? (await getCurrentAdapter(ctx.context.adapter)).count({ model: 'user' })
-              : createRepositories(db).usersRepository.count(),
-          ),
+        before: async (_user, ctx) => {
+          // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
+          const adapter = ctx && (await getCurrentAdapter(ctx.context.adapter));
+          const userCount = adapter
+            ? await adapter.count({ model: 'user' })
+            : await createRepositories(db).usersRepository.count();
+          assertCanSignUp(authConfig.identity.modes, userCount);
+        },
         after: async (user) => {
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;

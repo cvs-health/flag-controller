@@ -58,9 +58,9 @@ export function assertAuthPathLocallyManaged(modes: IdentityModes, path: string)
  * With external users, sign-in can't create an account, except the first one: it sets up a new deployment and owns
  * its organization. Better Auth sends a refused sign-in back to the login page with this code.
  */
-export async function assertCanSignUp(modes: IdentityModes, countUsers: () => Promise<number>) {
+export function assertCanSignUp(modes: IdentityModes, userCount: number) {
   // shortcut: two first sign-ins at the same moment can both get in; fine for a one-time setup, lock if it matters.
-  if (modes.users === IdentityMode.External && (await countUsers()) > 0) {
+  if (modes.users === IdentityMode.External && userCount > 0) {
     throw new APIError('FORBIDDEN', { code: ErrorCode.IdentityManaged, message: IDENTITY_MANAGED_DETAILS.users });
   }
 }
