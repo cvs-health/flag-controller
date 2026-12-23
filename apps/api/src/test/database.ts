@@ -27,24 +27,28 @@ export async function createTestDatabase() {
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const pool = new pg.Pool({ connectionString: url.href });
-  await migrate(drizzle(pool), { migrationsFolder: resolve(import.meta.dirname, '../../drizzle') });
-
-  return {
-    url: url.href,
-    pool,
-    /** End every pool on the database first. */
-    drop: async () => {
-      await pool.end();
-      // pool.end() resolves before the sockets close, and terminating one still closing is an uncaught error.
-      for (let attempt = 0; attempt < 100; attempt++) {
-        const { rows } = await admin.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [name]);
-        if (!rows.length) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50));
+  /** End every pool on the database first. */
+  const drop = async () => {
+    await pool.end();
+    // pool.end() resolves before the sockets close, and terminating one still closing is an uncaught error.
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const { rows } = await admin.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [name]);
+      if (!rows.length) {
+        break;
       }
-      await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
-      await admin.end();
-    },
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
+    await admin.end();
   };
+
+  try {
+    await migrate(drizzle(pool), { migrationsFolder: resolve(import.meta.dirname, '../../drizzle') });
+  } catch (error) {
+    // Rethrow the migration error even if cleanup fails, and still close the admin client then.
+    await drop().catch(() => admin.end().catch(() => undefined));
+    throw error;
+  }
+
+  return { url: url.href, pool, drop };
 }
