@@ -220,7 +220,7 @@ export const auth = betterAuth({
           }
           // SSO sign-in finds the user by this subject, the same one their SCIM resource carries.
           const externalId = ctx.body?.externalId;
-          return typeof externalId === 'string' ? { data: { ...user, externalId } } : undefined;
+          return typeof externalId === 'string' && externalId ? { data: { ...user, externalId } } : undefined;
         },
         after: async (user) => {
           const repositories = createRepositories(db);
