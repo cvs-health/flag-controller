@@ -322,12 +322,15 @@ describe('auth with identity modes', () => {
     ).resolves.toEqual({ data: { ...user, externalId: 'oid-1' } });
   });
 
-  it('creates a SCIM user without a subject when the directory sends no externalId', async () => {
-    const { databaseHooks } = (await loadAuth({})).options;
-    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+  it.each([{}, { externalId: '' }])(
+    'creates a SCIM user without a subject when the directory sends %o',
+    async (body) => {
+      const { databaseHooks } = (await loadAuth({})).options;
+      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
 
-    await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body: {} })).resolves.toBeUndefined();
-  });
+      await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body })).resolves.toBeUndefined();
+    },
+  );
 
   it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {
     const { databaseHooks } = (await loadAuth({})).options;
