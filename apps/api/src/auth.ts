@@ -5,6 +5,7 @@ import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { APIError } from 'better-auth/api';
 import { sso } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
+import { getCurrentAdapter } from '@better-auth/core/context';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
 import { eq } from 'drizzle-orm';
@@ -169,7 +170,13 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async () => assertCanSignUp(authConfig.identity.modes, createRepositories(db).usersRepository.count),
+        // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
+        before: async (_user, ctx) =>
+          assertCanSignUp(authConfig.identity.modes, async () =>
+            ctx
+              ? (await getCurrentAdapter(ctx.context.adapter)).count({ model: 'user' })
+              : createRepositories(db).usersRepository.count(),
+          ),
         after: async (user) => {
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;

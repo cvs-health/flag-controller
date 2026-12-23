@@ -280,14 +280,30 @@ describe('auth with identity modes', () => {
     const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
     mockRepositories.usersRepository.count.mockResolvedValueOnce(0);
 
-    await expect(databaseHooks.user.create.before()).resolves.toBeUndefined();
+    await expect(databaseHooks.user.create.before(user, null)).resolves.toBeUndefined();
   });
 
   it('refuses a later sign-up when users are external', async () => {
     const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
     mockRepositories.usersRepository.count.mockResolvedValueOnce(1);
 
-    await expect(databaseHooks.user.create.before()).rejects.toMatchObject({ body: { code: 'IDENTITY_MANAGED' } });
+    await expect(databaseHooks.user.create.before(user, null)).rejects.toMatchObject({
+      body: { code: 'IDENTITY_MANAGED' },
+    });
+  });
+
+  it('counts users through the active transaction during sign-in', async () => {
+    const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
+    const { runWithAdapter } = await import('@better-auth/core/context');
+    const transaction = { count: vi.fn().mockResolvedValue(1) };
+    const ctx = { context: { adapter: { count: vi.fn() } } };
+
+    await expect(
+      runWithAdapter(transaction as never, () => databaseHooks.user.create.before(user, ctx as never)),
+    ).rejects.toMatchObject({ body: { code: 'IDENTITY_MANAGED' } });
+    expect(transaction.count).toHaveBeenCalledWith({ model: 'user' });
+    expect(ctx.context.adapter.count).not.toHaveBeenCalled();
+    expect(mockRepositories.usersRepository.count).not.toHaveBeenCalled();
   });
 
   it.each([
