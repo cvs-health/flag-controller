@@ -268,7 +268,40 @@ The checks live in `src/utils/identityModes.ts`. The team and application servic
 | `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
 
-An external mode also needs a provisioning source (SCIM or the bulk endpoint) for that entity, listed in `PROVISIONED_ENTITIES` in `src/utils/identityModes.ts`. None exists yet, so startup fails on any external mode and names the variable. SSO sign-in isn't a provisioning source.
+An external mode also needs a configured provisioning source for that entity, or startup fails and names the variable. `provisionedEntities` in `src/utils/identityModes.ts` lists them:
+
+| Source | Provisions |
+| --- | --- |
+| SCIM (`SCIM_BEARER_TOKEN`) | users |
+
+SSO sign-in isn't a provisioning source.
+
+#### SCIM provisioning
+
+Setting `SCIM_BEARER_TOKEN` (at least 32 characters, for example `openssl rand -base64 48`) turns on SCIM 2.0 at `/api/auth/scim/v2`, using the Better Auth SCIM plugin. `SCIM_CONNECTION_ID` names the connection (default `scim`). Without the token the path returns 404.
+
+Configure the directory with:
+
+- **Base URL:** `https://<host>/api/auth/scim/v2`
+- **Authentication:** the bearer token
+- **externalId:** the same subject SSO sign-in uses, for example `oid` for Entra ID
+
+**Sign in first.** The first account owns the organization, so SCIM refuses to create users with `409` until someone has signed in. With `IDENTITY_USERS_MODE=external`, that first sign-in is still allowed, and after it only accounts the directory created can sign in.
+
+**One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one, which joins the default organization like any new user, and stores the `externalId` as its `external_id`. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account. The `externalId` is copied only when the user is created, so the directory must send it in the create request. A later change to it doesn't reach `users.external_id`.
+
+**Deactivation.** Setting `active=false`, or deleting the user, ends their sessions and sets `users.deactivated_at`, and sign-in then refuses them with `user_deactivated`. Setting `active=true` clears it. Users are never deleted, because audit rows point at them.
+
+**Audit.** Provisioning, deactivating and reactivating a user each write an audit row with the actor `system:scim:<SCIM_CONNECTION_ID>`. Provisioning is recorded once per user and connection, whether SCIM created the account or linked an existing one.
+
+Groups are accepted and stored, but don't map to teams yet.
+
+SCIM requests skip the sign-up refusal in `user.create.before` in `src/auth.ts`. User linking is in `src/utils/scimUser.ts`, and `src/routes/scim.ts` forwards SCIM writes, including `application/scim+json` bodies, to Better Auth.
+
+- [better-auth SCIM plugin](https://www.better-auth.com/docs/plugins/scim)
+- [RFC 7643 (SCIM schema)](https://www.rfc-editor.org/rfc/rfc7643) and [RFC 7644 (SCIM protocol)](https://www.rfc-editor.org/rfc/rfc7644)
+- [Entra ID SCIM provisioning](https://learn.microsoft.com/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
+- [Okta SCIM](https://developer.okta.com/docs/concepts/scim/)
 
 #### Auth route handler (passthrough to better-auth)
 
@@ -281,6 +314,7 @@ An external mode also needs a provisioning source (SCIM or the bulk endpoint) fo
 This handler is registered as a catch-all on both GET and POST:
 - `GET /api/auth/*` — `src/routes/get/api/auth.ts`
 - `POST /api/auth/*` — `src/routes/post/api/auth.ts`
+- `POST`, `PUT`, `PATCH` and `DELETE /api/auth/scim/*` — `src/routes/scim.ts`
 
 #### Session validation hook (pre-validation)
 

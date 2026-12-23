@@ -238,3 +238,60 @@ describe('identity config', () => {
     await expect(initializeAuthConfig()).rejects.toThrow(message);
   });
 });
+
+describe('SCIM config', () => {
+  const token = 'vJ7kQ2mN9pR4sT1wX6yZ3aB8cD5eF0gH2iK7lM4nO9pQ';
+
+  async function readScim() {
+    return (await initializeAuthConfig()).scim;
+  }
+
+  it('is off when SCIM_BEARER_TOKEN is unset', async () => {
+    expect(await readScim()).toBeUndefined();
+  });
+
+  it('names the connection scim by default', async () => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+
+    expect(await readScim()).toEqual({ token, connectionId: 'scim' });
+  });
+
+  it('reads SCIM_CONNECTION_ID', async () => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv('SCIM_CONNECTION_ID', 'entra-contoso');
+
+    expect((await readScim())?.connectionId).toBe('entra-contoso');
+  });
+
+  it('is a provisioning source for IDENTITY_USERS_MODE=external', async () => {
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+    vi.stubEnv('IDENTITY_USERS_MODE', 'external');
+
+    await expect(initializeAuthConfig()).resolves.toBeDefined();
+  });
+
+  it.each(['IDENTITY_TEAMS_MODE', 'IDENTITY_APPLICATIONS_MODE'])(
+    'is not a provisioning source for %s=external',
+    async (name) => {
+      vi.stubEnv('SCIM_BEARER_TOKEN', token);
+      vi.stubEnv(name, 'external');
+
+      await expect(initializeAuthConfig()).rejects.toThrow(`${name}=external needs a provisioning source`);
+    },
+  );
+
+  it.each([
+    [
+      { SCIM_BEARER_TOKEN: 'too-short-0123456789' },
+      'SCIM_BEARER_TOKEN must be at least 32 characters, got 20. Generate one with: openssl rand -base64 48',
+    ],
+    [
+      { SCIM_BEARER_TOKEN: token, SCIM_CONNECTION_ID: 'Entra Contoso' },
+      'SCIM_CONNECTION_ID may only contain lowercase letters, numbers and hyphens, got "Entra Contoso"',
+    ],
+  ])('fails startup on %o', async (env, message) => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+
+    await expect(initializeAuthConfig()).rejects.toThrow(message);
+  });
+});

@@ -48,8 +48,11 @@ export function getSignInRestriction(
 }
 
 /** Finds users by the IdP subject only, never by email. */
-export function createResolveSsoUser(sso: SsoConfig) {
-  return (async (input, { database }) => {
+export function createResolveSsoUser(
+  sso: SsoConfig,
+  findUserByExternalId: (externalId: string) => Promise<{ id: string } | null>,
+) {
+  return (async (input) => {
     if (input.protocol !== 'oidc') {
       return { action: 'reject', code: SignInErrorCode.ProtocolNotSupported };
     }
@@ -69,10 +72,7 @@ export function createResolveSsoUser(sso: SsoConfig) {
       };
     }
 
-    const user = await database.findOne<{ id: string }>({
-      model: 'user',
-      where: [{ field: 'externalId', value: externalId }],
-    });
+    const user = await findUserByExternalId(externalId);
 
     // No match: Better Auth creates the user and provisionUser stores the external id.
     return user ? { action: 'link', userId: user.id, profile: 'update' } : { action: 'continue' };

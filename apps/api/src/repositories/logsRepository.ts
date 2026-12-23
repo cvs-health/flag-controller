@@ -2,7 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, count, countDistinct, eq, gte, ilike, inArray, lte, or, type SQL, type SQLWrapper } from 'drizzle-orm';
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
 import type { ActionType, SubjectType } from 'shared-types';
 
 import getOrderByFromSort from 'utils/getOrderByFromSort.js';
@@ -61,6 +74,24 @@ function createLogsRepository(db: NodePgDatabase) {
       if (entries.length === 0) return [];
 
       return await db.insert(logs).values(entries).returning(ALL_TABLE_COLUMNS);
+    },
+    /** For entries with no application; the null application_id lets logs_application_id_subject_id_idx serve it. */
+    existsWithoutApplication: async (entry: Pick<LogInsert, 'action' | 'actorId' | 'subjectId' | 'subjectType'>) => {
+      const [row] = await db
+        .select({ id: logs.id })
+        .from(logs)
+        .where(
+          and(
+            isNull(logs.applicationId),
+            eq(logs.subjectId, entry.subjectId),
+            eq(logs.subjectType, entry.subjectType),
+            eq(logs.action, entry.action),
+            eq(logs.actorId, entry.actorId),
+          ),
+        )
+        .limit(1);
+
+      return Boolean(row);
     },
 
     count: async (filters?: LogsListFilters) => {

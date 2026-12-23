@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, inArray, count, eq } from 'drizzle-orm';
+import { and, inArray, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { RepositoryListParams } from '../types/repositories.js';
 
 import { teamMembers, users } from 'db/schema/auth.js';
@@ -64,6 +64,37 @@ function createUsersRepository(db: NodePgDatabase) {
       const [result = { count: 0 }] = await query;
 
       return result.count;
+    },
+    findByExternalId: async (externalId: string) => {
+      const [user = null] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.externalId, externalId))
+        .limit(1);
+
+      return user;
+    },
+    setExternalId: async (userId: string, externalId: string) => {
+      await db.update(users).set({ externalId }).where(eq(users.id, userId));
+    },
+    isDeactivated: async (userId: string) => {
+      const [user] = await db
+        .select({ deactivatedAt: users.deactivatedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      return Boolean(user?.deactivatedAt);
+    },
+    /** Returns the user only when this call changed their state. */
+    setDeactivated: async (userId: string, deactivated: boolean) => {
+      const [user = null] = await db
+        .update(users)
+        .set({ deactivatedAt: deactivated ? sql`now()` : null })
+        .where(and(eq(users.id, userId), deactivated ? isNull(users.deactivatedAt) : isNotNull(users.deactivatedAt)))
+        .returning({ id: users.id, email: users.email });
+
+      return user;
     },
   };
 }

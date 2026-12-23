@@ -31,6 +31,12 @@ This directory defines the standard way to write tests in the API project.
 - Do not mock service-layer helpers in repository tests.
 - Repositories don't manage transactions, so do not assert on transaction specifics or calls.
 
+4. Database tests
+
+- For behavior only Postgres can show (transaction rollback, concurrent writes), wrap the suite in `describeWithDatabase` from `test/database.js`.
+- They run only when `TEST_DATABASE_URL` is set to a server the tests may create databases on, for example `postgres://user:password@localhost:5432/postgres`, and are skipped otherwise. CI doesn't set it.
+- `createTestDatabase()` creates and migrates a database for the file; call its `drop()` in `afterAll`.
+
 ## Standard Setup
 
 No explicit setup helper is required in tests.

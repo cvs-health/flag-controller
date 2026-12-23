@@ -22,6 +22,20 @@
       "when": 1796752295276,
       "tag": "0002_woozy_retro_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798044095119,
+      "tag": "0003_steady_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798044110716,
+      "tag": "0004_charming_hulk",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
 import classNames from 'classnames';
-import { ErrorCode, IDENTITY_MANAGED_DETAILS, SignInErrorCode } from 'shared-types';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, SignInErrorCode, USER_DEACTIVATED_DETAIL } from 'shared-types';
 
 import styles from './LoginForm.module.scss';
 import useGetApiConfigQuery from '../../api/queries/useGetApiConfigQuery';
@@ -39,6 +39,7 @@ const signInErrorMessages: Record<string, string> = {
     'Your identity provider did not send an account identifier. Contact your administrator.',
   [SignInErrorCode.ProtocolNotSupported]:
     'Your identity provider uses a sign-in protocol this deployment does not support. Contact your administrator.',
+  [SignInErrorCode.UserDeactivated]: `${USER_DEACTIVATED_DETAIL} Contact your administrator.`,
   [ErrorCode.IdentityManaged]: `${IDENTITY_MANAGED_DETAILS.users} Contact your administrator.`,
   // Better Auth's own code: SSO sends it with spaces, the GitHub callback with underscores.
   'account not linked': accountNotLinked,

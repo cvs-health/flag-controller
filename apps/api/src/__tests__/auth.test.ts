@@ -24,10 +24,10 @@ vi.mock('../utils/createRepositories.js', () => ({
   })),
 }));
 
-// No provisioning source exists yet, so stand one in for the external-mode hooks.
+// Stand in a provisioning source for every entity, so the hooks can be tested under each external mode.
 vi.mock('../utils/identityModes.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/identityModes.js')>()),
-  PROVISIONED_ENTITIES: new Set(['users', 'teams', 'applications']),
+  provisionedEntities: () => new Set(['users', 'teams', 'applications']),
 }));
 
 vi.mock('../services/organizationsService.js', () => ({
@@ -102,20 +102,25 @@ describe('auth database hooks', () => {
 
       expect(result).toEqual({ data: { ...updatedSession, activeOrganizationId: null } });
     });
+
+    it('refuses a session for a user the directory deactivated', async () => {
+      mockRepositories.usersRepository.isDeactivated.mockResolvedValueOnce(true);
+
+      await expect(hooks.session.create.before(session)).rejects.toMatchObject({
+        statusCode: 403,
+        body: { code: 'user_deactivated', message: 'Your account has been deactivated.' },
+      });
+    });
   });
 
   describe('session create after hook', () => {
-    function hookContext(organization: { id: string } | null) {
-      return {
-        context: {
-          adapter: { findOne: vi.fn().mockResolvedValue(organization) },
-          internalAdapter: { updateSession: vi.fn() },
-        },
-      };
+    function hookContext() {
+      return { context: { internalAdapter: { updateSession: vi.fn() } } };
     }
 
     it("sets the default organization on the first user's session once it exists", async () => {
-      const ctx = hookContext({ id: 'org-1' });
+      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+      const ctx = hookContext();
 
       await hooks.session.create.after({ ...session, token: 'token-1' }, ctx as never);
 
@@ -125,11 +130,11 @@ describe('auth database hooks', () => {
     });
 
     it('leaves a session that already has an active organization alone', async () => {
-      const ctx = hookContext({ id: 'org-1' });
+      const ctx = hookContext();
 
       await hooks.session.create.after({ ...session, activeOrganizationId: 'org-1' }, ctx as never);
 
-      expect(ctx.context.adapter.findOne).not.toHaveBeenCalled();
+      expect(mocks.getBySlug).not.toHaveBeenCalled();
       expect(ctx.context.internalAdapter.updateSession).not.toHaveBeenCalled();
     });
   });
@@ -307,18 +312,34 @@ describe('auth with identity modes', () => {
     });
   });
 
-  it('counts users through the active transaction during sign-in', async () => {
+  it('lets SCIM create users when users are external', async () => {
     const { databaseHooks } = (await loadAuth({ IDENTITY_USERS_MODE: 'external' })).options;
-    const { runWithAdapter } = await import('@better-auth/core/context');
-    const transaction = { count: vi.fn().mockResolvedValue(1) };
-    const ctx = { context: { adapter: { count: vi.fn() } } };
+    mockRepositories.usersRepository.count.mockResolvedValue(1);
+    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
 
     await expect(
-      runWithAdapter(transaction as never, () => databaseHooks.user.create.before(user, ctx as never)),
-    ).rejects.toMatchObject({ body: { code: 'IDENTITY_MANAGED' } });
-    expect(transaction.count).toHaveBeenCalledWith({ model: 'user' });
-    expect(ctx.context.adapter.count).not.toHaveBeenCalled();
-    expect(mockRepositories.usersRepository.count).not.toHaveBeenCalled();
+      databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body: { externalId: 'oid-1' } }),
+    ).resolves.toEqual({ data: { ...user, externalId: 'oid-1' } });
+  });
+
+  it.each([{}, { externalId: '' }])(
+    'creates a SCIM user without a subject when the directory sends %o',
+    async (body) => {
+      const { databaseHooks } = (await loadAuth({})).options;
+      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+
+      await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body })).resolves.toBeUndefined();
+    },
+  );
+
+  it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {
+    const { databaseHooks } = (await loadAuth({})).options;
+    mocks.getBySlug.mockResolvedValue(null);
+
+    await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users' })).rejects.toMatchObject({
+      statusCode: 409,
+      body: { detail: expect.stringContaining('Sign in to Flag Controller once') },
+    });
   });
 
   it.each([
