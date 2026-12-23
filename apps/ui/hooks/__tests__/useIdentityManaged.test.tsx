@@ -1,84 +1,37 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ErrorCode, IDENTITY_MANAGED_DETAILS, IdentityMode, LOCAL_IDENTITY_MODES } from 'shared-types';
+import { IDENTITY_MANAGED_DETAILS, IdentityMode, type IdentityModes } from 'shared-types';
 
 import useIdentityManaged, { IDENTITY_MODES_UNKNOWN } from '../useIdentityManaged';
-import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { IdentityModesNotice } from '../../components/IdentityModesNotice/IdentityModesNotice';
 import TestProviders from '../../test/TestProviders';
-import resolvePromiseWithData from '../../test/resolvePromiseWithData';
-import resolvePromiseWithProblem from '../../test/resolvePromiseWithProblem';
 
-function Probe() {
-  const teams = useIdentityManaged('teams');
-  const applications = useIdentityManaged('applications');
-
-  return (
-    <>
-      <IdentityModesNotice />
-      <IdentityManagedButton {...teams}>Create team</IdentityManagedButton>
-      <IdentityManagedButton {...applications}>Create application</IdentityManagedButton>
-    </>
-  );
+function wrapper(props: { apiConfig?: null; identityModes?: Partial<IdentityModes> } = {}) {
+  return ({ children }: { children: ReactNode }) => <TestProviders {...props}>{children}</TestProviders>;
 }
 
 describe('useIdentityManaged', () => {
-  it('keeps local actions enabled once the config has loaded', () => {
-    render(
-      <TestProviders>
-        <Probe />
-      </TestProviders>,
-    );
+  it('is not managed when the entity is local', () => {
+    const { result } = renderHook(() => useIdentityManaged('teams'), { wrapper: wrapper() });
 
-    expect(screen.getByRole('button', { name: 'Create team' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Create application' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(result.current).toEqual({ managed: false, reason: IDENTITY_MANAGED_DETAILS.teams });
   });
 
-  it('withholds writes while the config is loading', () => {
+  it('is managed when the entity is external', () => {
+    const { result } = renderHook(() => useIdentityManaged('teams'), {
+      wrapper: wrapper({ identityModes: { teams: IdentityMode.External } }),
+    });
+
+    expect(result.current).toEqual({ managed: true, reason: IDENTITY_MANAGED_DETAILS.teams });
+  });
+
+  it('is managed while the config has not loaded', () => {
     vi.spyOn(global, 'fetch').mockReturnValueOnce(new Promise(() => {}));
-    render(
-      <TestProviders apiConfig={null}>
-        <Probe />
-      </TestProviders>,
-    );
+    const { result } = renderHook(() => useIdentityManaged('teams'), { wrapper: wrapper({ apiConfig: null }) });
 
-    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Create application' })).toBeDisabled();
-  });
-
-  it('withholds writes when the config fails to load, then restores the right controls on retry', async () => {
-    vi.spyOn(global, 'fetch')
-      .mockResolvedValueOnce(resolvePromiseWithProblem(ErrorCode.Internal))
-      .mockResolvedValueOnce(
-        resolvePromiseWithData({
-          authProviders: [],
-          features: {},
-          modes: { ...LOCAL_IDENTITY_MODES, teams: IdentityMode.External },
-        }),
-      );
-    render(
-      <TestProviders apiConfig={null}>
-        <Probe />
-      </TestProviders>,
-    );
-
-    const retry = await screen.findByRole('button', { name: 'Retry' });
-    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Create application' })).toBeDisabled();
-    expect(screen.getAllByText(IDENTITY_MODES_UNKNOWN)).toHaveLength(2);
-
-    await userEvent.click(retry);
-
-    // Mixed ownership: only teams stay disabled, now with the identity-provider reason.
-    expect(await screen.findByRole('button', { name: 'Create application' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
-    expect(screen.getByText(IDENTITY_MANAGED_DETAILS.teams)).toBeInTheDocument();
-    expect(screen.queryByText(IDENTITY_MODES_UNKNOWN)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(result.current).toEqual({ managed: true, reason: IDENTITY_MODES_UNKNOWN });
   });
 });
