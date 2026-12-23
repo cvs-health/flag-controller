@@ -12,7 +12,6 @@ describe('createUsersService', () => {
   let service: UsersService;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     service = createServiceWithMocks.users;
   });
 

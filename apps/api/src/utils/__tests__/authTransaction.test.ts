@@ -2,15 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import mockDb from 'test/mockDb.js';
 import { currentDb, trackTransactions } from '../authTransaction.js';
 
-const tx = { name: 'tx' };
-const db = {
-  select: vi.fn(),
-  transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(tx)),
-} as unknown as NodePgDatabase;
+let db: NodePgDatabase;
+let tx: NodePgDatabase;
+
+beforeEach(() => {
+  const [database, methods] = mockDb();
+  [tx] = mockDb();
+  db = database;
+  methods.transaction.mockImplementation((fn) => fn(tx));
+});
 
 describe('trackTransactions', () => {
   it('hands code inside a transaction that transaction, and code outside the database', async () => {
