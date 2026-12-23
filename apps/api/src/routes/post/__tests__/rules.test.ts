@@ -31,4 +31,40 @@ describe('post/rules', () => {
     expect(app.services.rulesService.createMany).toHaveBeenCalledExactlyOnceWith(body, user.id);
     expect(response.statusCode).toEqual(200);
   });
+
+  it.each([
+    null,
+    {
+      type: 'fractional',
+      action: 'update',
+      id: 'fractional-id',
+      value: {
+        var: 'user.id',
+        weights: [['variation-id', 100]],
+        type: 'contextual',
+      },
+    },
+  ])('rejects an invalid create serve value: %o', async (serve) => {
+    const app = build();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/rules',
+      payload: [
+        {
+          conditions: [],
+          environmentId: 'environment-id',
+          flagId: 'feature-flag-id',
+          key: 'rule-key',
+          orderPosition: 1,
+          serve,
+          serveFractionalId: null,
+          serveVariationId: 'variation-id',
+        },
+      ],
+    });
+
+    expect(response.statusCode).toEqual(400);
+    expect(app.services.rulesService.createMany).not.toHaveBeenCalled();
+    await app.close();
+  });
 });

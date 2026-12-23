@@ -233,7 +233,7 @@ export const createFeatureFlagRuleSchema = {
     flagId: { type: 'string' },
     key: ruleSchema.properties.key,
     orderPosition: ruleSchema.properties.orderPosition,
-    serve: serveSchema,
+    serve: createFractionalSchema,
     serveFractionalId: ruleSchema.properties.serveFractionalId,
     serveVariationId: ruleSchema.properties.serveVariationId,
   },

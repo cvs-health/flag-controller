@@ -2,12 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EnvironmentKey } from 'shared-types';
+import { EnvironmentKey, LOCAL_IDENTITY_MODES } from 'shared-types';
 
-import type { SegmentsService } from '../segmentsService.js';
+import createSegmentsService, { type SegmentsService } from '../segmentsService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
+import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ForbiddenError } from '../../errors/AppError.js';
-import { createServiceWithMocks, mockAssertCanWrite, mockRepositories, notAMemberError } from 'test/testUtils.js';
+import {
+  createServiceWithMocks,
+  mockAssertCanWrite,
+  mockRepositories,
+  mockServices,
+  notAMemberError,
+} from 'test/testUtils.js';
 import { user } from 'test/setup.js';
 
 describe('createSegmentsService', () => {
@@ -49,6 +56,120 @@ describe('createSegmentsService', () => {
 
       await expect(service.createSegment(payload, user.id)).rejects.toThrow('Segment with this key already exists');
       expect(mockRepositories.segmentsRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('duplicateManySegments', () => {
+    const secondSegment = {
+      ...testSegment,
+      id: 'segment-2',
+      applicationId: 'other-app',
+      key: 'second-segment',
+      description: 'Second',
+    };
+    const rule = {
+      id: 'rule-1',
+      key: 'rule',
+      flagId: null,
+      flagKey: null,
+      segmentId: testSegment.id,
+      segmentKey: testSegment.key,
+      environmentId: 'source-env',
+      conditions: [],
+      orderPosition: 2,
+      serveFractionalId: null,
+      serveFractional: null,
+      serveVariationId: null,
+      serveVariationKey: null,
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+      deletedAt: null,
+    };
+    const payload = {
+      sourceSegmentIds: [testSegment.id, secondSegment.id],
+      targetApplicationId: 'target-app',
+    };
+
+    beforeEach(() => {
+      vi.resetAllMocks();
+      service = createSegmentsService({
+        repositories: mockRepositories,
+        services: mockServices,
+        withTransaction: (fn) => fn(mockRepositories, mockServices),
+        identityModes: LOCAL_IDENTITY_MODES,
+      });
+    });
+
+    it('copies segments and their rules, mapping IDs independently of result order', async () => {
+      const secondRule = {
+        ...rule,
+        id: 'rule-2',
+        segmentId: secondSegment.id,
+        segmentKey: secondSegment.key,
+        environmentId: 'source-prod',
+      };
+      const targetSecondSegment = { ...secondSegment, id: 'target-2', applicationId: 'target-app' };
+      const targetTestSegment = { ...testSegment, id: 'target-1', applicationId: 'target-app' };
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([secondSegment, testSegment]);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([rule, secondRule]);
+      vi.mocked(mockServices.segmentsService.createManySegments).mockResolvedValue([
+        targetSecondSegment,
+        targetTestSegment,
+      ]);
+      vi.mocked(mockServices.rulesService.duplicateManyRules).mockResolvedValue([]);
+
+      const result = await service.duplicateManySegments(payload, 'user-1');
+
+      expect(mockRepositories.segmentsRepository.list).toHaveBeenCalledExactlyOnceWith({
+        filters: { segmentIds: payload.sourceSegmentIds },
+        pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
+      });
+      expect(mockServices.segmentsService.createManySegments).toHaveBeenCalledWith(
+        [
+          { applicationId: 'target-app', key: secondSegment.key, description: secondSegment.description },
+          { applicationId: 'target-app', key: testSegment.key, description: testSegment.description },
+        ],
+        'user-1',
+      );
+      expect(mockServices.rulesService.duplicateManyRules).toHaveBeenNthCalledWith(
+        1,
+        { sourceRulesIds: [secondRule.id], targetRulesParentId: targetSecondSegment.id },
+        'user-1',
+      );
+      expect(mockServices.rulesService.duplicateManyRules).toHaveBeenNthCalledWith(
+        2,
+        { sourceRulesIds: [rule.id], targetRulesParentId: targetTestSegment.id },
+        'user-1',
+      );
+      expect(result).toEqual([targetSecondSegment, targetTestSegment]);
+    });
+
+    it('returns an empty mapping without writing for an empty batch', async () => {
+      expect(await service.duplicateManySegments({ ...payload, sourceSegmentIds: [] }, 'user-1')).toEqual(new Map());
+      expect(mockServices.segmentsService.createManySegments).not.toHaveBeenCalled();
+    });
+
+    it('rejects missing source segments before creating copies', async () => {
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([testSegment]);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
+
+      await expect(service.duplicateManySegments(payload, 'user-1')).rejects.toThrow(
+        'Source segment with id of segment-2 has no matching target segment.',
+      );
+      expect(mockServices.segmentsService.createManySegments).not.toHaveBeenCalled();
+    });
+
+    it('does not duplicate rules when source segments have no rules', async () => {
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([secondSegment, testSegment]);
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([]);
+      vi.mocked(mockServices.segmentsService.createManySegments).mockResolvedValue([
+        { ...secondSegment, id: 'target-2', applicationId: 'target-app' },
+        { ...testSegment, id: 'target-1', applicationId: 'target-app' },
+      ]);
+
+      await service.duplicateManySegments(payload, 'user-1');
+
+      expect(mockServices.rulesService.duplicateManyRules).not.toHaveBeenCalled();
     });
   });
 

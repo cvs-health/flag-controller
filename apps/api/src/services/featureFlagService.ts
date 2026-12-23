@@ -1,21 +1,16 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type {
-  CreateFractional,
-  CreateSegmentRulePayload,
-  EnvironmentKey,
-  FeatureFlagType,
-  FeatureFlagVariation,
-  FractionalValue,
-} from 'shared-types';
-import { ActionType, FieldErrorCode, RuleServeType, RulesServeAction, SubjectType } from 'shared-types';
+import type { EnvironmentKey, FeatureFlagType, FeatureFlagVariation } from 'shared-types';
+import { ActionType, FieldErrorCode, SubjectType } from 'shared-types';
 
 import type {
   FeatureFlagsListFilters,
   FeatureFlagsJoined,
   FeatureFlagsUpdate,
 } from 'repositories/featureFlagsRepository.js';
+import type { FlagEnvironmentsJoined } from 'repositories/flagEnvironmentsRepository.js';
+import type { FlagVariationsSelect } from 'repositories/flagVariationsRepository.js';
 import type { RulesSelectJoined } from 'repositories/rulesRepository.js';
 import buildListResult from 'utils/buildListResult.js';
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
@@ -23,7 +18,6 @@ import validateVariationValuesByFeatureFlagType from 'utils/validateVariationVal
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
 import { isSegmentRuleCondition } from 'shared-utils';
-import type { SegmentsSelect } from 'repositories/segmentsRepository.js';
 import type { EnvironmentSelect } from 'repositories/environmentsRepository.js';
 import { ColumnSortingDirection } from '../types/common.js';
 import type { Repositories } from 'utils/createRepositories.js';
@@ -54,13 +48,47 @@ export interface DuplicateFeatureFlagPayload {
   description: string;
 }
 
+type DuplicateFeatureFlagEnvironmentData = Omit<FlagEnvironmentsJoined, 'defaultServeKey'> & {
+  defaultServeKey: string | null;
+};
+
+interface DuplicateFeatureFlagSourceData {
+  applicationEnvironments: Map<string, EnvironmentSelect>;
+  environments: DuplicateFeatureFlagEnvironmentData[];
+  flag: FeatureFlagsJoined;
+  initialDefaultVariationKey: string;
+  rules: RulesSelectJoined[];
+  variationValues: FeatureFlagVariation<FeatureFlagType>;
+  variations: FlagVariationsSelect[];
+}
+
+interface DuplicateFeatureFlagTargetData {
+  applicationEnvironments: Map<string, EnvironmentSelect>;
+  applicationId: string;
+  environmentIdBySourceId: Map<string, string>;
+}
+
+interface DuplicateFeatureFlagData {
+  differentApplications: boolean;
+  source: DuplicateFeatureFlagSourceData;
+  target: DuplicateFeatureFlagTargetData;
+}
+
+type DuplicateFlagEnvironmentTarget = DuplicateFeatureFlagData['target'] & {
+  flagId: string;
+  variationIdBySourceId: Map<string, string>;
+};
+
 async function duplicateFeatureFlagSourceAndTarget(
   repos: Repositories,
   flagId: string,
   payload: DuplicateFeatureFlagPayload,
 ) {
   const sourceFlag = await repos.featureFlagsRepository.getById(flagId);
+  // When duplicating a flag across applications, environment and variation IDs need to be changed to match the target application
+  // Same-application duplication can reuse the existing IDs
   const differentApplications = payload.targetApplicationId !== sourceFlag.applicationId;
+  // Get the flag's variations, environments, and rules for duplication
   const [sourceFlagVariations, sourceFlagEnvironments, sourceFlagRules] = await Promise.all([
     repos.flagVariationsRepository.list({
       filters: { flagIds: [flagId] },
@@ -79,6 +107,7 @@ async function duplicateFeatureFlagSourceAndTarget(
     filters: { applicationIds: Array.from(new Set([payload.targetApplicationId, sourceFlag.applicationId])) },
     pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
   });
+  // Environment IDs are application-specific, so match environments by key and keep track of the matching IDs
   const [sourceApplicationEnvironments, targetApplicationEnvironments, targetIdBySourceId] =
     applicationEnvironments.reduce<
       [Map<string, EnvironmentSelect>, Map<string, EnvironmentSelect>, Map<string, string>]
@@ -112,6 +141,7 @@ async function duplicateFeatureFlagSourceAndTarget(
 
     return accumulator;
   }, {});
+  // The copied environments need a default variation to serve.
   const initialDefaultVariationKey = sourceFlagEnvironments[0]?.defaultServeKey;
 
   if (!initialDefaultVariationKey) {
@@ -138,8 +168,6 @@ async function duplicateFeatureFlagSourceAndTarget(
     differentApplications,
   };
 }
-
-type DuplicateFeatureFlagData = Awaited<ReturnType<typeof duplicateFeatureFlagSourceAndTarget>>;
 
 function createFeatureFlagService({
   repositories,
@@ -243,38 +271,6 @@ function createFeatureFlagService({
     return variationIdMatch;
   }
 
-  function getSegmentIdMatch(segmentMap: Map<string, string>, segmentId: string) {
-    const segmentIdMatch = segmentMap.get(segmentId);
-
-    if (!segmentIdMatch) {
-      throw new ValidationError({
-        message: `Source segment with id of ${segmentId} has no matching target segment.`,
-      });
-    }
-
-    return segmentIdMatch;
-  }
-
-  function getSourceFractionalsById(sourceFlagRules: DuplicateFeatureFlagData['source']['rules']) {
-    const sourceFractionalsById = new Map<string, FractionalValue>();
-
-    for (const rule of sourceFlagRules) {
-      if (rule.serveFractionalId) {
-        if (!rule.serveFractional) {
-          throw new ValidationError({
-            message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
-          });
-        }
-
-        const { id, ...fractional } = rule.serveFractional;
-
-        sourceFractionalsById.set(rule.serveFractionalId, fractional);
-      }
-    }
-
-    return sourceFractionalsById;
-  }
-
   function getTargetVariationIdBySourceId(
     sourceFlagVariations: DuplicateFeatureFlagData['source']['variations'],
     targetVariationsByKey: Map<string, string>,
@@ -296,7 +292,6 @@ function createFeatureFlagService({
     return targetVariationIdBySourceId;
   }
 
-  // TODO: DONT PASS IN THE WHOLE THING
   function validateDuplicateEnvironmentKeys(
     sourceEnvironments: Map<string, EnvironmentSelect>,
     targetEnvironments: Map<string, EnvironmentSelect>,
@@ -312,7 +307,7 @@ function createFeatureFlagService({
     }
   }
 
-  async function getSourceSegments(repos: Repositories, sourceFlagRules: DuplicateFeatureFlagData['source']['rules']) {
+  function getSourceSegmentIds(sourceFlagRules: DuplicateFeatureFlagData['source']['rules']) {
     const ruleSegmentIds = new Set<string>();
 
     for (const rule of sourceFlagRules) {
@@ -323,159 +318,30 @@ function createFeatureFlagService({
       }
     }
 
-    if (!ruleSegmentIds.size) {
-      return { sourceSegments: [] as SegmentsSelect[], sourceSegmentsRules: [] as RulesSelectJoined[] };
-    }
-
-    const sourceSegments = await repos.segmentsRepository.list({
-      filters: { segmentIds: Array.from(ruleSegmentIds) },
-      pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-    });
-    const sourceSegmentsRules = await repos.rulesRepository.list({
-      filters: { segmentIds: Array.from(ruleSegmentIds) },
-      pagination: { limit: PAGINATION_NO_LIMIT, offset: 0 },
-    });
-
-    return { sourceSegments, sourceSegmentsRules };
+    return Array.from(ruleSegmentIds);
   }
 
-  // TODO: DONT PASS IN PLAN
   async function updateDuplicateFlagEnvironments(
     services: ServiceDependencies<'featureFlagService'>['services'],
-    plan: DuplicateFeatureFlagData,
-    targetFlagId: string,
-    targetVariationIdBySourceId: Map<string, string>,
+    source: DuplicateFeatureFlagSourceData,
+    target: DuplicateFlagEnvironmentTarget,
     actorId: string,
   ) {
-    for (const sourceEnvironment of plan.source.environments) {
-      const environmentId = plan.differentApplications
-        ? getEnvironmentIdMatch(plan.target.environmentIdBySourceId, sourceEnvironment.environmentId)
+    const differentApplications = source.flag.applicationId !== target.applicationId;
+
+    for (const sourceEnvironment of source.environments) {
+      const environmentId = differentApplications
+        ? getEnvironmentIdMatch(target.environmentIdBySourceId, sourceEnvironment.environmentId)
         : sourceEnvironment.environmentId;
-      const defaultServeId = getVariationIdMatch(targetVariationIdBySourceId, sourceEnvironment.defaultServeId);
+      const defaultServeId = getVariationIdMatch(target.variationIdBySourceId, sourceEnvironment.defaultServeId);
 
       await services.flagEnvironmentsService.updateFlagEnvironment(
-        targetFlagId,
+        target.flagId,
         environmentId,
         { defaultServeId },
         actorId,
       );
     }
-  }
-
-  async function createDuplicateSegments(
-    services: ServiceDependencies<'featureFlagService'>['services'],
-    sourceSegments: SegmentsSelect[],
-    sourceSegmentsRules: RulesSelectJoined[],
-    targetApplicationId: string,
-    targetIdBySourceId: Map<string, string>,
-    actorId: string,
-  ) {
-    const targetSegmentIdBySourceId = new Map<string, string>();
-
-    if (!sourceSegments.length) {
-      return { targetSegmentIdBySourceId, targetSegmentsRules: [] as CreateSegmentRulePayload[] };
-    }
-
-    const segmentsPayload = sourceSegments.map((segment) => ({
-      applicationId: targetApplicationId,
-      key: segment.key,
-      description: segment.description,
-    }));
-    const createdTargetSegments = await services.segmentsService.createManySegments(segmentsPayload, actorId);
-    const createdSegmentKeyToId = new Map(createdTargetSegments.map((segment) => [segment.key, segment.id]));
-
-    for (const segment of sourceSegments) {
-      const targetSegmentId = createdSegmentKeyToId.get(segment.key);
-
-      if (!targetSegmentId) {
-        throw new ValidationError({
-          message: `Source segment with key of ${segment.key} has no matching target segment.`,
-        });
-      }
-      targetSegmentIdBySourceId.set(segment.id, targetSegmentId);
-    }
-
-    const targetSegmentsRules = sourceSegmentsRules.map((rule) => {
-      if (!rule.segmentKey) {
-        throw new ValidationError({
-          message: `A source segment rule with key of ${rule.key} is missing its segment key`,
-        });
-      }
-
-      const segmentId = createdSegmentKeyToId.get(rule.segmentKey);
-
-      if (!segmentId) {
-        throw new ValidationError({
-          message: `A source segment rule with key of ${rule.key} has an invalid segment key of ${rule.segmentKey}`,
-        });
-      }
-
-      const environmentId = getEnvironmentIdMatch(targetIdBySourceId, rule.environmentId);
-
-      return {
-        conditions: rule.conditions,
-        environmentId,
-        key: rule.key,
-        orderPosition: rule.orderPosition,
-        segmentId,
-      };
-    });
-
-    return { targetSegmentIdBySourceId, targetSegmentsRules };
-  }
-
-  // TODO: DONT PASS IN PLAN ONLY WHAT IS NEEDED FOR DUPLICATION
-  function buildDuplicateFlagRules(
-    plan: DuplicateFeatureFlagData,
-    sourceFractionalsById: Map<string, FractionalValue>,
-    targetVariationIdBySourceId: Map<string, string>,
-    targetSegmentIdBySourceId: Map<string, string>,
-    targetFlagId: string,
-    targetApplicationId: string,
-  ) {
-    return plan.source.rules.map((rule) => {
-      let serve: CreateFractional | undefined;
-      const serveVariationId = rule.serveVariationId
-        ? getVariationIdMatch(targetVariationIdBySourceId, rule.serveVariationId)
-        : null;
-      const conditions = rule.conditions.map((condition) => {
-        if (plan.differentApplications && isSegmentRuleCondition(condition)) {
-          return { ...condition, segmentId: getSegmentIdMatch(targetSegmentIdBySourceId, condition.segmentId) };
-        }
-
-        return condition;
-      });
-
-      if (rule.serveFractionalId) {
-        const fractional = sourceFractionalsById.get(rule.serveFractionalId);
-
-        if (!fractional) {
-          throw new ValidationError({
-            message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
-          });
-        }
-
-        serve = {
-          type: RuleServeType.Fractional,
-          action: RulesServeAction.Create,
-          value: fractional,
-        };
-      }
-
-      return {
-        conditions,
-        flagId: targetFlagId,
-        applicationId: targetApplicationId,
-        key: rule.key,
-        environmentId: plan.differentApplications
-          ? getEnvironmentIdMatch(plan.target.environmentIdBySourceId, rule.environmentId)
-          : rule.environmentId,
-        orderPosition: rule.orderPosition,
-        serveFractionalId: null,
-        serveVariationId,
-        serve,
-      };
-    });
   }
 
   const service = {
@@ -600,50 +466,47 @@ function createFeatureFlagService({
           },
         });
         const targetVariationsByKey = new Map(targetVariations.data.map((variation) => [variation.key, variation.id]));
-        const sourceFractionalsById = getSourceFractionalsById(duplicatefeatureFlagData.source.rules);
         const targetVariationIdBySourceId = getTargetVariationIdBySourceId(
           duplicatefeatureFlagData.source.variations,
           targetVariationsByKey,
         );
-        let sourceSegments: SegmentsSelect[] = [];
-        let sourceSegmentsRules: RulesSelectJoined[] = [];
 
         if (duplicatefeatureFlagData.differentApplications) {
           validateDuplicateEnvironmentKeys(
             duplicatefeatureFlagData.source.applicationEnvironments,
             duplicatefeatureFlagData.target.applicationEnvironments,
           );
-          ({ sourceSegments, sourceSegmentsRules } = await getSourceSegments(
-            repos,
-            duplicatefeatureFlagData.source.rules,
-          ));
         }
 
-        await updateDuplicateFlagEnvironments(
-          services,
-          duplicatefeatureFlagData,
-          createdTargetFeatureFlag.id,
-          targetVariationIdBySourceId,
-          actorId,
-        );
-        const { targetSegmentIdBySourceId, targetSegmentsRules } = await createDuplicateSegments(
-          services,
-          sourceSegments,
-          sourceSegmentsRules,
-          duplicatefeatureFlagData.target.applicationId,
-          duplicatefeatureFlagData.target.environmentIdBySourceId,
-          actorId,
-        );
-        const targetFlagRules = buildDuplicateFlagRules(
-          duplicatefeatureFlagData,
-          sourceFractionalsById,
-          targetVariationIdBySourceId,
-          targetSegmentIdBySourceId,
-          createdTargetFeatureFlag.id,
-          duplicatefeatureFlagData.target.applicationId,
-        );
+        const target = {
+          ...duplicatefeatureFlagData.target,
+          flagId: createdTargetFeatureFlag.id,
+          variationIdBySourceId: targetVariationIdBySourceId,
+        };
 
-        await services.rulesService.createMany([...targetSegmentsRules, ...targetFlagRules], actorId);
+        await updateDuplicateFlagEnvironments(services, duplicatefeatureFlagData.source, target, actorId);
+
+        const sourceSegmentIds = duplicatefeatureFlagData.differentApplications
+          ? getSourceSegmentIds(duplicatefeatureFlagData.source.rules)
+          : [];
+
+        if (sourceSegmentIds.length) {
+          await services.segmentsService.duplicateManySegments(
+            {
+              sourceSegmentIds,
+              targetApplicationId: duplicatefeatureFlagData.target.applicationId,
+            },
+            actorId,
+          );
+        }
+
+        await services.rulesService.duplicateManyRules(
+          {
+            sourceRulesIds: duplicatefeatureFlagData.source.rules.map((rule) => rule.id),
+            targetRulesParentId: target.flagId,
+          },
+          actorId,
+        );
 
         return createdTargetFeatureFlag;
       });

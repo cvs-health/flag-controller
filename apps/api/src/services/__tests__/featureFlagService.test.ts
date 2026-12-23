@@ -7,13 +7,11 @@ import {
   Clause,
   EnvironmentKey,
   FeatureFlagType,
-  FractionalType,
   LOCAL_IDENTITY_MODES,
   Operator,
   RuleConditionType,
-  RulesServeAction,
-  RuleServeType,
   SubjectType,
+  type SegmentRuleCondition,
 } from 'shared-types';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ColumnSortingDirection } from '../../types/common.js';
@@ -259,7 +257,12 @@ describe('featureFlagService', () => {
         identityModes: LOCAL_IDENTITY_MODES,
       });
       vi.mocked(mockRepositories.featureFlagsRepository.getById).mockResolvedValue(baseFlag);
-      vi.mocked(mockRepositories.flagVariationsRepository.list).mockResolvedValue([baseVariationOn, baseVariationOff]);
+      vi.mocked(mockRepositories.flagVariationsRepository.list).mockResolvedValue([
+        baseVariationOn,
+        baseVariationOff,
+        targetVariationOn,
+        targetVariationOff,
+      ]);
       vi.mocked(mockRepositories.flagEnvironmentsRepository.list).mockResolvedValue([baseFlagEnvironment]);
       vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([baseEnvironment]);
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([rule]);
@@ -268,7 +271,8 @@ describe('featureFlagService', () => {
         data: [targetVariationOff, targetVariationOn],
         metadata: { page: 1, records: 2, rows: 2, totalPages: 1, totalRecords: 2 },
       });
-      vi.mocked(mockServices.rulesService.createMany).mockResolvedValue([]);
+      vi.mocked(mockServices.rulesService.duplicateManyRules).mockResolvedValue([]);
+      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue(new Map());
     });
 
     it('preserves different environment defaults when copying within the same application', async () => {
@@ -291,7 +295,7 @@ describe('featureFlagService', () => {
 
       expect(result).toEqual(targetFlag);
       expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledWith(
-        expect.objectContaining({ defaultVariationKey: 'on', enabled: false }),
+        expect.objectContaining({ applicationId, defaultVariationKey: 'on', enabled: false }),
       );
       expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledTimes(2);
       expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenNthCalledWith(
@@ -323,18 +327,22 @@ describe('featureFlagService', () => {
         },
       ]);
       vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
-        { ...sourceProduction, id: 'target-prod', applicationId: 'target-app' },
+        { ...sourceProduction, id: 'target-prod', applicationId: 'target-application-id' },
         baseEnvironment,
         sourceProduction,
-        { ...baseEnvironment, id: 'target-dev', applicationId: 'target-app' },
+        { ...baseEnvironment, id: 'target-dev', applicationId: 'target-application-id' },
       ]);
 
-      await service.duplicateFeatureFlag(
+      const result = await service.duplicateFeatureFlag(
         baseFlag.id,
-        { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
+        { targetApplicationId: 'target-application-id', key: 'copy', description: 'copy' },
         actorId,
       );
 
+      expect(result).toEqual(targetFlag);
+      expect(mockServices.featureFlagService.createFeatureFlag).toHaveBeenCalledWith(
+        expect.objectContaining({ applicationId: 'target-application-id', enabled: false }),
+      );
       expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledTimes(2);
       expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).toHaveBeenCalledWith(
         targetFlag.id,
@@ -348,6 +356,27 @@ describe('featureFlagService', () => {
         { defaultServeId: targetVariationOff.id },
         actorId,
       );
+    });
+
+    it('rejects copying to an application with different environment keys', async () => {
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
+        baseEnvironment,
+        {
+          ...baseEnvironment,
+          id: 'target-production',
+          applicationId: 'target-application-id',
+          key: EnvironmentKey.Production,
+        },
+      ]);
+
+      await expect(
+        service.duplicateFeatureFlag(
+          baseFlag.id,
+          { targetApplicationId: 'target-application-id', key: 'copy', description: 'copy' },
+          actorId,
+        ),
+      ).rejects.toThrow('Target application has inconsistent environment keys');
+      expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).not.toHaveBeenCalled();
     });
 
     it('rejects a source flag without an environment default', async () => {
@@ -378,7 +407,7 @@ describe('featureFlagService', () => {
       expect(mockServices.flagEnvironmentsService.updateFlagEnvironment).not.toHaveBeenCalled();
     });
 
-    it('matches variation IDs by key and preserves rules without a variation', async () => {
+    it('delegates all source rules to the rules service', async () => {
       vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
         rule,
         { ...rule, id: 'rule-2', key: 'fractional', serveVariationId: null, serveVariationKey: null },
@@ -390,11 +419,8 @@ describe('featureFlagService', () => {
         actorId,
       );
 
-      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
-        [
-          expect.objectContaining({ serveVariationId: targetVariationOn.id }),
-          expect.objectContaining({ serveVariationId: null }),
-        ],
+      expect(mockServices.rulesService.duplicateManyRules).toHaveBeenCalledWith(
+        { sourceRulesIds: [rule.id, 'rule-2'], targetRulesParentId: targetFlag.id },
         actorId,
       );
     });
@@ -414,32 +440,87 @@ describe('featureFlagService', () => {
       ).rejects.toThrow('Source variation with key of off has no matching target variation.');
     });
 
-    it('rejects a rule referencing an unknown source variation', async () => {
-      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, serveVariationId: 'unknown' }]);
+    it('matches segment IDs by key when copying to another application', async () => {
+      const targetFlagForOtherAppplication = { ...targetFlag, applicationId: 'target-application-id' };
+      const sourceSegments = [
+        {
+          ...baseEnvironment,
+          id: 'source-a',
+          key: 'a',
+          description: 'A',
+          deletedAt: null,
+          applicationName: 'test-app',
+        },
+        {
+          ...baseEnvironment,
+          id: 'source-b',
+          key: 'b',
+          description: 'B',
+          deletedAt: null,
+          applicationName: 'test-app',
+        },
+      ];
+      const conditions: SegmentRuleCondition[] = sourceSegments.map((segment) => ({
+        type: RuleConditionType.Segment,
+        clause: Clause.If,
+        operator: Operator.In,
+        segmentId: segment.id,
+      }));
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, conditions }]);
+      vi.mocked(mockServices.featureFlagService.createFeatureFlag).mockResolvedValue(targetFlagForOtherAppplication);
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([
+        ...sourceSegments,
+        { ...sourceSegments[0], id: 'target-a', applicationId: 'target-application-id' },
+        { ...sourceSegments[1], id: 'target-b', applicationId: 'target-application-id' },
+      ]);
+      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
+        baseEnvironment,
+        { ...baseEnvironment, id: 'target-env', applicationId: 'target-application-id' },
+      ]);
+      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue(
+        new Map([
+          ['source-a', 'target-a'],
+          ['source-b', 'target-b'],
+        ]),
+      );
 
-      await expect(
-        service.duplicateFeatureFlag(
-          baseFlag.id,
-          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
-          actorId,
-        ),
-      ).rejects.toThrow('Source variation with id of unknown has no matching target variation.');
+      await service.duplicateFeatureFlag(
+        baseFlag.id,
+        { targetApplicationId: 'target-application-id', key: 'copy', description: 'copy' },
+        actorId,
+      );
+
+      expect(mockServices.segmentsService.duplicateManySegments).toHaveBeenCalledWith(
+        {
+          sourceSegmentIds: ['source-a', 'source-b'],
+          targetApplicationId: 'target-application-id',
+        },
+        actorId,
+      );
+      expect(mockServices.rulesService.duplicateManyRules).toHaveBeenCalledWith(
+        { sourceRulesIds: [rule.id], targetRulesParentId: targetFlag.id },
+        actorId,
+      );
     });
 
-    it('includes fractional serve data when the source rule has a fractional', async () => {
-      const fractional = {
-        id: 'fractional-1',
-        type: FractionalType.WeightOnly,
-        var: null,
-        weights: [[baseVariationOn.id, 100]] as [string, number][],
-      };
-      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
+    it('keeps segment IDs when copying within the same application', async () => {
+      const condition = {
+        type: RuleConditionType.Segment,
+        clause: Clause.If,
+        operator: Operator.In,
+        segmentId: 'source-segment',
+      } as SegmentRuleCondition;
+      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, conditions: [condition] }]);
+      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([
         {
-          ...rule,
-          serveVariationId: null,
-          serveVariationKey: null,
-          serveFractionalId: fractional.id,
-          serveFractional: fractional,
+          id: 'source-segment',
+          key: 'source-segment-key',
+          applicationId,
+          applicationName: baseApplication.name,
+          description: 'Source segment',
+          createdAt: new Date('2024-01-01T00:00:00Z'),
+          updatedAt: new Date('2024-01-01T00:00:00Z'),
+          deletedAt: null,
         },
       ]);
 
@@ -449,124 +530,11 @@ describe('featureFlagService', () => {
         actorId,
       );
 
-      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
-        [
-          expect.objectContaining({
-            serve: {
-              type: RuleServeType.Fractional,
-              action: RulesServeAction.Create,
-              value: { type: fractional.type, var: fractional.var, weights: fractional.weights },
-            },
-          }),
-        ],
+      expect(mockServices.segmentsService.duplicateManySegments).not.toHaveBeenCalled();
+      expect(mockServices.rulesService.duplicateManyRules).toHaveBeenCalledWith(
+        { sourceRulesIds: [rule.id], targetRulesParentId: targetFlag.id },
         actorId,
       );
-    });
-
-    it('rejects a missing source fractional', async () => {
-      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([
-        { ...rule, serveFractionalId: 'missing', serveFractional: null },
-      ]);
-
-      await expect(
-        service.duplicateFeatureFlag(
-          baseFlag.id,
-          { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
-          actorId,
-        ),
-      ).rejects.toThrow('Source fractional with id of missing was not found.');
-    });
-
-    it('matches segment IDs by key when copying to another application', async () => {
-      const sourceSegments = [
-        { ...baseEnvironment, id: 'source-a', key: 'a', description: 'A', deletedAt: null },
-        { ...baseEnvironment, id: 'source-b', key: 'b', description: 'B', deletedAt: null },
-      ];
-      const targetSegments = [
-        { ...sourceSegments[1], id: 'target-b', applicationId: 'target-app' },
-        { ...sourceSegments[0], id: 'target-a', applicationId: 'target-app' },
-      ];
-      const conditions = sourceSegments.map((segment) => ({
-        type: RuleConditionType.Segment,
-        clause: Clause.If,
-        operator: Operator.In,
-        segmentId: segment.id,
-      }));
-      vi.mocked(mockRepositories.rulesRepository.list)
-        .mockResolvedValueOnce([{ ...rule, conditions }])
-        .mockResolvedValueOnce([]);
-      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
-        baseEnvironment,
-        { ...baseEnvironment, id: 'target-env', applicationId: 'target-app' },
-      ]);
-      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue(sourceSegments);
-      vi.mocked(mockServices.segmentsService.createManySegments).mockResolvedValue(targetSegments);
-
-      await service.duplicateFeatureFlag(
-        baseFlag.id,
-        { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
-        actorId,
-      );
-
-      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
-        [
-          expect.objectContaining({
-            conditions: [
-              { ...conditions[0], segmentId: 'target-a' },
-              { ...conditions[1], segmentId: 'target-b' },
-            ],
-          }),
-        ],
-        actorId,
-      );
-    });
-
-    it('preserves segment IDs when copying within the same application', async () => {
-      const condition = {
-        type: RuleConditionType.Segment,
-        clause: Clause.If,
-        operator: Operator.In,
-        segmentId: 'source-segment',
-      };
-      vi.mocked(mockRepositories.rulesRepository.list).mockResolvedValue([{ ...rule, conditions: [condition] }]);
-
-      await service.duplicateFeatureFlag(
-        baseFlag.id,
-        { targetApplicationId: applicationId, key: 'copy', description: 'copy' },
-        actorId,
-      );
-
-      expect(mockServices.segmentsService.createManySegments).not.toHaveBeenCalled();
-      expect(mockServices.rulesService.createMany).toHaveBeenCalledWith(
-        [expect.objectContaining({ conditions: [condition] })],
-        actorId,
-      );
-    });
-
-    it('rejects a segment condition without a source segment match', async () => {
-      vi.mocked(mockRepositories.rulesRepository.list)
-        .mockResolvedValueOnce([
-          {
-            ...rule,
-            conditions: [
-              { type: RuleConditionType.Segment, clause: Clause.If, operator: Operator.In, segmentId: 'missing' },
-            ],
-          },
-        ])
-        .mockResolvedValueOnce([]);
-      vi.mocked(mockRepositories.environmentsRepository.list).mockResolvedValue([
-        baseEnvironment,
-        { ...baseEnvironment, id: 'target-env', applicationId: 'target-app' },
-      ]);
-      vi.mocked(mockRepositories.segmentsRepository.list).mockResolvedValue([]);
-
-      await expect(
-        service.duplicateFeatureFlag(
-          baseFlag.id,
-          { targetApplicationId: 'target-app', key: 'copy', description: 'copy' },
-          actorId,
-        ),
-      ).rejects.toThrow('Source segment with id of missing has no matching target segment.');
     });
   });
 
@@ -749,7 +717,7 @@ describe('featureFlagService', () => {
       it('authorizes on the target application before writing', async () => {
         await expect(
           service.createFeatureFlag({
-            actor: { id: 'user-1' },
+            actorId: 'user-1',
             applicationId: 'app-1',
           } as unknown as CreateFeatureFlagPayload),
         ).rejects.toBeInstanceOf(ForbiddenError);
