@@ -27,7 +27,7 @@ import { AddMembersModal } from '../AddMembersModal/AddMembersModal';
 import { ColumnSortingDirection } from '../../typings/api';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { useIdentityManaged } from '../../providers/IdentityModesProvider';
+import useIdentityManaged from '../../hooks/useIdentityManaged';
 import { RemoveMemberModal } from '../RemoveMemberModal/RemoveMemberModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 

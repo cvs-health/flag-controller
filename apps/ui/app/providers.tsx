@@ -7,30 +7,35 @@ import { NavigationGuardProvider } from 'next-navigation-guard';
 import { OpenFeatureProvider } from '@openfeature/react-sdk';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import type { IdentityModes } from 'shared-types';
+import type { PublicConfig } from 'shared-types';
 
 import '../i18n';
+import { getApiConfigQueryKey } from '../api/queries/useGetApiConfigQuery';
 import { AuthProvider } from '../providers/AuthProvider';
-import { IdentityModesProvider } from '../providers/IdentityModesProvider';
 
 interface ProvidersProps {
   children: ReactNode;
-  identityModes: IdentityModes;
+  /** The layout's server read of the config, or null when it failed and the client must fetch it. */
+  initialApiConfig: PublicConfig | null;
   publicAuthUrl: string;
 }
 
-export default function Providers({ children, identityModes, publicAuthUrl }: ProvidersProps) {
-  const [queryClient] = useState(() => new QueryClient());
+export default function Providers({ children, initialApiConfig, publicAuthUrl }: ProvidersProps) {
+  const [queryClient] = useState(() => {
+    const client = new QueryClient();
+    if (initialApiConfig) {
+      client.setQueryData([getApiConfigQueryKey], initialApiConfig);
+    }
+    return client;
+  });
 
   return (
     <QueryClientProvider client={queryClient}>
-      <IdentityModesProvider modes={identityModes}>
-        <OpenFeatureProvider>
-          <AuthProvider baseURL={publicAuthUrl}>
-            <NavigationGuardProvider>{children}</NavigationGuardProvider>
-          </AuthProvider>
-        </OpenFeatureProvider>
-      </IdentityModesProvider>
+      <OpenFeatureProvider>
+        <AuthProvider baseURL={publicAuthUrl}>
+          <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        </AuthProvider>
+      </OpenFeatureProvider>
     </QueryClientProvider>
   );
 }

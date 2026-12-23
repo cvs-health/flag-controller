@@ -12,7 +12,7 @@ import useGetUserTeamsQuery, { getUserTeamsQueryKey } from '../../api/queries/us
 import { Hero } from '../../components/Hero/Hero';
 import { MenuButton, MenuItem } from '../../components/Carbon';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
-import { useIdentityManaged } from '../../providers/IdentityModesProvider';
+import useIdentityManaged from '../../hooks/useIdentityManaged';
 import { useAuthClient } from '../../providers/AuthProvider';
 import { getTeamsQueryKey } from '../../api/queries/useGetTeamsQuery';
 

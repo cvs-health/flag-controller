@@ -5,12 +5,18 @@
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
 import classNames from 'classnames';
-import { SignInErrorCode } from 'shared-types';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, SignInErrorCode } from 'shared-types';
 
 import styles from './LoginForm.module.scss';
 import useGetApiConfigQuery from '../../api/queries/useGetApiConfigQuery';
 import { ActionStatus } from '../../typings/common';
-import { InlineNotification, ModalBody, ModalFooter, ModalHeader } from '../../components/Carbon';
+import {
+  ActionableNotification,
+  InlineNotification,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+} from '../../components/Carbon';
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
 import { useAuthClient } from '../../providers/AuthProvider';
 
@@ -33,10 +39,14 @@ const signInErrorMessages: Record<string, string> = {
     'Your identity provider did not send an account identifier. Contact your administrator.',
   [SignInErrorCode.ProtocolNotSupported]:
     'Your identity provider uses a sign-in protocol this deployment does not support. Contact your administrator.',
+  [ErrorCode.IdentityManaged]: `${IDENTITY_MANAGED_DETAILS.users} Contact your administrator.`,
   // Better Auth's own code: SSO sends it with spaces, the GitHub callback with underscores.
   'account not linked': accountNotLinked,
   account_not_linked: accountNotLinked,
-} satisfies Record<SignInErrorCode | 'account not linked' | 'account_not_linked', string>;
+} satisfies Record<
+  SignInErrorCode | typeof ErrorCode.IdentityManaged | 'account not linked' | 'account_not_linked',
+  string
+>;
 
 export function LoginForm({ className, signInError }: LoginFormProps) {
   const authClient = useAuthClient();
@@ -72,10 +82,13 @@ export function LoginForm({ className, signInError }: LoginFormProps) {
       <ModalHeader title="Welcome" />
       <ModalBody>
         {getApiConfigQuery.isError && (
-          <InlineNotification
+          <ActionableNotification
+            actionButtonLabel={getApiConfigQuery.isFetching ? 'Retrying…' : 'Retry'}
             hideCloseButton
+            inline
             kind="error"
-            subtitle="Sign-in options could not be loaded. Please refresh the page."
+            onActionButtonClick={() => getApiConfigQuery.refetch()}
+            subtitle="Sign-in options could not be loaded."
             title="Sign-in unavailable"
           />
         )}

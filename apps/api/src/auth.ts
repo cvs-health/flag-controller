@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ActionType, IdentityMode, SubjectType, TeamCreateErrorCode } from 'shared-types';
+import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
 import { APIError } from 'better-auth/api';
 import { sso } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
+import { getCurrentAdapter } from '@better-auth/core/context';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
 import { eq } from 'drizzle-orm';
@@ -21,6 +22,7 @@ import getCorsOrigins from './utils/getCorsOrigins.js';
 import normalizeTeamName from 'utils/normalizeTeamName.js';
 import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
+import { assertCanSignUp } from 'utils/identityModes.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { createWithTransaction } from 'utils/withTransaction.js';
 import { getAuthConfig, type SsoConfig } from './utils/getAuthConfig.js';
@@ -114,7 +116,16 @@ export async function afterCreateTeam({ team, user }: HookParameters<'afterCreat
   await repositories.teamsRepository.addMember(team.id, user.id);
 }
 
-async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typeof createRepositories>) {
+async function addUserToDefaultTeam(
+  userId: string,
+  organizationId: string,
+  repositories: ReturnType<typeof createRepositories>,
+) {
+  // Missing when the organization was created with IDENTITY_DEFAULT_TEAM=false.
+  const defaultTeam = await repositories.teamsRepository.findByName(organizationId, DEFAULT_ORGANIZATION.slug);
+  if (!defaultTeam) {
+    return;
+  }
   const { teamsService: _teamsService, ...services } = createServices(repositories, withTransaction);
   const teamService = createTeamsService({
     repositories,
@@ -123,7 +134,6 @@ async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typ
     services: { ...services, authorizationService: { assertCanWrite: () => Promise.resolve() } },
     identityModes: authConfig.identity.modes,
   });
-  const defaultTeam = await teamService.getTeamByName(DEFAULT_ORGANIZATION.slug);
   await teamService.addMembers(defaultTeam.id, [userId], userId);
 }
 
@@ -168,6 +178,14 @@ export const auth = betterAuth({
     },
     user: {
       create: {
+        before: async (_user, ctx) => {
+          // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
+          const adapter = ctx && (await getCurrentAdapter(ctx.context.adapter));
+          const userCount = adapter
+            ? await adapter.count({ model: 'user' })
+            : await createRepositories(db).usersRepository.count();
+          assertCanSignUp(authConfig.identity.modes, userCount);
+        },
         after: async (user) => {
           const repositories = createRepositories(db);
           const organizationService = createServices(repositories, withTransaction).organizationsService;
@@ -181,8 +199,8 @@ export const auth = betterAuth({
                 userId: user.id,
               },
             });
-            if (authConfig.identity.modes.teams === IdentityMode.Local) {
-              await addUserToDefaultTeam(user.id, repositories);
+            if (authConfig.identity.defaultTeam) {
+              await addUserToDefaultTeam(user.id, organization.id, repositories);
             }
           } else {
             // Creates the default organization and team of the same name
@@ -201,6 +219,11 @@ export const auth = betterAuth({
   plugins: [
     organization({
       ...organizationPluginOptions,
+      // Better Auth puts the organization's creator in the default team, so the setting must reach it too.
+      teams: {
+        ...organizationPluginOptions.teams,
+        defaultTeam: { enabled: authConfig.identity.defaultTeam },
+      },
       roles: organizationRoles,
       membershipLimit: 1000000,
       organizationHooks: {

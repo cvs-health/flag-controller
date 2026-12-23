@@ -10,6 +10,8 @@ export const getApiConfigQueryKey = 'getApiConfigQueryKey';
 
 function useGetApiConfigQuery(options: QueryOptions<typeof getApiConfig> = {}) {
   return useQuery({
+    // Deployment config: the layout's server read seeds it, and only an explicit retry refetches it.
+    staleTime: Number.POSITIVE_INFINITY,
     ...options,
     queryKey: [getApiConfigQueryKey],
     queryFn: getApiConfig,
