@@ -34,7 +34,7 @@
     "@openfeature/server-sdk": "^1.20.0",
     "@tanstack/react-query": "^5.69.0",
     "@uiw/react-codemirror": "^4.23.12",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "classnames": "^2.5.1",
     "date-fns": "^4.0.0",
     "date-fns-tz": "^3.2.0",
