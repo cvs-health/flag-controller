@@ -20,14 +20,6 @@ export function FeatureFlagsTableActions({
   featureFlagKey,
   onArchived,
 }: FeatureFlagsTableActionsProps) {
-  function h() {
-    postCopyFeatureFlag({
-      targetApplicationId: applicationId,
-      existingFeatureFlagId: featureFlagId,
-      key: `${featureFlagKey}-copy`,
-      description: 'My cool new flag copy',
-    });
-  }
   return (
     <ArchiveFeatureFlagModal
       applicationId={applicationId}
@@ -38,7 +30,6 @@ export function FeatureFlagsTableActions({
       {(onOpen) => (
         <OverflowMenu iconDescription="Actions" size="md" autoAlign>
           <OverflowMenuItem itemText="Archive flag" onClick={onOpen} />
-          <OverflowMenuItem itemText="Duplicate flag" onClick={h} />
         </OverflowMenu>
       )}
     </ArchiveFeatureFlagModal>
