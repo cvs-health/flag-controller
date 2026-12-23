@@ -151,7 +151,7 @@ function readIdentityConfig() {
   }
   for (const entity of Object.keys(modes) as (keyof IdentityModes)[]) {
     if (modes[entity] === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
-      fail(`${IDENTITY_MODE_ENV[entity]}=external needs a provisioning source for ${entity}, and none is registered`);
+      fail(`${IDENTITY_MODE_ENV[entity]}=external isn't supported yet: nothing provisions ${entity}`);
     }
   }
 

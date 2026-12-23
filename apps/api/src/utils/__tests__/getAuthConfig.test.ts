@@ -208,7 +208,7 @@ describe('identity config', () => {
     vi.stubEnv(name, 'external');
 
     await expect(initializeAuthConfig()).rejects.toThrow(
-      `Invalid auth configuration: ${name}=external needs a provisioning source for ${entity}, and none is registered`,
+      `Invalid auth configuration: ${name}=external isn't supported yet: nothing provisions ${entity}`,
     );
   });
 
@@ -216,7 +216,7 @@ describe('identity config', () => {
     stubSsoEnv();
     vi.stubEnv('IDENTITY_TEAMS_MODE', 'external');
 
-    await expect(initializeAuthConfig()).rejects.toThrow('IDENTITY_TEAMS_MODE=external needs a provisioning source');
+    await expect(initializeAuthConfig()).rejects.toThrow("IDENTITY_TEAMS_MODE=external isn't supported yet");
   });
 
   it('lets IDENTITY_DEFAULT_TEAM=false turn the default team off', async () => {
