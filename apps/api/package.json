@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && tsup",
     "clean": "rm -rf dist",
     "generate:migration": "NODE_OPTIONS='--import tsx' pnpm drizzle-kit generate",
-    "migrate": "npx tsx src/runMigrate.ts",
+    "migrate": "pnpm --filter 'flag-controller-api^...' build && npx tsx src/runMigrate.ts",
     "run:migration": "pnpm generate:migration && pnpm migrate",
     "start": "pnpm build && node ./dist/index.js",
     "dev": "tsx watch src/index.ts",

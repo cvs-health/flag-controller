@@ -34,6 +34,10 @@ RUN pnpm turbo build --filter=flag-controller-ui...
 FROM docker.io/library/node:24-alpine AS runner
 WORKDIR /app
 
+# npm is not needed at runtime and bundles a vulnerable version of tar.
+RUN rm -rf /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --from=installer --chown="node:node" /app/apps/ui/next.config.js .
 COPY --from=installer --chown="node:node" /app/apps/ui/package.json .
 

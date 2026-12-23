@@ -8,14 +8,16 @@ import { createPortal } from 'react-dom';
 
 import generateConditionId from '../../utils/generateConditionId';
 import mapIdTo from '../../utils/mapIdTo';
+import notify from '../../utils/notify';
 import type { Environment } from '../../typings/environments';
 import type { PendingFeatureFlagRule } from '../../typings/rules';
 import type { RuleToCopy } from '../CopyRuleModal/CopyRuleModal';
 import { CopyRuleModal } from '../CopyRuleModal/CopyRuleModal';
-import { DuplicateRuleKeyModal } from '../DuplicateRuleKeyModal/DuplicateRuleKeyModal';
 import { DefaultRule } from '../DefaultRule/DefaultRule';
+import { DuplicateRuleKeyModal } from '../DuplicateRuleKeyModal/DuplicateRuleKeyModal';
 import { FeatureFlagRule } from '../FeatureFlagRule/FeatureFlagRule';
 import { ReadOnlyFeatureFlagRule } from '../../components/ReadOnlyFeatureFlagRule/ReadOnlyFeatureFlagRule';
+import { environmentLabels } from '../../constants/common';
 
 interface RulesListProps {
   defaultVariationId: string;
@@ -77,6 +79,10 @@ export default function RulesList({
 
   function handleCopyRuleSuccess() {
     resetCopyState();
+    notify({
+      kind: 'success',
+      title: `Rule saved to ${environmentLabels[(copyToEnvironment as Environment).key]}`,
+    });
   }
 
   function resetCopyState() {

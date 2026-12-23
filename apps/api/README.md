@@ -102,7 +102,7 @@ Builds the application for production deployment
 Generates a new database migration file based on schema changes
 
 ### `pnpm migrate`
-Runs pending database migrations
+Builds the dependencies, then runs pending database migrations
 
 ### `pnpm run:migration`
 Generates a new migration and runs all pending database migrations. Use this after changing a Drizzle schema; for an existing checkout, use `pnpm migrate` to apply pending migrations without generating a new file.
@@ -135,7 +135,7 @@ In order to use the database for local development:
    ```
    Or skip steps 1 and 2 and run `docker compose up -d db` from the repo root, which creates the same database.
 3. Copy `.env.example` to `.env`. Its `DATABASE_URL` already matches the `db` service in `docker-compose.yml`. If you use your own Postgres, change the user and password in the URL to match it.
-4. From the `apps/api` directory, apply the committed migrations with `pnpm migrate`. This updates the database with the existing Drizzle migrations in `drizzle`.
+4. From the `apps/api` directory, apply the committed migrations with `pnpm migrate`. This updates the database with the existing Drizzle migrations in `drizzle`. You can run it before step 5 of Getting started.
 
 #### Migrations
 
