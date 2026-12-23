@@ -116,7 +116,16 @@ export async function afterCreateTeam({ team, user }: HookParameters<'afterCreat
   await repositories.teamsRepository.addMember(team.id, user.id);
 }
 
-async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typeof createRepositories>) {
+async function addUserToDefaultTeam(
+  userId: string,
+  organizationId: string,
+  repositories: ReturnType<typeof createRepositories>,
+) {
+  // Missing when the organization was created with IDENTITY_DEFAULT_TEAM=false.
+  const defaultTeam = await repositories.teamsRepository.findByName(organizationId, DEFAULT_ORGANIZATION.slug);
+  if (!defaultTeam) {
+    return;
+  }
   const { teamsService: _teamsService, ...services } = createServices(repositories, withTransaction);
   const teamService = createTeamsService({
     repositories,
@@ -125,7 +134,6 @@ async function addUserToDefaultTeam(userId: string, repositories: ReturnType<typ
     services: { ...services, authorizationService: { assertCanWrite: () => Promise.resolve() } },
     identityModes: authConfig.identity.modes,
   });
-  const defaultTeam = await teamService.getTeamByName(DEFAULT_ORGANIZATION.slug);
   await teamService.addMembers(defaultTeam.id, [userId], userId);
 }
 
@@ -191,7 +199,7 @@ export const auth = betterAuth({
               },
             });
             if (authConfig.identity.defaultTeam) {
-              await addUserToDefaultTeam(user.id, repositories);
+              await addUserToDefaultTeam(user.id, organization.id, repositories);
             }
           } else {
             // Creates the default organization and team of the same name
