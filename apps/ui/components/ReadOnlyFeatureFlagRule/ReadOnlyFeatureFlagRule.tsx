@@ -5,12 +5,12 @@ import classNames from 'classnames';
 import { Button, Tile } from '@carbon/react';
 import {
   RuleConditionType,
-  type SegmentsTableColumns,
   type ContextRuleCondition,
   type FlagVariationsTableColumns,
+  type RulesJoined,
   type SegmentRuleCondition,
+  type SegmentsTableColumns,
   type TimeRuleCondition,
-  type FractionalsTableColumns,
 } from 'shared-types';
 import { useMemo } from 'react';
 
@@ -29,7 +29,7 @@ import { RuleConditional, SegmentRuleConditional } from '../../typings/rules';
 type Condition = WithId<ContextRuleCondition> | WithId<SegmentRuleCondition> | WithId<TimeRuleCondition>;
 
 interface ReadOnlyFeatureFlagRuleProps {
-  serveFractional: FractionalsTableColumns | null;
+  serveFractional: RulesJoined['serveFractional'];
   assignedKey: string;
   className?: string;
   conditions: Condition[];
