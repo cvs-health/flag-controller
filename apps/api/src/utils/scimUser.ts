@@ -7,7 +7,7 @@ import { SYSTEM } from '../constants/common.js';
 import type { UsersService } from 'services/usersService.js';
 
 /** Audit actor for changes made by a SCIM connection. */
-export const scimActorId = (connectionId: string) => `${SYSTEM}:scim:${connectionId}`;
+const scimActorId = (connectionId: string) => `${SYSTEM}:scim:${connectionId}`;
 
 /**
  * Links SCIM users to Flag Controller users by the IdP subject that SSO sign-in also matches on.

@@ -280,6 +280,8 @@ SSO sign-in isn't a provisioning source.
 
 Setting `SCIM_BEARER_TOKEN` (at least 32 characters, for example `openssl rand -base64 48`) turns on SCIM 2.0 at `/api/auth/scim/v2`, using the Better Auth SCIM plugin. `SCIM_CONNECTION_ID` names the connection (default `scim`). Without the token the path returns 404.
 
+SCIM needs `AUTH_PROVIDER=sso`. SCIM matches a directory user to an account by the SSO subject (`external_id`). GitHub sign-in doesn't set that subject, so the directory gets `409` for every account that already exists.
+
 Configure the directory with:
 
 - **Base URL:** `https://<host>/api/auth/scim/v2`
