@@ -2,42 +2,66 @@
 // SPDX-License-Identifier: Apache-2.0
 
 'use client';
-
-import { Archive } from '@carbon/icons-react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import { ArchiveFeatureFlagModal } from '../ArchiveFeatureFlagModal/ArchiveFeatureFlagModal';
+import { CopyFeatureFlagModal } from '../CopyFeatureFlagModal/CopyFeatureFlagModal';
 import { MenuButton, MenuItem } from '../../components/Carbon';
 
 interface FeatureFlagActionsMenuProps {
   applicationId: string;
   featureFlagId: string;
   featureFlagKey: string;
+  onArchiveSuccess: () => void;
+}
+enum FeatureFlagActionsModal {
+  Archive = 'Archive',
+  Copy = 'Copy',
+  None = 'None',
 }
 
-export function FeatureFlagActionsMenu({ applicationId, featureFlagId, featureFlagKey }: FeatureFlagActionsMenuProps) {
-  const router = useRouter();
+export function FeatureFlagActionsMenu({
+  applicationId,
+  featureFlagId,
+  featureFlagKey,
+  onArchiveSuccess,
+}: FeatureFlagActionsMenuProps) {
+  const [modalOpen, setModalOpen] = useState(FeatureFlagActionsModal.None);
 
-  function handleSuccess() {
-    router.refresh();
+  function handleCloseModal() {
+    setModalOpen(FeatureFlagActionsModal.None);
   }
 
-  function renderMenuButton(onOpen: () => void) {
-    return (
-      <MenuButton label="Actions" menuAlignment="bottom-end" kind="tertiary">
-        <MenuItem label="Archive flag" renderIcon={Archive} onClick={onOpen} />
-      </MenuButton>
-    );
+  function handleOpenArchiveFeatureFlagModal() {
+    setModalOpen(FeatureFlagActionsModal.Archive);
+  }
+
+  function handleOpenCopyFeatureFlagModal() {
+    setModalOpen(FeatureFlagActionsModal.Copy);
   }
 
   return (
-    <ArchiveFeatureFlagModal
-      applicationId={applicationId}
-      featureFlagId={featureFlagId}
-      featureFlagKey={featureFlagKey}
-      onSuccess={handleSuccess}
-    >
-      {renderMenuButton}
-    </ArchiveFeatureFlagModal>
+    <>
+      <MenuButton label="Actions" menuAlignment="bottom-end" kind="tertiary">
+        <MenuItem label="Copy flag" onClick={handleOpenCopyFeatureFlagModal} />
+        <MenuItem label="Archive flag" onClick={handleOpenArchiveFeatureFlagModal} />
+      </MenuButton>
+      <ArchiveFeatureFlagModal
+        applicationId={applicationId}
+        featureFlagId={featureFlagId}
+        featureFlagKey={featureFlagKey}
+        onClose={handleCloseModal}
+        onSuccess={onArchiveSuccess}
+        open={modalOpen === FeatureFlagActionsModal.Archive}
+      />
+      <CopyFeatureFlagModal
+        defaultApplicationId={applicationId}
+        featureFlagId={featureFlagId}
+        featureFlagKey={featureFlagKey}
+        onClose={handleCloseModal}
+        onSuccess={onArchiveSuccess}
+        open={modalOpen === FeatureFlagActionsModal.Copy}
+      />
+    </>
   );
 }

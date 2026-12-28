@@ -69,9 +69,13 @@ Contextual data used for feature flag evaluations which often include things lik
 
 Context can be set through the use of [OpenFeature's SDKs](https://openfeature.dev/docs/reference/technologies/) and can change during application events such as a user logging in or out. [More on the evaluation context](https://openfeature.dev/docs/reference/concepts/evaluation-context) from OpenFeature.
 
-### Custom rule
+### Condition
 
-A custom rule can be defined for a feature flag. Custom rules allow for chaining of conditions via the addition of 'AND' conditions and require a rollout.
+A condition determines when a rule matches. A feature flag rule can combine context conditions, segment conditions, and time conditions; all of its conditions must match.
+
+- A **context condition** compares a context attribute with one or more values.
+- A **segment condition** checks whether the context is in or not in a selected [segment](#segment).
+- A **time condition** checks whether the current time is before, after, or between specified dates and times.
 
 ### Operator
 
@@ -106,12 +110,7 @@ A rule is:
 - uniquely named per feature flag
 - evaluated based on the order in which they are defined for the feature flag
 
-A rule is primarily composed of:
-
-- Context
-- Attribute
-- Operator
-- Values
+A feature flag rule can combine different [conditions](#condition) and specifies a variation or weighted rollout to serve when they match.
 
 ### Rule key
 
@@ -119,24 +118,9 @@ A rule key is the indentifier for the rule. It is a lowercase, kebab-case name a
 
 The key is used to identify each of the feature flag's rules. It cannot be changed once the rule has been created.
 
-### Segment rule
-
-A segment rule can be defined for a feature flag.
-
-Segment rules allow for chaining of conditions via the addition of 'AND' or 'AND CONTEXT' conditions and require a rollout.
-
-Segment rules can help you save time by declaring a rule that can be shared across feature flags.
-
-Segment conditions require:
-
-- an [Operator](#operator)
-- a [Segment](#segment)
-
 ### Values
 
-The values of a rule determine what the operator should compare against based on the context's attribute.
-
-Defining a list of values (an array) is done by using a comma delimited string.
+The values of a context condition determine what the operator compares against the context's attribute. For list operators, enter one value per line.
 
 ### Variation
 

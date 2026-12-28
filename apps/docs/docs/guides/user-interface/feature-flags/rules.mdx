@@ -9,23 +9,20 @@ Use the 'Development' or 'Production' buttons to switch between environments.
 
 ## Adding a rule
 
-Adding a rule to a feature flag can be done from within the Rules tab of the feature flag details page. Use the 'Add rule' dropdown to select the kind of rule to add: a [Custom Rule](../../../glossary#custom-rule) or a [Segment Rule](../../../glossary#segment-rule).
+To add a rule, open the **Rules** tab on the feature flag details page and select **Add rule**. Enter a rule key, add conditions, choose a variation or weighted rollout, and select **Save rules**.
 
 New rules are added to the top of the list, so they are evaluated first.
 
-**Custom rule**
+A rule key must be unique within the feature flag and environment and follow a lowercase, kebab-case convention (for example, `my-feature-flag-rule`). The first condition is prefixed with `IF` and each additional condition with `AND`. All conditions must be met for the rule to serve its variation.
 
-A [Custom Rule](../../../glossary#custom-rule) allows you to define any combination of context-attribute-operator-values you desire.
+### Condition types
 
-A rule key must be unique and follow a lowercase, kebab-case convention (for example, `my-feature-flag-rule`). The first condition of a rule is prefixed with `IF` and each additional condition with `AND`, meaning all conditions must be met for the rule to serve its variation.
+Use **Add condition** to add any combination of these conditions to a rule:
 
-**Segment rule**
+- **Context condition**: Compare an attribute from the evaluation context against one or more values.
+- **Segment condition**: Check whether the evaluation context is in or not in a segment. Choose a segment with defined conditions belonging to the flag's application. Segments are managed on the [segment's details page](../segments/management).
+- **Time condition**: Check whether the current time is before, after, or between specified dates and times, using the selected time zones.
 
-A [Segment Rule](../../../glossary#segment-rule) allows you to define any combination of context-attribute-operator-values you desire along with segment-specific conditions.
-
-The available segments are managed within the [segment's details page](../segments/management).
-
-A segment condition pairs an operator of `is in` or `is not in` with the segment you select. Only segments belonging to the flag's application are available for selection.
 
 ### Context
 
@@ -139,6 +136,21 @@ You can edit any existing rule to modify its conditions, variations, or rollout 
 ### Canceling edits
 
 If you need to discard changes made while editing a rule, click the 'Cancel edit' button. This will revert any changes made to the rule and return it to its previous state.
+
+## Copying a rule
+
+Use **Copy to [environment]** to copy a saved rule to the other environment:
+
+1. On the feature flag details page, open the **Rules** tab and select the environment containing the rule.
+2. Open the rule's options menu and select **Copy to Development** or **Copy to Production**.
+3. Review the rule summary and submit the form.
+4. If the suggested key already exists in the target environment, enter a unique lowercase, kebab-case rule key and resubmit the form.
+
+The suggested key is the original key followed by `-copy`. The copied rule is saved at the bottom of the target environment's rule list, before the default rule.
+
+:::warning
+Only the saved version of a rule is copied. Save new rules and any changes you want to include before copying.
+:::
 
 ## Default rule
 

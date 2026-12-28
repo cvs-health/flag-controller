@@ -14,7 +14,7 @@ interface DetailsHeaderProps {
   aside: ReactNode;
   description: ReactNode;
   label: string;
-  teamName: string;
+  teamName?: string;
   title: string;
 }
 
@@ -27,7 +27,7 @@ export function DetailsHeader({
   aside,
   description,
   label,
-  teamName,
+  teamName = '-',
   title,
 }: DetailsHeaderProps) {
   return (
@@ -36,7 +36,7 @@ export function DetailsHeader({
         <Labeled label={label} labelSize={LabeledLabelSize.Medium}>
           <Heading className={styles.heading}>{title || '-'}</Heading>
         </Labeled>
-        {actions}
+        {actions && <div>{actions}</div>}
       </div>
       <Stack orientation="horizontal" gap={7}>
         <Stack gap={8} className={styles.divided}>

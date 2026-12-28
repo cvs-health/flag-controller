@@ -3,14 +3,14 @@
 
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import { Button, ComposedModal, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 
 import archiveFeatureFlag, { type ArchiveFeatureFlagReturn } from '../../actions/archiveFeatureFlag';
 import styles from './ArchiveFeatureFlagModal.module.scss';
 import { ActionStatus } from '../../typings/common';
-import { environmentLabels } from '../../constants/common';
 import { SubmitButton, SubmitButtonVariant } from '../../components/SubmitButton/SubmitButton';
+import { environmentLabels } from '../../constants/common';
 
 const environmentNames = Object.values(environmentLabels).join(' and ');
 
@@ -21,20 +21,21 @@ export interface ArchiveFeatureFlagFormData {
 
 interface ArchiveFeatureFlagProps {
   applicationId: string;
-  featureFlagKey: string;
-  children: (onOpen: () => void) => React.ReactNode;
   featureFlagId: string;
+  featureFlagKey: string;
+  onClose?: () => void;
   onSuccess?: () => void;
+  open: boolean;
 }
 
 export function ArchiveFeatureFlagModal({
   applicationId,
   featureFlagId,
   featureFlagKey,
-  children,
+  onClose,
   onSuccess,
+  open,
 }: ArchiveFeatureFlagProps) {
-  const [open, setOpen] = useState(false);
   const initialState = {
     applicationId,
     featureFlagId,
@@ -45,60 +46,52 @@ export function ArchiveFeatureFlagModal({
     initialState,
   );
 
-  function handleToggleModal() {
-    setOpen(!open);
-  }
-
   function handleSubmitDone() {
     onSuccess?.();
-    setOpen(false);
   }
 
   return (
-    <>
-      <form action={formAction}>
-        <ComposedModal open={open} onClose={handleToggleModal} id={`archiveFeatureFlag-${featureFlagId}`}>
-          <ModalHeader title="Archive Flag" />
-          <ModalBody>
-            <p>
-              You are about to archive <strong className={styles.bold}>"{featureFlagKey}"</strong>.
-            </p>
-            <p className={styles.heading}>
-              <strong className={styles.bold}>This will:</strong>
-            </p>
-            <ul className={styles.list}>
-              <li>Turn off this flag in all environments ({environmentNames}), regardless of current state</li>
-              <li>Archive the flag so it is no longer active</li>
-            </ul>
-            <p className={styles.note}>
-              You can restore the flag later, but it will remain off in all environments until you toggle it back on.
-            </p>
-            {formState.errors?.actionError ? (
-              <InlineNotification
-                className={styles.error}
-                hideCloseButton
-                subtitle={formState.errors.actionError.subtitle}
-                title={formState.errors.actionError.title}
-              />
-            ) : null}
-            <input type="hidden" name="applicationId" value={applicationId} readOnly />
-            <input type="hidden" name="featureFlagId" value={featureFlagId} readOnly />
-          </ModalBody>
-          <ModalFooter>
-            <Button kind="secondary" onClick={handleToggleModal}>
-              Cancel
-            </Button>
-            <SubmitButton
-              kind="danger"
-              label="Archive and turn off"
-              onSubmitDone={handleSubmitDone}
-              status={formState.status}
-              variant={SubmitButtonVariant.Full}
+    <form action={formAction}>
+      <ComposedModal open={open} onClose={onClose} id={`archiveFeatureFlag-${featureFlagId}`}>
+        <ModalHeader title="Archive Flag" />
+        <ModalBody>
+          <p>
+            You are about to archive <strong className={styles.bold}>"{featureFlagKey}"</strong>.
+          </p>
+          <p className={styles.heading}>
+            <strong className={styles.bold}>This will:</strong>
+          </p>
+          <ul className={styles.list}>
+            <li>Turn off this flag in all environments ({environmentNames}), regardless of current state</li>
+            <li>Archive the flag so it is no longer active</li>
+          </ul>
+          <p className={styles.note}>
+            You can restore the flag later, but it will remain off in all environments until you toggle it back on.
+          </p>
+          {formState.errors?.actionError ? (
+            <InlineNotification
+              className={styles.error}
+              hideCloseButton
+              subtitle={formState.errors.actionError.subtitle}
+              title={formState.errors.actionError.title}
             />
-          </ModalFooter>
-        </ComposedModal>
-      </form>
-      {children(handleToggleModal)}
-    </>
+          ) : null}
+          <input type="hidden" name="applicationId" value={applicationId} readOnly />
+          <input type="hidden" name="featureFlagId" value={featureFlagId} readOnly />
+        </ModalBody>
+        <ModalFooter>
+          <Button kind="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <SubmitButton
+            kind="danger"
+            label="Archive and turn off"
+            onSubmitDone={handleSubmitDone}
+            status={formState.status}
+            variant={SubmitButtonVariant.Full}
+          />
+        </ModalFooter>
+      </ComposedModal>
+    </form>
   );
 }
