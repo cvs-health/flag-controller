@@ -59,7 +59,6 @@ export function assertAuthPathLocallyManaged(modes: IdentityModes, path: string)
  * first user complete the initial setup. Later sign-ins need an existing account.
  */
 export function assertCanSignUp(modes: IdentityModes, userCount: number) {
-  // shortcut: two first sign-ins at the same moment can both get in; fine for a one-time setup, lock if it matters.
   if (modes.users === IdentityMode.External && userCount > 0) {
     throw new APIError('FORBIDDEN', { code: ErrorCode.IdentityManaged, message: IDENTITY_MANAGED_DETAILS.users });
   }
