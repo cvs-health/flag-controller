@@ -3,14 +3,20 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fromNodeHeaders } from 'better-auth/node';
+import { normalizePathname } from '@better-auth/core/utils/url';
 
 import { auth } from '../auth.js';
 import { InternalError } from '../errors/AppError.js';
 import { sendAppError } from '../errors/problem.js';
+import { getAuthConfig } from './getAuthConfig.js';
+import { assertAuthPathLocallyManaged } from './identityModes.js';
 
 async function authHandler(fastify: FastifyInstance, request: FastifyRequest, reply: FastifyReply) {
+  const url = new URL(request.url, `http://${request.headers.host}`);
+  // Thrown outside the try so the route error handler sends the IDENTITY_MANAGED problem.
+  assertAuthPathLocallyManaged(getAuthConfig().identity.modes, normalizePathname(url.href, '/api/auth'));
+
   try {
-    const url = new URL(request.url, `http://${request.headers.host}`);
     const headers = fromNodeHeaders(request.headers);
     const req = new Request(url.toString(), {
       method: request.method,

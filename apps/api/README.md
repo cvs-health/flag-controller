@@ -254,14 +254,21 @@ The logic lives in `src/utils/getAuthConfig.ts` (configuration and discovery) an
 
 #### Identity ownership modes
 
-`IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
+`IDENTITY_USERS_MODE`, `IDENTITY_TEAMS_MODE` and `IDENTITY_APPLICATIONS_MODE` say whether Flag Controller (`local`, the default) or the identity provider (`external`) owns each entity. The teams mode covers team memberships too.
 
-With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. The team and application services call `assertLocallyManaged` from `src/utils/identityModes.ts` before every write. `GET /api/config` returns the modes to the UI.
+With an external mode, writes to that entity return `403` with the problem code `IDENTITY_MANAGED`, and the UI disables the matching create buttons and row actions. With external users, only the first sign-in creates an account, so whoever sets up a new deployment owns its organization and joins the default team when teams are local. After that, only existing accounts can sign in, and `/update-user` is refused.
+
+The checks live in `src/utils/identityModes.ts`. The team and application services call `assertLocallyManaged` before every write, and `authHandler` refuses the Better Auth endpoints listed in `AUTH_PATH_ENTITIES`. Add new Better Auth write endpoints to that map when upgrading. Server-side `auth.api` calls skip that list, so provisioning can use them. Account creation is refused in a database hook instead, so a provisioning source needs its own exception there. `GET /api/config` returns the modes to the UI.
+
+`IDENTITY_DEFAULT_TEAM=true` needs local teams. It defaults to false with external teams, and then new users join no team.
 
 | Set to `external` | API refuses | UI disables |
 | --- | --- | --- |
-| `IDENTITY_TEAMS_MODE` | Adding and removing team members, deleting a team | Create team, Add members, Remove member, Remove team |
+| `IDENTITY_USERS_MODE` | Creating an account at sign-in, except the first, `/update-user` | Nothing to disable; the login page explains the refusal |
+| `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
 | `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
+
+An external mode also needs a provisioning source (SCIM or the bulk endpoint) for that entity, listed in `PROVISIONED_ENTITIES` in `src/utils/identityModes.ts`. None exists yet, so startup fails on any external mode and names the variable. SSO sign-in isn't a provisioning source.
 
 #### Auth route handler (passthrough to better-auth)
 

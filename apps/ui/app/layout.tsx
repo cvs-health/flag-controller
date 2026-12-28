@@ -11,11 +11,12 @@ import './globals.scss';
 import Providers from './providers';
 import getPathname from '../utils/getPathname';
 import validatePublicAuthUrl from '../utils/validatePublicAuthUrl';
-import getIdentityModes from '../api/requests/getIdentityModes';
+import getApiConfig from '../api/requests/getApiConfig';
 import getSession from '../api/requests/getSession';
 import styles from './layout.module.css';
 import { Header } from '../components/Header/Header';
 import { ToastContainer } from 'react-toastify';
+import { IdentityModesNotice } from '../components/IdentityModesNotice/IdentityModesNotice';
 
 export const metadata: Metadata = {
   title: 'Flag Controller',
@@ -35,7 +36,12 @@ interface RootLayoutProps {
 export default async function RootLayout({ children }: RootLayoutProps) {
   await connection();
   const publicAuthUrl = validatePublicAuthUrl(process.env.PUBLIC_BETTER_AUTH_URL);
-  const [pathname, session, identityModes] = await Promise.all([getPathname(), getSession(), getIdentityModes()]);
+  const [pathname, session, apiConfig] = await Promise.all([
+    getPathname(),
+    getSession(),
+    // A failed read leaves ownership unknown: the client retries, and writes stay withheld meanwhile.
+    getApiConfig().catch(() => null),
+  ]);
 
   if (!session && pathname !== '/login') {
     redirect('/login');
@@ -44,9 +50,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
       <body>
-        <Providers identityModes={identityModes} publicAuthUrl={publicAuthUrl}>
+        <Providers initialApiConfig={apiConfig} publicAuthUrl={publicAuthUrl}>
           <Header authenticated={!!session} />
           <main className={styles.main}>
+            {session && <IdentityModesNotice />}
             {children}
             <ToastContainer />
           </main>

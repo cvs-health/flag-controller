@@ -5,6 +5,8 @@ import { discoverOIDCConfig } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
 import { IdentityMode, type IdentityModes, type PublicConfig } from 'shared-types';
 
+import { PROVISIONED_ENTITIES } from './identityModes.js';
+
 const DEFAULT_AUTH_PROVIDER = 'github';
 const SSO_PROVIDER_ID = 'sso';
 const DEFAULT_SSO_SCOPES = ['openid', 'profile', 'email'];
@@ -33,9 +35,26 @@ function readList(name: string) {
     .filter(Boolean);
 }
 
+function readBoolean(name: string, fallback: boolean) {
+  const value = readEnv(name) ?? String(fallback);
+
+  if (value !== 'true' && value !== 'false') {
+    fail(`${name} must be true or false, got "${value}"`);
+  }
+
+  return value === 'true';
+}
+
 type IdentityModeEnvName = `IDENTITY_${Uppercase<keyof IdentityModes>}_MODE`;
 
-function readIdentityMode(name: IdentityModeEnvName) {
+const IDENTITY_MODE_ENV = {
+  users: 'IDENTITY_USERS_MODE',
+  teams: 'IDENTITY_TEAMS_MODE',
+  applications: 'IDENTITY_APPLICATIONS_MODE',
+} as const satisfies Record<keyof IdentityModes, IdentityModeEnvName>;
+
+function readIdentityMode(entity: keyof IdentityModes) {
+  const name = IDENTITY_MODE_ENV[entity];
   const value = readEnv(name) ?? IdentityMode.Local;
 
   if (value !== IdentityMode.Local && value !== IdentityMode.External) {
@@ -121,11 +140,22 @@ function isAuthProviderId(id: string): id is keyof typeof AUTH_PROVIDERS {
 
 function readIdentityConfig() {
   const modes: IdentityModes = {
-    teams: readIdentityMode('IDENTITY_TEAMS_MODE'),
-    applications: readIdentityMode('IDENTITY_APPLICATIONS_MODE'),
+    users: readIdentityMode('users'),
+    teams: readIdentityMode('teams'),
+    applications: readIdentityMode('applications'),
   };
+  const defaultTeam = readBoolean('IDENTITY_DEFAULT_TEAM', modes.teams === IdentityMode.Local);
 
-  return { modes };
+  if (defaultTeam && modes.teams === IdentityMode.External) {
+    fail('IDENTITY_DEFAULT_TEAM=true needs IDENTITY_TEAMS_MODE=local');
+  }
+  for (const entity of Object.keys(modes) as (keyof IdentityModes)[]) {
+    if (modes[entity] === IdentityMode.External && !PROVISIONED_ENTITIES.has(entity)) {
+      fail(`${IDENTITY_MODE_ENV[entity]}=external isn't supported yet: nothing provisions ${entity}`);
+    }
+  }
+
+  return { modes, defaultTeam };
 }
 
 async function readAuthConfig() {

@@ -200,10 +200,11 @@ A feature is anything that does more than just I/O - it handles state, makes req
 
 When an identity mode is `external` (see the API README), the identity provider owns that entity and the API refuses writes to it. Disable the matching controls in the UI:
 
-- Read the mode with `useIdentityManaged('teams' | 'applications')` from `providers/IdentityModesProvider.tsx`. It returns `{ managed, reason }`, and must be inside `IdentityModesProvider`, which `app/providers.tsx` sets up. The reason is `IDENTITY_MANAGED_DETAILS` from `shared-types`, the same copy as the API's refusal.
+- Read the mode with `useIdentityManaged('teams' | 'applications')` from `hooks/useIdentityManaged.ts`. It returns `{ managed, reason }`, read from the public config that the root layout loads on the server and seeds into the query cache. The reason is `IDENTITY_MANAGED_DETAILS` from `shared-types`, the same copy as the API's refusal.
+- Until the config loads, ownership is unknown, so `managed` is true with `IDENTITY_MODES_UNKNOWN` as the reason. A failed read never enables a write. Read-only content still renders, and `IdentityModesNotice` in the layout offers a retry.
 - For a standalone button, such as a create button, pass `managed` and `reason` to `IdentityManagedButton`. When `managed` is true, the button is disabled and shows the reason in a tooltip.
 - For a row action or menu item, pass `managed` to `disabled`.
-- In tests, set the modes with `<TestProviders identityModes={{ teams: 'external' }}>`.
+- In tests, set the modes with `<TestProviders identityModes={{ teams: 'external' }}>`. Pass `apiConfig` to seed a whole config, or `apiConfig={null}` to simulate a failed server read.
 
 ### Form data processing and input validation
 Use native `FormData` for form submission and keep parsing in a utility. For repeated fields, use stable IDs and `getAll` to preserve their order:

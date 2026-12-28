@@ -30,7 +30,7 @@ import { ActionTableCell } from '../../components/ActionTableCell/ActionTableCel
 import { CreateTeamModal } from '../CreateTeamModal/CreateTeamModal';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { IdentityManagedButton } from '../../components/IdentityManagedButton/IdentityManagedButton';
-import { useIdentityManaged } from '../../providers/IdentityModesProvider';
+import useIdentityManaged from '../../hooks/useIdentityManaged';
 import { RemoveTeamModal } from '../RemoveTeamModal/RemoveTeamModal';
 import { SkeletonTable } from '../../components/SkeletonTable/SkeletonTable';
 
