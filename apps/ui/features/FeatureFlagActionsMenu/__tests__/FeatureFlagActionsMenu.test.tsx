@@ -23,9 +23,7 @@ vi.mock('next/navigation', () => ({
 
 describe('FeatureFlagActionsMenu', () => {
   beforeEach(() => {
-    vi.spyOn(global, 'fetch').mockResolvedValue(
-      resolvePromiseWithData({ data: [], metadata: { totalRecords: 0 } }),
-    );
+    vi.spyOn(global, 'fetch').mockResolvedValue(resolvePromiseWithData({ data: [], metadata: { totalRecords: 0 } }));
   });
 
   afterEach(() => {
