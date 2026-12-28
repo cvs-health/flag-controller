@@ -196,6 +196,10 @@ A component is anything that is I/O (input/output) meaning that it receives prop
 
 A feature is anything that does more than just I/O - it handles state, makes requests, etc.
 
+### Initial-value props
+
+Prefix props that provide an initial value with `default`, such as `defaultApplicationId` for a form. This distinguishes a starting value from the current value managed by the component. 
+
 ### Identity-managed actions
 
 When an identity mode is `external` (see the API README), the identity provider owns that entity and the API refuses writes to it. Disable the matching controls in the UI:

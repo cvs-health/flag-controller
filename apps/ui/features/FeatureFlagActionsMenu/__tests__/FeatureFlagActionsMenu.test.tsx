@@ -4,10 +4,11 @@
 import { MenuButton } from '@carbon/react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FeatureFlagActionsMenu } from '../FeatureFlagActionsMenu';
 import TestProviders from '../../../test/TestProviders';
+import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
 
 // Mock the dynamic import to return MenuButton directly
 vi.mock('next/dynamic', () => ({
@@ -21,23 +22,31 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('FeatureFlagActionsMenu', () => {
+  beforeEach(() => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      resolvePromiseWithData({ data: [], metadata: { totalRecords: 0 } }),
+    );
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('shows archive option when clicked', async () => {
+  it('shows copy and archive options when clicked', async () => {
     render(
       <TestProviders>
         <FeatureFlagActionsMenu
           applicationId="application-id"
           featureFlagKey="test-flag"
           featureFlagId="feature-flag-id"
+          onArchiveSuccess={vi.fn()}
         />
       </TestProviders>,
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
 
+    expect(screen.getByRole('menuitem', { name: /Copy flag/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Archive flag/ })).toBeInTheDocument();
   });
 });

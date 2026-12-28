@@ -28,7 +28,10 @@ vi.mock('react-dom', () => ({
 }));
 
 describe('ArchiveFeatureFlagModal', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    mocks.status = ActionStatus.Idle;
+    vi.useRealTimers();
+  });
 
   it('should handle success', async () => {
     vi.useFakeTimers();
@@ -41,14 +44,10 @@ describe('ArchiveFeatureFlagModal', () => {
           applicationId="application-id"
           featureFlagId="feature-flag-id"
           featureFlagKey="feature-flag-key"
+          onClose={vi.fn()}
           onSuccess={onSuccess}
-        >
-          {(onOpen) => (
-            <button type="button" onClick={onOpen}>
-              Open Modal
-            </button>
-          )}
-        </ArchiveFeatureFlagModal>
+          open
+        />
       </TestProviders>,
     );
 
@@ -56,7 +55,8 @@ describe('ArchiveFeatureFlagModal', () => {
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
-  it('should handle toggling', async () => {
+  it('should handle close', async () => {
+    const onClose = vi.fn();
     const onSuccess = vi.fn();
 
     render(
@@ -65,20 +65,33 @@ describe('ArchiveFeatureFlagModal', () => {
           applicationId="application-id"
           featureFlagId="feature-flag-id"
           featureFlagKey="feature-flag-key"
+          onClose={onClose}
           onSuccess={onSuccess}
-        >
-          {(onOpen) => (
-            <button type="button" onClick={onOpen}>
-              Open Modal
-            </button>
-          )}
-        </ArchiveFeatureFlagModal>
+          open
+        />
       </TestProviders>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open Modal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(await screen.findByText('"feature-flag-key"')).toBeVisible();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('should display archive details when open', () => {
+    render(
+      <TestProviders>
+        <ArchiveFeatureFlagModal
+          applicationId="application-id"
+          featureFlagId="feature-flag-id"
+          featureFlagKey="feature-flag-key"
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          open
+        />
+      </TestProviders>,
+    );
+
+    expect(screen.getByText('"feature-flag-key"')).toBeVisible();
     expect(
       screen.getByText(
         'Turn off this flag in all environments (Development and Production), regardless of current state',

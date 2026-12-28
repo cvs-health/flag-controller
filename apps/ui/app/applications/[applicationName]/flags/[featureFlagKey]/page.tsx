@@ -15,19 +15,24 @@ import getUserApplications from '../../../../../api/requests/getUserApplications
 import revalidatePage from '../../../../../utils/revalidatePage';
 import styles from './page.module.scss';
 import tryCatchApiRequest from '../../../../../utils/tryCatchApiRequest';
-import { throwPageError } from '../../../../../utils/throwPageError';
 import type { SegmentWithRules } from '../../../../../typings/segments';
 import userAssociatedApplication from '../../../../../utils/userAssociatedApplication';
-import { FeatureFlagDetails } from '../../../../../features/FeatureFlagDetails/FeatureFlagDetails';
+import { DetailsHeader } from '../../../../../components/DetailsHeader/DetailsHeader';
+import { FeatureFlagActionsMenu } from '../../../../../features/FeatureFlagActionsMenu/FeatureFlagActionsMenu';
+import { FeatureFlagDescription } from '../../../../../features/FeatureFlagDescription/FeatureFlagDescription';
+import { FeatureFlagEnvironmentActions } from '../../../../../features/FeatureFlagEnvironmentActions/FeatureFlagEnvironmentActions';
 import { FeatureFlagLogTable } from '../../../../../features/FeatureFlagLogTable/FeatureFlagLogTable';
 import { FeatureFlagRulesForm } from '../../../../../features/FeatureFlagRulesForm/FeatureFlagRulesForm';
 import { FeatureFlagVariationsForm } from '../../../../../features/FeatureFlagVariationsForm/FeatureFlagVariationsForm';
 import { InlineNotification, Layer, TabList, TabPanel, TabPanels, Tabs } from '../../../../../components/Carbon';
 import { ReadOnlyFeatureFlagDetails } from '../../../../../features/ReadOnlyFeatureFlagDetails/ReadOnlyFeatureFlagDetails';
+import { ReadOnlyFeatureFlagEnvironmentActions } from '../../../../../components/ReadOnlyFeatureFlagEnvironmentActions/ReadOnlyFeatureFlagEnvironmentActions';
 import { ReadOnlyFeatureFlagRules } from '../../../../../features/ReadOnlyFeatureFlagRules/ReadOnlyFeatureFlagRules';
 import { ReadOnlyFeatureFlagVariations } from '../../../../../features/ReadOnlyFeatureFlagVariations/ReadOnlyFeatureFlagVariations';
 import { RestoreFeatureFlagNotification } from '../../../../../components/RestoreFeatureFlagNotification/RestoreFeatureFlagNotification';
 import { TabLink } from '../../../../../components/TabLink/TabLink';
+import { featureFlagTypeLabels } from '../../../../../constants/common';
+import { throwPageError } from '../../../../../utils/throwPageError';
 
 enum Tab {
   Evaluations = 'evaluations',
@@ -70,7 +75,7 @@ async function Flag({ searchParams, params }: FlagProps) {
   const featureFlagId = featureFlag.id;
   const applicationId = featureFlag.applicationId;
 
-  const [[flagEnvironments], [application]] = await Promise.all([
+  const [[flagEnvironments = []], [application]] = await Promise.all([
     tryCatchApiRequest(getFeatureFlagEnvironments(featureFlagId)),
     tryCatchApiRequest(getApplication(parameters.applicationName)),
   ]);
@@ -182,15 +187,35 @@ async function Flag({ searchParams, params }: FlagProps) {
         />
       )}
       {userCanActOnFeatureFlag ? (
-        <FeatureFlagDetails
+        <DetailsHeader
+          actions={
+            !archived ? (
+              <FeatureFlagActionsMenu
+                applicationId={applicationId}
+                featureFlagId={featureFlagId}
+                featureFlagKey={parameters.featureFlagKey}
+                onArchiveSuccess={revalidatePage}
+              />
+            ) : null
+          }
           applicationName={parameters.applicationName}
-          featureFlagId={featureFlagId}
-          featureFlagKey={parameters.featureFlagKey}
-          archived={featureFlag.archived}
-          description={featureFlag.description}
-          environments={flagEnvironments}
+          aside={
+            archived ? (
+              <ReadOnlyFeatureFlagEnvironmentActions archived environments={flagEnvironments} />
+            ) : (
+              <FeatureFlagEnvironmentActions environments={flagEnvironments} />
+            )
+          }
+          description={
+            <FeatureFlagDescription
+              description={featureFlag.description}
+              featureFlagId={featureFlagId}
+              readOnly={archived}
+            />
+          }
+          label={`Flag - ${featureFlag.type ? featureFlagTypeLabels[featureFlag.type] : ''}`}
           teamName={application?.teamName}
-          featureFlagType={featureFlag.type}
+          title={parameters.featureFlagKey}
         />
       ) : (
         <ReadOnlyFeatureFlagDetails
