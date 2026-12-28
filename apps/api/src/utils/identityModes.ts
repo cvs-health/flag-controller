@@ -55,8 +55,9 @@ export function assertAuthPathLocallyManaged(modes: IdentityModes, path: string)
 }
 
 /**
- * With external users, sign-in can't create an account, except the first one: it sets up a new deployment and owns
- * its organization. Better Auth sends a refused sign-in back to the login page with this code.
+ * When users are externally managed, sign-in can create a local account only if no users exist yet. This lets the
+ * first user complete the initial setup. Later sign-ins need an existing account.
+ * Better Auth sends a refused sign-in back to the login page with this code.
  */
 export function assertCanSignUp(modes: IdentityModes, userCount: number) {
   // shortcut: two first sign-ins at the same moment can both get in; fine for a one-time setup, lock if it matters.
