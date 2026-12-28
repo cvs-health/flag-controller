@@ -101,7 +101,7 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
 
       if (existingSegmentKeys.length) {
         throw new ConflictError({
-          message: `Segments with these keys already exist: ${existingSegmentKeys.join(', ')}`,
+          message: 'Creating segments failed due to existing keys',
           detail: `Segments with these keys already exist: ${existingSegmentKeys.join(', ')}.`,
           errors: existingSegmentKeys.map(() => ({ field: 'key', code: FieldErrorCode.Duplicate })),
           context: { keys: existingSegmentKeys },
@@ -134,7 +134,7 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
       const sourceIds = Array.from(new Set(payload.sourceSegmentIds));
 
       if (!sourceIds.length) {
-        return new Map<string, string>();
+        return [];
       }
 
       return withTransaction(async (repos, services) => {
@@ -172,7 +172,8 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
 
           if (!targetSegmentId) {
             throw new ValidationError({
-              message: `Source segment with key of ${segment.key} has no matching target segment.`,
+              message: 'Copying segments failed due to missing target segment.',
+              detail: `Source segment with key of ${segment.key} has no matching target segment.`,
             });
           }
 
@@ -188,7 +189,8 @@ function createSegmentsService({ repositories, withTransaction, services }: Serv
             const targetSegmentId = targetSegmentIdBySourceId.get(segment.id);
             if (!targetSegmentId) {
               throw new ValidationError({
-                message: `Source segment with key of ${segment.key} has no matching target segment.`,
+                message: 'Copying segments failed due to missing target segment.',
+                detail: `Source segment with key of ${segment.key} has no matching target segment.`,
               });
             }
 

@@ -21,6 +21,8 @@ import { isSegmentRuleCondition } from 'shared-utils';
 import type { EnvironmentSelect } from 'repositories/environmentsRepository.js';
 import { ColumnSortingDirection } from '../types/common.js';
 import type { Repositories } from 'utils/createRepositories.js';
+import getEnvironmentIdMatch from 'utils/getEnvironmentIdMatch.js';
+import getVariationIdMatch from 'utils/getVariationIdMatch.js';
 
 export type FeatureFlagService = ReturnType<typeof createFeatureFlagService>;
 type FeatureFlagWithEnvironments = FeatureFlagsJoined & {
@@ -245,30 +247,6 @@ function createFeatureFlagService({
     }
 
     return buildListResult(data, totalRecords, pagination);
-  }
-
-  function getEnvironmentIdMatch(environmentMap: Map<string, string>, environmentId: string) {
-    const environmentIdMatch = environmentMap.get(environmentId);
-
-    if (!environmentIdMatch) {
-      throw new ValidationError({
-        message: `Environment with id of ${environmentId} has no matching entry.`,
-      });
-    }
-
-    return environmentIdMatch;
-  }
-
-  function getVariationIdMatch(variationMap: Map<string, string>, variationId: string) {
-    const variationIdMatch = variationMap.get(variationId);
-
-    if (!variationIdMatch) {
-      throw new ValidationError({
-        message: `Source variation with id of ${variationId} has no matching target variation.`,
-      });
-    }
-
-    return variationIdMatch;
   }
 
   function getTargetVariationIdBySourceId(

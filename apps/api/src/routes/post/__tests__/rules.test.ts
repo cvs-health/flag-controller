@@ -15,6 +15,7 @@ describe('post/rules', () => {
         flagId: 'feature-flag-id',
         key: 'rule-key',
         orderPosition: 1,
+        serve: null,
         serveFractionalId: null,
         serveVariationId: 'variation-id',
       },
@@ -32,19 +33,7 @@ describe('post/rules', () => {
     expect(response.statusCode).toEqual(200);
   });
 
-  it.each([
-    null,
-    {
-      type: 'fractional',
-      action: 'update',
-      id: 'fractional-id',
-      value: {
-        var: 'user.id',
-        weights: [['variation-id', 100]],
-        type: 'contextual',
-      },
-    },
-  ])('rejects an invalid create serve value: %o', async (serve) => {
+  it('rejects an invalid create serve value', async () => {
     const app = build();
     const response = await app.inject({
       method: 'POST',
@@ -56,7 +45,16 @@ describe('post/rules', () => {
           flagId: 'feature-flag-id',
           key: 'rule-key',
           orderPosition: 1,
-          serve,
+          serve: {
+            type: 'fractional',
+            action: 'update',
+            id: 'fractional-id',
+            value: {
+              var: 'user.id',
+              weights: [['variation-id', 100]],
+              type: 'contextual',
+            },
+          },
           serveFractionalId: null,
           serveVariationId: 'variation-id',
         },

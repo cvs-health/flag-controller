@@ -145,7 +145,7 @@ describe('createSegmentsService', () => {
     });
 
     it('returns an empty mapping without writing for an empty batch', async () => {
-      expect(await service.duplicateManySegments({ ...payload, sourceSegmentIds: [] }, 'user-1')).toEqual(new Map());
+      expect(await service.duplicateManySegments({ ...payload, sourceSegmentIds: [] }, 'user-1')).toEqual([]);
       expect(mockServices.segmentsService.createManySegments).not.toHaveBeenCalled();
     });
 

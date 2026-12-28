@@ -9,7 +9,6 @@ import {
   type UpdateSegmentRulePayload,
   type CreateSegmentRulePayload,
   type CreateFeatureFlagRulePayload,
-  type FractionalValue,
   ActionType,
   FieldErrorCode,
   SubjectType,
@@ -26,6 +25,8 @@ import type {
 } from 'repositories/rulesRepository.js';
 import type { AssertCanWrite } from 'services/authorizationService.js';
 import type { Repositories } from 'utils/createRepositories.js';
+import getEnvironmentIdMatch from 'utils/getEnvironmentIdMatch.js';
+import getVariationIdMatch from 'utils/getVariationIdMatch.js';
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
 import validateRuleConditions from 'utils/validateRuleConditions.js';
 import { ConflictError, UnprocessableError, ValidationError } from '../errors/AppError.js';
@@ -75,10 +76,10 @@ type DuplicateRulesData = DuplicateFeatureFlagRulesData | DuplicateSegmentRulesD
 export type RulesService = ReturnType<typeof createRulesService>;
 
 type CreateRulePayload = RulesCreate & {
-  serve?: CreateFractional;
+  serve?: CreateFractional | null;
 };
 type UpdateFeatureFlagRuleInput = Omit<UpdateFeatureFlagRulePayload, 'id'> & {
-  serve?: UpdateFractional | CreateFractional;
+  serve?: UpdateFractional | CreateFractional | null;
 };
 type UpdateSegmentRuleInput = Omit<UpdateSegmentRulePayload, 'id'> & {
   serve?: never;
@@ -86,30 +87,6 @@ type UpdateSegmentRuleInput = Omit<UpdateSegmentRulePayload, 'id'> & {
 type UpdateRulePayload = UpdateFeatureFlagRuleInput | UpdateSegmentRuleInput;
 type UpdateRuleData = Omit<UpdateRulePayload, 'serve'>;
 type UpdateFeatureFlagRuleData = Omit<UpdateFeatureFlagRuleInput, 'serve'>;
-
-function getEnvironmentIdMatch(environmentMap: Map<string, string>, environmentId: string) {
-  const environmentIdMatch = environmentMap.get(environmentId);
-
-  if (!environmentIdMatch) {
-    throw new ValidationError({
-      message: `Environment with id of ${environmentId} has no matching entry.`,
-    });
-  }
-
-  return environmentIdMatch;
-}
-
-function getVariationIdMatch(variationMap: Map<string, string>, variationId: string) {
-  const variationIdMatch = variationMap.get(variationId);
-
-  if (!variationIdMatch) {
-    throw new ValidationError({
-      message: `Source variation with id of ${variationId} has no matching target variation.`,
-    });
-  }
-
-  return variationIdMatch;
-}
 
 function getSegmentIdMatch(segmentMap: Map<string, string>, segmentId: string) {
   const segmentIdMatch = segmentMap.get(segmentId);
@@ -150,22 +127,6 @@ function buildDuplicateRules(payload: DuplicateRulesData): CreateRulePayload[] {
     });
   }
 
-  const sourceFractionalsById = new Map<string, FractionalValue>();
-
-  for (const rule of payload.sourceRules) {
-    if (rule.serveFractionalId) {
-      if (!rule.serveFractional) {
-        throw new ValidationError({
-          message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
-        });
-      }
-
-      const { id, ...fractional } = rule.serveFractional;
-
-      sourceFractionalsById.set(rule.serveFractionalId, fractional);
-    }
-  }
-
   return payload.sourceRules.map((rule) => {
     let serve: CreateFractional | undefined;
     const serveVariationId = rule.serveVariationId
@@ -183,20 +144,20 @@ function buildDuplicateRules(payload: DuplicateRulesData): CreateRulePayload[] {
     });
 
     if (rule.serveFractionalId) {
-      const fractional = sourceFractionalsById.get(rule.serveFractionalId);
-
-      if (!fractional) {
+      if (!rule.serveFractional) {
         throw new ValidationError({
           message: `Source fractional with id of ${rule.serveFractionalId} was not found.`,
         });
       }
 
+      const { id, ...fractionalValue } = rule.serveFractional;
+
       serve = {
         type: RuleServeType.Fractional,
         action: RulesServeAction.Create,
         value: {
-          ...fractional,
-          weights: fractional.weights.map(([variationId, weight]) => [
+          ...fractionalValue,
+          weights: fractionalValue.weights.map(([variationId, weight]) => [
             getVariationIdMatch(payload.target.variationIdBySourceId, variationId),
             weight,
           ]),
