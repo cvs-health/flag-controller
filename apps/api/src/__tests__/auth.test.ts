@@ -13,13 +13,13 @@ const mocks = vi.hoisted(() => ({
   betterAuth: vi.fn(),
   drizzle: vi.fn(),
   getBySlug: vi.fn(),
-  addMembers: vi.fn(),
 }));
 
 vi.mock('../utils/createRepositories.js', () => ({
   default: vi.fn(() => ({
     teamsRepository: mockRepositories.teamsRepository,
     logsRepository: mockRepositories.logsRepository,
+    organizationsRepository: mockRepositories.organizationsRepository,
     usersRepository: mockRepositories.usersRepository,
   })),
 }));
@@ -33,12 +33,6 @@ vi.mock('../utils/identityModes.js', async (importOriginal) => ({
 vi.mock('../services/organizationsService.js', () => ({
   default: vi.fn(() => ({
     getBySlug: mocks.getBySlug,
-  })),
-}));
-
-vi.mock('../services/teamsService.js', () => ({
-  default: vi.fn(() => ({
-    addMembers: mocks.addMembers,
   })),
 }));
 
@@ -140,45 +134,37 @@ describe('auth database hooks', () => {
   });
 
   describe('user create after hook', () => {
-    it('adds the user to the default organization when it exists', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
-      mockRepositories.teamsRepository.findByName.mockResolvedValueOnce(defaultTeam);
+    const { organizationsRepository, teamsRepository } = mockRepositories;
 
-      await hooks.user.create.after(user);
+    it('adds the user to the default organization and its default team', async () => {
+      organizationsRepository.getBySlug.mockResolvedValue({ id: 'org-1', name: 'default' });
+      teamsRepository.findByName.mockResolvedValueOnce(defaultTeam);
 
-      expect(auth.api.addMember).toHaveBeenCalledExactlyOnceWith({
-        body: {
-          organizationId: 'org-1',
-          role: 'member',
-          userId: user.id,
-        },
-      });
+      await hooks.user.create.after(user, null);
+
+      expect(organizationsRepository.addMember).toHaveBeenCalledExactlyOnceWith('org-1', user.id);
+      expect(teamsRepository.findByName).toHaveBeenCalledExactlyOnceWith('org-1', 'default');
+      expect(teamsRepository.addMember).toHaveBeenCalledExactlyOnceWith('team-1', user.id);
       expect(auth.api.createOrganization).not.toHaveBeenCalled();
     });
 
-    it('adds the user to the default team when the organization and team exist', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
-      mockRepositories.teamsRepository.findByName.mockResolvedValueOnce(defaultTeam);
+    it.each([
+      ['has no default team', null],
+      ['deleted its default team', { ...defaultTeam, deletedAt: new Date() }],
+    ])('still signs the user in when the organization %s', async (_, team) => {
+      organizationsRepository.getBySlug.mockResolvedValue({ id: 'org-1', name: 'default' });
+      teamsRepository.findByName.mockResolvedValueOnce(team);
 
-      await hooks.user.create.after(user);
+      await expect(hooks.user.create.after(user, null)).resolves.toBeUndefined();
 
-      expect(mockRepositories.teamsRepository.findByName).toHaveBeenCalledExactlyOnceWith('org-1', 'default');
-      expect(mocks.addMembers).toHaveBeenCalledExactlyOnceWith('team-1', [user.id], user.id);
-    });
-
-    it('still signs the user in when the organization has no default team', async () => {
-      mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
-      mockRepositories.teamsRepository.findByName.mockResolvedValueOnce(null);
-
-      await expect(hooks.user.create.after(user)).resolves.toBeUndefined();
-
-      expect(mocks.addMembers).not.toHaveBeenCalled();
+      expect(organizationsRepository.addMember).toHaveBeenCalledOnce();
+      expect(teamsRepository.addMember).not.toHaveBeenCalled();
     });
 
     it('creates the default organization when it is missing', async () => {
-      mocks.getBySlug.mockResolvedValue(null);
+      organizationsRepository.getBySlug.mockResolvedValue(null);
 
-      await hooks.user.create.after(user);
+      await hooks.user.create.after(user, null);
 
       expect(auth.api.createOrganization).toHaveBeenCalledExactlyOnceWith({
         body: {
@@ -187,9 +173,15 @@ describe('auth database hooks', () => {
           userId: user.id,
         },
       });
-      expect(auth.api.addMember).not.toHaveBeenCalled();
-      expect(mockRepositories.teamsRepository.findByName).not.toHaveBeenCalled();
-      expect(mocks.addMembers).not.toHaveBeenCalled();
+      expect(organizationsRepository.addMember).not.toHaveBeenCalled();
+      expect(teamsRepository.findByName).not.toHaveBeenCalled();
+    });
+
+    it('leaves a SCIM user to reconcileUser, which adds the memberships inside the SCIM transaction', async () => {
+      await hooks.user.create.after(user, { path: '/scim/v2/Users' } as never);
+
+      expect(organizationsRepository.getBySlug).not.toHaveBeenCalled();
+      expect(auth.api.createOrganization).not.toHaveBeenCalled();
     });
   });
 
@@ -355,11 +347,12 @@ describe('auth with identity modes', () => {
 
   it('leaves a new user out of the default team when it is off', async () => {
     const { databaseHooks } = (await loadAuth({ IDENTITY_DEFAULT_TEAM: 'false' })).options;
-    mocks.getBySlug.mockResolvedValue({ id: 'org-1' });
+    mockRepositories.organizationsRepository.getBySlug.mockResolvedValue({ id: 'org-1', name: 'default' });
 
-    await databaseHooks.user.create.after(user);
+    await databaseHooks.user.create.after(user, null);
 
-    expect(mocks.addMembers).not.toHaveBeenCalled();
+    expect(mockRepositories.organizationsRepository.addMember).toHaveBeenCalledOnce();
+    expect(mockRepositories.teamsRepository.findByName).not.toHaveBeenCalled();
   });
 });
 

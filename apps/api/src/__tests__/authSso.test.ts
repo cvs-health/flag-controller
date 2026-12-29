@@ -85,4 +85,27 @@ describe('auth with AUTH_PROVIDER=sso', () => {
 
     expect(options.user?.additionalFields?.externalId).toEqual({ type: 'string', required: false, input: false });
   });
+
+  it('with external users, refuses an account the directory has not provisioned', async () => {
+    const { ssoPlugin } = await loadAuthWithSso({
+      SCIM_BEARER_TOKEN: 'scim-test-token-0123456789abcdef0123',
+      IDENTITY_USERS_MODE: 'external',
+    });
+    const claims = { sub: 'subject-1', email: 'ada@example.com' };
+    const database = { findOne: vi.fn().mockResolvedValue(null), count: vi.fn().mockResolvedValue(1) };
+    const { resolveUser } = (ssoPlugin?.options ?? {}) as { resolveUser: (...args: unknown[]) => Promise<unknown> };
+
+    const decision = await resolveUser(
+      {
+        protocol: 'oidc',
+        providerUser: { email: claims.email },
+        providerClaims: claims,
+        verifiedIdTokenClaims: claims,
+      },
+      { database },
+    );
+
+    expect(decision).toMatchObject({ action: 'reject', code: 'IDENTITY_MANAGED' });
+    expect(database.findOne).toHaveBeenCalledWith(expect.objectContaining({ model: 'scimUser' }));
+  });
 });

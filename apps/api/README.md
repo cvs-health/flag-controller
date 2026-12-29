@@ -280,17 +280,17 @@ SSO sign-in isn't a provisioning source.
 
 Setting `SCIM_BEARER_TOKEN` (at least 32 characters, for example `openssl rand -base64 48`) turns on SCIM 2.0 at `/api/auth/scim/v2`, using the Better Auth SCIM plugin. `SCIM_CONNECTION_ID` names the connection (default `scim`). Without the token the path returns 404.
 
-SCIM needs `AUTH_PROVIDER=sso`. SCIM matches a directory user to an account by the SSO subject (`external_id`). GitHub sign-in doesn't set that subject, so the directory gets `409` for every account that already exists.
+SCIM needs `AUTH_PROVIDER=sso`, and startup fails without it. SCIM matches a directory user to an account by the SSO subject (`external_id`), and GitHub sign-in doesn't set that subject.
 
 Configure the directory with:
 
 - **Base URL:** `https://<host>/api/auth/scim/v2`
 - **Authentication:** the bearer token
-- **externalId:** the same subject SSO sign-in uses, for example `oid` for Entra ID
+- **externalId:** the same subject SSO sign-in uses, for example `oid` for Entra ID. It is required, and SCIM refuses a create without it with `400`.
 
-**Sign in first.** The first account owns the organization, so SCIM refuses to create users with `409` until someone has signed in. With `IDENTITY_USERS_MODE=external`, that first sign-in is still allowed, and after it only accounts the directory created can sign in.
+**Sign in first.** The first account owns the organization, so SCIM refuses to create users with `409` until someone has signed in. With `IDENTITY_USERS_MODE=external`, that first sign-in is still allowed. After it, only accounts the directory provisions and keeps active can sign in, so provision the first account (the owner) too, or it loses access.
 
-**One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one, which joins the default organization like any new user, and stores the `externalId` as its `external_id`. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account. The `externalId` is copied only when the user is created, so the directory must send it in the create request. A later change to it doesn't reach `users.external_id`.
+**One account per person.** A SCIM create links to an existing user whose `users.external_id` matches the `externalId`. Otherwise it creates one and stores the `externalId` as its `external_id`. Either way the user joins the default organization (and its default team, when on) in the same transaction as the SCIM write. SSO sign-in finds users by that same key, so provisioning first or signing in first both end on one account. The `externalId` can't change afterwards: SCIM refuses a write that changes or removes it with `400`.
 
 **Deactivation.** Setting `active=false`, or deleting the user, ends their sessions and sets `users.deactivated_at`, and sign-in then refuses them with `user_deactivated`. Setting `active=true` clears it. Users are never deleted, because audit rows point at them.
 

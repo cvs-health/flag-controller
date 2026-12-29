@@ -9,7 +9,7 @@ import createOrganizationsRepository from 'repositories/organizationsRepository.
 import mockDb, { type MockMethods } from 'test/mockDb.js';
 import type { OrganizationsRepository } from '../organizationsRepository.js';
 import { DEFAULT_ORGANIZATION } from '../../constants/organizations.js';
-import { organizations } from 'db/schema/auth.js';
+import { members, organizations } from 'db/schema/auth.js';
 
 describe('organizationsRepository', () => {
   let organizationsRepository: OrganizationsRepository;
@@ -46,6 +46,31 @@ describe('organizationsRepository', () => {
       expect(result).toEqual(null);
       expect(methods.where).toHaveBeenCalledWith(eq(organizations.slug, DEFAULT_ORGANIZATION.slug));
       expect(methods.limit).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('addMember', () => {
+    it('adds a user who is not a member yet', async () => {
+      methods.limit.mockResolvedValue([]);
+
+      await organizationsRepository.addMember('org-1', 'user-1');
+
+      expect(db.insert).toHaveBeenCalledExactlyOnceWith(members);
+      expect(methods.values).toHaveBeenCalledExactlyOnceWith({
+        id: expect.any(String),
+        organizationId: 'org-1',
+        userId: 'user-1',
+        role: 'member',
+        createdAt: expect.any(Date),
+      });
+    });
+
+    it('leaves an existing member as they are', async () => {
+      methods.limit.mockResolvedValue([{ id: 'member-1' }]);
+
+      await organizationsRepository.addMember('org-1', 'user-1');
+
+      expect(db.insert).not.toHaveBeenCalled();
     });
   });
 });

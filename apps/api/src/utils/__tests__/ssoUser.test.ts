@@ -43,6 +43,9 @@ function resolveInput(claims: Record<string, unknown>, userInfo = claims) {
   } as unknown as Parameters<ResolveUser>[0];
 }
 
+/** Better Auth's transaction, which only a required user reads. */
+const resolveContext = { database: {} } as Parameters<ResolveUser>[1];
+
 function lookupReturning(user: { id: string } | null) {
   return vi.fn().mockResolvedValue(user);
 }
@@ -133,18 +136,28 @@ describe('createResolveSsoUser', () => {
     const findUser = lookupReturning({ id: existingUserId });
     const resolveUser = createResolveSsoUser(await loadSsoConfig(), findUser);
 
-    const decision = await resolveUser(resolveInput({ ...entraClaims, email: 'ada.king@contoso.com' }));
+    const decision = await resolveUser(resolveInput({ ...entraClaims, email: 'ada.king@contoso.com' }), resolveContext);
 
     expect(decision).toEqual({ action: 'link', userId: existingUserId, profile: 'update' });
-    expect(findUser).toHaveBeenCalledExactlyOnceWith(entraClaims.oid);
+    expect(findUser).toHaveBeenCalledExactlyOnceWith(entraClaims.oid, resolveContext);
   });
 
   it('lets Better Auth create the user on a first sign-in', async () => {
     const resolveUser = createResolveSsoUser(await loadSsoConfig(), lookupReturning(null));
 
-    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims), resolveContext)).toEqual({
       action: 'continue',
     });
+  });
+
+  it.each([
+    [0, { action: 'continue' }],
+    [1, { action: 'reject', code: 'IDENTITY_MANAGED', message: expect.any(String) }],
+  ])('with a required user and %i accounts, decides %o for a subject nobody holds', async (count, decision) => {
+    const context = { database: { count: vi.fn().mockResolvedValue(count) } };
+    const resolveUser = createResolveSsoUser(await loadSsoConfig(), lookupReturning(null), true);
+
+    expect(await resolveUser(resolveInput(keycloakClaims), context as never)).toEqual(decision);
   });
 
   it('rejects a sign-in outside the allowed domains before looking anyone up', async () => {
@@ -154,7 +167,7 @@ describe('createResolveSsoUser', () => {
       findUser,
     );
 
-    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims), resolveContext)).toEqual({
       action: 'reject',
       code: 'sso_email_domain_not_allowed',
       message: 'Sign-in is limited to contoso.com email addresses.',
@@ -169,7 +182,7 @@ describe('createResolveSsoUser', () => {
     );
     const userInfo = { ...keycloakClaims, email_verified: false };
 
-    expect(await resolveUser(resolveInput(keycloakClaims, userInfo))).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims, userInfo), resolveContext)).toEqual({
       action: 'reject',
       code: 'sso_email_not_verified',
       message: 'Verify your email address with your identity provider.',
@@ -182,7 +195,7 @@ describe('createResolveSsoUser', () => {
       lookupReturning(null),
     );
 
-    expect(await resolveUser(resolveInput(keycloakClaims))).toEqual({
+    expect(await resolveUser(resolveInput(keycloakClaims), resolveContext)).toEqual({
       action: 'reject',
       code: 'sso_external_id_missing',
       message: 'The identity provider did not send the employee_id claim.',
