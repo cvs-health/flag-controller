@@ -190,6 +190,10 @@ async function readAuthConfig() {
   }
 
   const scim = readScimConfig();
+  // SSO sign-in finds a directory user by the subject SCIM stores, and no other provider sends one.
+  if (scim && id !== SSO_PROVIDER_ID) {
+    fail('SCIM_BEARER_TOKEN requires AUTH_PROVIDER=sso');
+  }
 
   return {
     ...(await AUTH_PROVIDERS[id]()),

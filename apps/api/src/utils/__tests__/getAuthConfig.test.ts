@@ -246,8 +246,19 @@ describe('SCIM config', () => {
     return (await initializeAuthConfig()).scim;
   }
 
+  beforeEach(() => {
+    stubSsoEnv();
+  });
+
   it('is off when SCIM_BEARER_TOKEN is unset', async () => {
     expect(await readScim()).toBeUndefined();
+  });
+
+  it('fails startup with GitHub sign-in, which cannot find the users SCIM creates', async () => {
+    vi.stubEnv('AUTH_PROVIDER', 'github');
+    vi.stubEnv('SCIM_BEARER_TOKEN', token);
+
+    await expect(initializeAuthConfig()).rejects.toThrow('SCIM_BEARER_TOKEN requires AUTH_PROVIDER=sso');
   });
 
   it('names the connection scim by default', async () => {
