@@ -52,4 +52,22 @@ describe('parseAuditLogResponse', () => {
     );
     expect(result?.subject).toEqual('Feature Flag');
   });
+
+  it('shows the actor id for a system actor without an email', () => {
+    const [result] = parseAuditLogResponse([
+      {
+        action: ActionType.Create,
+        actor: { email: '', id: 'system:scim:scim' },
+        application: null,
+        createdAt: '2024-01-01 12:00:00',
+        environment: null,
+        id: 'id',
+        subject: { id: 'user-1', key: 'ada@example.com', type: SubjectType.User },
+        newData: { email: 'ada@example.com' },
+        oldData: null,
+      },
+    ]);
+
+    expect(result?.actorEmail).toBe('system:scim:scim');
+  });
 });

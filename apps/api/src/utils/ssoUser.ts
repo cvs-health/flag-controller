@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SSOOptions } from '@better-auth/sso';
-import { SignInErrorCode } from 'shared-types';
+import type { SSOOptions, SSOUserResolutionContext } from '@better-auth/sso';
+import { ErrorCode, IDENTITY_MANAGED_DETAILS, SignInErrorCode } from 'shared-types';
 
 import type { SsoConfig } from './getAuthConfig.js';
 
@@ -47,9 +47,16 @@ export function getSignInRestriction(
   }
 }
 
-/** Finds users by the IdP subject only, never by email. */
-export function createResolveSsoUser(sso: SsoConfig) {
-  return (async (input, { database }) => {
+/**
+ * Finds users by the IdP subject only, never by email. With `requireUser`, a sign-in nobody holds the subject for
+ * is refused once any account exists, so only the first account can sign up.
+ */
+export function createResolveSsoUser(
+  sso: SsoConfig,
+  findUserByExternalId: (externalId: string, context: SSOUserResolutionContext) => Promise<{ id: string } | null>,
+  requireUser = false,
+) {
+  return (async (input, context) => {
     if (input.protocol !== 'oidc') {
       return { action: 'reject', code: SignInErrorCode.ProtocolNotSupported };
     }
@@ -69,13 +76,16 @@ export function createResolveSsoUser(sso: SsoConfig) {
       };
     }
 
-    const user = await database.findOne<{ id: string }>({
-      model: 'user',
-      where: [{ field: 'externalId', value: externalId }],
-    });
+    const user = await findUserByExternalId(externalId, context);
+    if (user) {
+      return { action: 'link', userId: user.id, profile: 'update' };
+    }
+    if (requireUser && (await context.database.count({ model: 'user' })) > 0) {
+      return { action: 'reject', code: ErrorCode.IdentityManaged, message: IDENTITY_MANAGED_DETAILS.users };
+    }
 
     // No match: Better Auth creates the user and provisionUser stores the external id.
-    return user ? { action: 'link', userId: user.id, profile: 'update' } : { action: 'continue' };
+    return { action: 'continue' };
   }) satisfies NonNullable<SSOOptions['resolveUser']>;
 }
 

@@ -83,6 +83,7 @@ export const subjectTypeLabels = {
   [SubjectType.Rule]: 'Rule',
   [SubjectType.Segment]: 'Segment',
   [SubjectType.Team]: 'Team',
+  [SubjectType.User]: 'User',
   [SubjectType.Variation]: 'Variation',
 };
 

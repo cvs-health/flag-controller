@@ -55,6 +55,7 @@ import postRules from '../routes/post/rules.js';
 import postSegments from '../routes/post/segments.js';
 import postTeamMembers from '../routes/post/teams/[teamId]/members.js';
 import postVariations from '../routes/post/variations.js';
+import scimRoutes from '../routes/scim.js';
 
 function registerAllRoutes(fastify: FastifyInstance) {
   fastify.register(postCopyRule);
@@ -109,6 +110,7 @@ function registerAllRoutes(fastify: FastifyInstance) {
   fastify.register(postSegments);
   fastify.register(postTeamMembers);
   fastify.register(postVariations);
+  fastify.register(scimRoutes);
 }
 
 export default registerAllRoutes;

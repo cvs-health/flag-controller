@@ -1,32 +1,40 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ActionType, SubjectType, TeamCreateErrorCode } from 'shared-types';
+import {
+  ActionType,
+  IdentityMode,
+  SignInErrorCode,
+  SubjectType,
+  TeamCreateErrorCode,
+  USER_DEACTIVATED_DETAIL,
+} from 'shared-types';
 import { APIError } from 'better-auth/api';
-import { sso } from '@better-auth/sso';
+import { acquireActiveSCIMUserLink, scim } from '@better-auth/scim';
+import { sso, type SSOUserResolutionContext } from '@better-auth/sso';
 import { isPublicRoutableHost } from '@better-auth/core/utils/host';
-import { getCurrentAdapter } from '@better-auth/core/context';
 import { betterAuth } from 'better-auth/minimal';
 import { defaultAc, adminAc, ownerAc } from 'better-auth/plugins/organization/access';
-import { eq } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { organization, type OrganizationOptions } from 'better-auth/plugins';
 import { organizationPluginOptions } from 'shared-constants';
 
 import * as schema from './db/schema/auth.js';
-import createRepositories from 'utils/createRepositories.js';
+import * as scimSchema from './db/schema/scim.js';
+import createRepositories, { type Repositories } from 'utils/createRepositories.js';
 import createServices from 'utils/createServices.js';
-import createTeamsService from 'services/teamsService.js';
 import getCorsOrigins from './utils/getCorsOrigins.js';
 import normalizeTeamName from 'utils/normalizeTeamName.js';
 import { DEFAULT_ORGANIZATION } from './constants/organizations.js';
 import { SYSTEM } from './constants/common.js';
 import { assertCanSignUp } from 'utils/identityModes.js';
+import { currentDb, trackTransactions } from 'utils/authTransaction.js';
+import { createScimIdentity } from 'utils/scimUser.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
-import { createWithTransaction } from 'utils/withTransaction.js';
-import { getAuthConfig, type SsoConfig } from './utils/getAuthConfig.js';
-import { pool } from './plugins/drizzle.js';
+import { bindTransaction, createWithTransaction } from 'utils/withTransaction.js';
+import { getAuthConfig, type ScimConfig, type SsoConfig } from './utils/getAuthConfig.js';
+import { db } from './plugins/drizzle.js';
 
 type HookParameters<T extends keyof NonNullable<OrganizationOptions['organizationHooks']>> = Parameters<
   NonNullable<NonNullable<OrganizationOptions['organizationHooks']>[T]>
@@ -36,8 +44,58 @@ type HookParameters<T extends keyof NonNullable<OrganizationOptions['organizatio
 const authConfig = getAuthConfig();
 const ssoConfig = 'sso' in authConfig ? authConfig.sso : undefined;
 
-const db = drizzle(pool);
 const withTransaction = createWithTransaction(db);
+const bound = new WeakMap<NodePgDatabase, ReturnType<typeof bindTransaction>>();
+
+/** Repositories and services in the Better Auth transaction the caller runs in, so they see its uncommitted rows. */
+function current() {
+  const tx = currentDb(db);
+  let context = bound.get(tx);
+  if (!context) {
+    if (tx === db) {
+      const repositories = createRepositories(db);
+      context = { repositories, services: createServices(repositories, withTransaction) };
+    } else {
+      context = bindTransaction(tx);
+    }
+    bound.set(tx, context);
+  }
+  return context;
+}
+const currentServices = () => current().services;
+
+/** Adds a user to the default organization, and to its default team when that is on. False before it exists. */
+async function joinDefaultOrganization(userId: string, { organizationsRepository, teamsRepository }: Repositories) {
+  const organization = await organizationsRepository.getBySlug(DEFAULT_ORGANIZATION.slug);
+  if (!organization) {
+    return false;
+  }
+  await organizationsRepository.addMember(organization.id, userId);
+  if (authConfig.identity.defaultTeam) {
+    // Missing when the organization was created with IDENTITY_DEFAULT_TEAM=false.
+    const team = await teamsRepository.findByName(organization.id, DEFAULT_ORGANIZATION.slug);
+    if (team && !team.deletedAt) {
+      await teamsRepository.addMember(team.id, userId);
+    }
+  }
+  return true;
+}
+
+const isScimRequest = (ctx: { path?: string } | null | undefined) => Boolean(ctx?.path?.startsWith('/scim/'));
+
+// With external users, an account signs in only while the directory provisions it.
+const scimWithExternalUsers = authConfig.identity.modes.users === IdentityMode.External ? authConfig.scim : undefined;
+
+async function findSsoUser(externalId: string, { database }: SSOUserResolutionContext) {
+  if (!scimWithExternalUsers) {
+    return currentServices().usersService.findByExternalId(externalId);
+  }
+  const link = await acquireActiveSCIMUserLink(
+    { connectionId: scimWithExternalUsers.connectionId, externalId },
+    { database },
+  );
+  return link && { id: link.userId };
+}
 
 function createSsoPlugin(config: SsoConfig) {
   return sso({
@@ -50,11 +108,22 @@ function createSsoPlugin(config: SsoConfig) {
     ],
     // The provider comes from the environment only; registering one through the API is disabled.
     providersLimit: 0,
-    resolveUser: createResolveSsoUser(config),
+    resolveUser: createResolveSsoUser(config, findSsoUser, Boolean(scimWithExternalUsers)),
     provisionUser: createProvisionSsoUser(config, (userId, externalId) =>
-      db.update(schema.users).set({ externalId }).where(eq(schema.users.id, userId)),
+      currentServices().usersService.setExternalId(userId, externalId),
     ),
     provisionUserOnEveryLogin: true,
+  });
+}
+
+function createScimPlugin({ connectionId, token }: ScimConfig) {
+  return scim({
+    connections: [{ id: connectionId, credentials: [{ type: 'bearer', id: `${connectionId}-token`, token }] }],
+    identity: createScimIdentity(
+      connectionId,
+      () => currentServices().usersService,
+      (userId) => joinDefaultOrganization(userId, current().repositories),
+    ),
   });
 }
 
@@ -116,42 +185,32 @@ export async function afterCreateTeam({ team, user }: HookParameters<'afterCreat
   await repositories.teamsRepository.addMember(team.id, user.id);
 }
 
-async function addUserToDefaultTeam(
-  userId: string,
-  organizationId: string,
-  repositories: ReturnType<typeof createRepositories>,
-) {
-  // Missing when the organization was created with IDENTITY_DEFAULT_TEAM=false.
-  const defaultTeam = await repositories.teamsRepository.findByName(organizationId, DEFAULT_ORGANIZATION.slug);
-  if (!defaultTeam) {
-    return;
-  }
-  const { teamsService: _teamsService, ...services } = createServices(repositories, withTransaction);
-  const teamService = createTeamsService({
-    repositories,
-    withTransaction,
-    // No caller to authorize against here; see hooks below. Don't reuse this instance elsewhere.
-    services: { ...services, authorizationService: { assertCanWrite: () => Promise.resolve() } },
-    identityModes: authConfig.identity.modes,
-  });
-  await teamService.addMembers(defaultTeam.id, [userId], userId);
-}
-
 export const auth = betterAuth({
   // The SSO plugin's resolveUser requires native transactions; after-hooks still run post-commit.
-  database: drizzleAdapter(db, { provider: 'pg', usePlural: true, schema, transaction: true }),
+  database: drizzleAdapter(trackTransactions(db), {
+    provider: 'pg',
+    usePlural: true,
+    schema: { ...schema, ...scimSchema },
+    transaction: true,
+  }),
   user: {
     additionalFields: {
       externalId: { type: 'string', required: false, input: false },
+      deactivatedAt: { type: 'date', required: false, input: false },
     },
   },
   databaseHooks: {
     session: {
       create: {
         before: async (session) => {
-          const repositories = createRepositories(db);
-          const organizationService = createServices(repositories, withTransaction).organizationsService;
-          const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
+          const { usersService, organizationsService } = currentServices();
+          if (await usersService.isDeactivated(session.userId)) {
+            throw new APIError('FORBIDDEN', {
+              code: SignInErrorCode.UserDeactivated,
+              message: USER_DEACTIVATED_DETAIL,
+            });
+          }
+          const organization = await organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
 
           return {
             data: {
@@ -166,10 +225,7 @@ export const auth = betterAuth({
           if (session.activeOrganizationId || !ctx) {
             return;
           }
-          const organization = await ctx.context.adapter.findOne<{ id: string }>({
-            model: 'organization',
-            where: [{ field: 'slug', value: DEFAULT_ORGANIZATION.slug }],
-          });
+          const organization = await currentServices().organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug);
           if (organization) {
             await ctx.context.internalAdapter.updateSession(session.token, { activeOrganizationId: organization.id });
           }
@@ -178,31 +234,33 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async (_user, ctx) => {
-          // Count inside Better Auth's transaction: SSO sign-in holds a pool connection while this runs.
-          const adapter = ctx && (await getCurrentAdapter(ctx.context.adapter));
-          const userCount = adapter
-            ? await adapter.count({ model: 'user' })
-            : await createRepositories(db).usersRepository.count();
-          assertCanSignUp(authConfig.identity.modes, userCount);
-        },
-        after: async (user) => {
-          const repositories = createRepositories(db);
-          const organizationService = createServices(repositories, withTransaction).organizationsService;
-          const organization = await organizationService.getBySlug(DEFAULT_ORGANIZATION.slug);
+        // Typed as the endpoint context fields it reads.
+        before: async (user, ctx: { path?: string; body?: { externalId?: unknown } } | null) => {
+          // Inside Better Auth's transaction, so a busy pool can't leave the hook waiting for a second connection.
+          const { repositories, services } = current();
 
-          if (organization) {
-            await auth.api.addMember({
-              body: {
-                organizationId: organization.id,
-                role: 'member',
-                userId: user.id,
-              },
+          if (!isScimRequest(ctx)) {
+            return assertCanSignUp(authConfig.identity.modes, await repositories.usersRepository.count());
+          }
+          // The after hook makes the first user the organization's owner, and that must be someone who signs in.
+          if (!(await services.organizationsService.getBySlug(DEFAULT_ORGANIZATION.slug))) {
+            throw new APIError('CONFLICT', {
+              schemas: ['urn:ietf:params:scim:api:messages:2.0:Error'],
+              status: '409',
+              detail:
+                'Sign in to Flag Controller once before provisioning users, so that account owns the organization.',
             });
-            if (authConfig.identity.defaultTeam) {
-              await addUserToDefaultTeam(user.id, organization.id, repositories);
-            }
-          } else {
+          }
+          // SSO sign-in finds the user by this subject, the same one their SCIM resource carries.
+          const externalId = ctx?.body?.externalId;
+          return typeof externalId === 'string' && externalId ? { data: { ...user, externalId } } : undefined;
+        },
+        after: async (user, ctx: { path?: string } | null) => {
+          // SCIM adds the memberships in its own transaction, in reconcileUser.
+          if (isScimRequest(ctx)) {
+            return;
+          }
+          if (!(await joinDefaultOrganization(user.id, current().repositories))) {
             // Creates the default organization and team of the same name
             await auth.api.createOrganization({
               body: {
@@ -232,6 +290,7 @@ export const auth = betterAuth({
       },
     }),
     ...(ssoConfig ? [createSsoPlugin(ssoConfig)] : []),
+    ...(authConfig.scim ? [createScimPlugin(authConfig.scim)] : []),
   ],
   // Only a private-network IdP (local Keycloak, VPN) is trusted: trusted origins skip better-auth's SSRF checks.
   trustedOrigins: [

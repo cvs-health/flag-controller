@@ -21,6 +21,7 @@ export enum SubjectType {
   Rule = 'rule',
   Segment = 'segment',
   Team = 'team',
+  User = 'user',
   Variation = 'variation',
 }
 

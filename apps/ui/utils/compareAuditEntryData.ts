@@ -8,6 +8,7 @@ import compareFeatureFlags from './compareFeatureFlags';
 import compareRules from './compareRules';
 import compareSegments from './compareSegments';
 import compareVariations from './compareVariations';
+import valueToString from './valueToString';
 import { type ChangeDataTypes, type DiffChanges, DiffType } from '../typings/audits';
 
 type Data = ChangeDataTypes[keyof ChangeDataTypes];
@@ -52,6 +53,19 @@ function compareAuditEntryData(subjectType: SubjectType, oldData: Data, newData:
           oldData as ChangeDataTypes['segment'],
           newData as ChangeDataTypes['segment'],
         ),
+      };
+    }
+
+    if (subjectType === SubjectType.User) {
+      const { active: oldActive } = oldData as ChangeDataTypes['user'];
+      const { active: newActive } = newData as ChangeDataTypes['user'];
+
+      return {
+        ...baseChanges,
+        [DiffType.Change]:
+          oldActive === newActive
+            ? []
+            : [{ property: 'active', oldValue: valueToString(oldActive), newValue: valueToString(newActive) }],
       };
     }
   }

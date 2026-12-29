@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import { nanoid } from 'nanoid';
 
-import { organizations } from 'db/schema/auth.js';
+import { members, organizations } from 'db/schema/auth.js';
 
 export type OrganizationSelect = typeof organizations.$inferSelect;
 export type OrganizationsRepository = ReturnType<typeof createOrganizationsRepository>;
@@ -19,6 +20,20 @@ function createOrganizationsRepository(db: NodePgDatabase) {
         .limit(1);
 
       return organization;
+    },
+    /** Adds the user as a `member`, unless they already belong to the organization. */
+    addMember: async (organizationId: string, userId: string) => {
+      const [existing] = await db
+        .select({ id: members.id })
+        .from(members)
+        .where(and(eq(members.organizationId, organizationId), eq(members.userId, userId)))
+        .limit(1);
+
+      if (!existing) {
+        await db
+          .insert(members)
+          .values({ id: nanoid(), organizationId, userId, role: 'member', createdAt: new Date() });
+      }
     },
   };
 }

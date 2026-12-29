@@ -31,6 +31,13 @@ This directory defines the standard way to write tests in the API project.
 - Do not mock service-layer helpers in repository tests.
 - Repositories don't manage transactions, so do not assert on transaction specifics or calls.
 
+4. Database tests
+
+- For SCIM behavior only a database can show (a rollback through Better Auth's transaction), use `test/scim.js`. It runs an in-memory PGlite, so the tests need no server and run in CI.
+- Mock `../plugins/drizzle.js` with it and unmock `better-auth/minimal` and `better-auth/plugins`. Then call `setUpScim()` in `beforeAll` and `client.close()` in `afterAll`. Use `client.exec` for SQL with more than one statement.
+- PGlite has one connection, so a query outside Better Auth's open transaction waits forever. A hung test usually means code that should use `currentDb`.
+- Concurrency (two transactions racing) needs more than one connection, so test it with unit tests.
+
 ## Standard Setup
 
 No explicit setup helper is required in tests.

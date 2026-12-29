@@ -46,6 +46,13 @@ describe('compareAuditEntryData', () => {
     });
   });
 
+  it.each([
+    [{ active: true }, { active: false }, [{ property: 'active', oldValue: 'true', newValue: 'false' }]],
+    [{ active: true }, { active: true }, []],
+  ])('should compare user data %o to %o', (oldData, newData, change) => {
+    expect(compareAuditEntryData(SubjectType.User, oldData, newData)).toEqual({ add: [], change, remove: [] });
+  });
+
   it('should compare segment data', () => {
     const oldData = { description: 'old', key: 'segment1' };
     const newData = { description: 'new', key: 'segment1' };

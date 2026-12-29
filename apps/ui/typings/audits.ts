@@ -46,6 +46,7 @@ export interface ChangeDataTypes {
   segment: SegmentsTableColumns;
   variation: FlagVariationsTableColumns;
   team: TeamsTableColumns;
+  user: { active?: boolean; email?: string };
 }
 
 export interface LogFilters {

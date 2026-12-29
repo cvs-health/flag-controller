@@ -22,12 +22,19 @@ import type { Services } from '../types/services.js';
  */
 export type WithTransaction = <T>(fn: (repositories: Repositories, services: Services) => Promise<T>) => Promise<T>;
 
+/** Repositories and services on `tx`, whose own transactions join `tx` instead of opening another. */
+export function bindTransaction(tx: NodePgDatabase) {
+  const repositories = createRepositories(tx);
+  const join: WithTransaction = (inner) => inner(repositories, services);
+  const services = createServices(repositories, join);
+
+  return { repositories, services };
+}
+
 export function createWithTransaction(db: NodePgDatabase): WithTransaction {
   return (fn) =>
     db.transaction((tx) => {
-      const repositories = createRepositories(tx);
-      const join: WithTransaction = (inner) => inner(repositories, services);
-      const services = createServices(repositories, join);
+      const { repositories, services } = bindTransaction(tx);
 
       return fn(repositories, services);
     });

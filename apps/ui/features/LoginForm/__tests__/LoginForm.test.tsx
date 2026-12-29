@@ -170,6 +170,7 @@ describe('LoginForm', () => {
       'Your identity provider uses a sign-in protocol this deployment does not support. Contact your administrator.',
     ],
     ['IDENTITY_MANAGED', 'Accounts are managed by your identity provider. Contact your administrator.'],
+    ['user_deactivated', 'Your account has been deactivated. Contact your administrator.'],
     ['anything_else', 'Sign-in failed. Please try again or contact your administrator.'],
   ])('explains a rejected sign-in with code %s', async (code, message) => {
     render(
