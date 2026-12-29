@@ -1,15 +1,13 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { createTestDatabase, describeWithDatabase } from 'test/database.js';
-import { initializeAuthConfig } from 'utils/getAuthConfig.js';
+import { client, query, scimUser, setUpScim } from 'test/scim.js';
 
+vi.mock('../plugins/drizzle.js', () => import('test/scim.js'));
 vi.unmock('better-auth/minimal');
 vi.unmock('better-auth/plugins');
-
-const scimToken = 'scim-test-token-0123456789abcdef0123';
 
 // Fails the first users UPDATE after a log insert succeeds in the same transaction: that is setActive, right
 // after logProvisioned.
@@ -35,13 +33,9 @@ const ALLOW_AFTER_AUDIT = `
   DROP FUNCTION IF EXISTS mark_audited, fail_when_audited;
 `;
 
-describeWithDatabase('SCIM provisioning audit against a database', () => {
-  let database: Awaited<ReturnType<typeof createTestDatabase>>;
-  let auth: typeof import('../auth.js')['auth'];
+describe('SCIM provisioning audit against a database', () => {
+  let scim: Awaited<ReturnType<typeof setUpScim>>['scim'];
 
-  // Every query here selects only ids.
-  const query = async (sql: string, values: unknown[] = []) =>
-    (await database.pool.query<{ id: string }>(sql, values)).rows;
   const provisioningAudits = async (email: string) =>
     query(
       `SELECT logs.id FROM logs JOIN users ON users.id = logs.subject_id
@@ -52,70 +46,40 @@ describeWithDatabase('SCIM provisioning audit against a database', () => {
     query('SELECT scim_users.id FROM scim_users JOIN users ON users.id = scim_users.user_id WHERE users.email = $1', [
       email,
     ]);
-
-  const scim = (method: string, path: string, body: object) =>
-    auth.handler(
-      new Request(`http://localhost:3000/api/auth/scim/v2${path}`, {
-        method,
-        headers: { authorization: `Bearer ${scimToken}`, 'content-type': 'application/scim+json' },
-        body: JSON.stringify({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], ...body }),
-      }),
-    );
-  const scimUser = (email: string, externalId: string) => ({
-    userName: email,
-    externalId,
-    name: { givenName: 'Ada', familyName: 'Lovelace' },
-    emails: [{ value: email, primary: true }],
-    active: true,
-  });
+  const memberships = async (email: string) =>
+    query('SELECT members.id FROM members JOIN users ON users.id = members.user_id WHERE users.email = $1', [email]);
 
   beforeAll(async () => {
-    database = await createTestDatabase();
-    Object.assign(process.env, {
-      DATABASE_URL: database.url,
-      BETTER_AUTH_SECRET: 'test-better-auth-secret-0123456789abcdef',
-      BETTER_AUTH_URL: 'http://localhost:3000',
-      SCIM_BEARER_TOKEN: scimToken,
-      IDENTITY_USERS_MODE: 'external',
-      IDENTITY_TEAMS_MODE: 'local',
-      IDENTITY_APPLICATIONS_MODE: 'local',
-      IDENTITY_DEFAULT_TEAM: 'false',
-    });
-    await initializeAuthConfig();
-    ({ auth } = await import('../auth.js'));
-    // SCIM refuses to provision before the first sign-in has created the organization.
-    await query(
-      `INSERT INTO organizations (id, name, slug, created_at) VALUES ('org-default', 'default', 'default', now())`,
-    );
+    ({ scim } = await setUpScim());
   });
 
   afterEach(async () => {
-    await query(ALLOW_AFTER_AUDIT);
+    await client.exec(ALLOW_AFTER_AUDIT);
   });
 
   afterAll(async () => {
-    const { pool } = await import('../plugins/drizzle.js');
-    await pool.end();
-    await database?.drop();
+    await client.close();
   });
 
   it('rolls back the audit of a new user when a later write fails, and audits the retry once', async () => {
     const email = 'ada@example.com';
-    await query(FAIL_AFTER_AUDIT);
+    await client.exec(FAIL_AFTER_AUDIT);
 
     const failed = await scim('POST', '/Users', scimUser(email, 'oidc-subject-ada'));
 
     expect(failed.status).toBe(500);
     expect(await query('SELECT id FROM users WHERE email = $1', [email])).toEqual([]);
     expect(await query(`SELECT id FROM logs WHERE subject_type = 'user'`)).toEqual([]);
+    expect(await query('SELECT id FROM members')).toEqual([]);
 
-    await query(ALLOW_AFTER_AUDIT);
+    await client.exec(ALLOW_AFTER_AUDIT);
     const created = await scim('POST', '/Users', scimUser(email, 'oidc-subject-ada'));
     const rows = await scimUsers(email);
 
     expect(created.status).toBe(201);
     expect(rows).toHaveLength(1);
     expect(await provisioningAudits(email)).toHaveLength(1);
+    expect(await memberships(email)).toHaveLength(1);
 
     const replaced = await scim('PUT', `/Users/${rows[0].id}`, {
       ...scimUser(email, 'oidc-subject-ada'),
@@ -124,6 +88,7 @@ describeWithDatabase('SCIM provisioning audit against a database', () => {
 
     expect(replaced.status).toBe(200);
     expect(await provisioningAudits(email)).toHaveLength(1);
+    expect(await memberships(email)).toHaveLength(1);
   });
 
   it('rolls back the audit of a linked account when a later write fails, and audits the retry once', async () => {
@@ -132,20 +97,40 @@ describeWithDatabase('SCIM provisioning audit against a database', () => {
       `INSERT INTO users (id, name, email, email_verified, external_id) VALUES ('user-grace', 'Grace', $1, true, 'oidc-subject-grace')`,
       [email],
     );
-    await query(FAIL_AFTER_AUDIT);
+    await client.exec(FAIL_AFTER_AUDIT);
 
     const failed = await scim('POST', '/Users', scimUser(email, 'oidc-subject-grace'));
 
     expect(failed.status).toBe(500);
     expect(await scimUsers(email)).toEqual([]);
     expect(await provisioningAudits(email)).toEqual([]);
+    expect(await memberships(email)).toEqual([]);
 
-    await query(ALLOW_AFTER_AUDIT);
+    await client.exec(ALLOW_AFTER_AUDIT);
     const linked = await scim('POST', '/Users', scimUser(email, 'oidc-subject-grace'));
 
     expect(linked.status).toBe(201);
     expect(await query('SELECT id FROM users WHERE email = $1', [email])).toEqual([{ id: 'user-grace' }]);
     expect(await scimUsers(email)).toHaveLength(1);
     expect(await provisioningAudits(email)).toHaveLength(1);
+    expect(await memberships(email)).toHaveLength(1);
+  });
+
+  it('refuses a user without an externalId, and a change to it', async () => {
+    const email = 'hopper@example.com';
+
+    const missing = await scim('POST', '/Users', { ...scimUser(email, ''), externalId: undefined });
+    expect(missing.status).toBe(400);
+    expect(await query('SELECT id FROM users WHERE email = $1', [email])).toEqual([]);
+
+    const created = await scim('POST', '/Users', scimUser(email, 'oidc-subject-hopper'));
+    const [{ id }] = await scimUsers(email);
+    const changed = await scim('PUT', `/Users/${id}`, scimUser(email, 'oidc-subject-other'));
+
+    expect(created.status).toBe(201);
+    expect(changed.status).toBe(400);
+    expect(await query('SELECT external_id AS id FROM scim_users WHERE id = $1', [id])).toEqual([
+      { id: 'oidc-subject-hopper' },
+    ]);
   });
 });

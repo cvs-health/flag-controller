@@ -64,6 +64,7 @@
     "shared-utils": "workspace:*"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@faker-js/faker": "^10.0.0",
     "@parcel/watcher": "^2.4.1",
     "@types/node": "^24.0.0",

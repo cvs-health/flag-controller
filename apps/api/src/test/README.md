@@ -33,9 +33,10 @@ This directory defines the standard way to write tests in the API project.
 
 4. Database tests
 
-- For behavior only Postgres can show (transaction rollback, concurrent writes), wrap the suite in `describeWithDatabase` from `test/database.js`.
-- They run only when `TEST_DATABASE_URL` is set to a server the tests may create databases on, for example `postgres://user:password@localhost:5432/postgres`, and are skipped otherwise. CI doesn't set it.
-- `createTestDatabase()` creates and migrates a database for the file; call its `drop()` in `afterAll`.
+- For SCIM behavior only a database can show (a rollback through Better Auth's transaction), use `test/scim.js`. It runs an in-memory PGlite, so the tests need no server and run in CI.
+- Mock `../plugins/drizzle.js` with it and unmock `better-auth/minimal` and `better-auth/plugins`. Then call `setUpScim()` in `beforeAll` and `client.close()` in `afterAll`. Use `client.exec` for SQL with more than one statement.
+- PGlite has one connection, so a query outside Better Auth's open transaction waits forever. A hung test usually means code that should use `currentDb`.
+- Concurrency (two transactions racing) needs more than one connection, so test it with unit tests.
 
 ## Standard Setup
 
