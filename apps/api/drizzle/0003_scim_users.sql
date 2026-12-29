@@ -110,6 +110,8 @@ CREATE TABLE "scim_users" (
 	CONSTRAINT "scim_users_order_key_unique" UNIQUE("order_key")
 );
 --> statement-breakpoint
+ALTER TABLE "logs" DROP CONSTRAINT "log_subject_type_check";--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "deactivated_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "scim_group_members" ADD CONSTRAINT "scim_group_members_group_id_scim_groups_id_fk" FOREIGN KEY ("group_id") REFERENCES "public"."scim_groups"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "scim_group_members" ADD CONSTRAINT "scim_group_members_scim_user_id_scim_users_id_fk" FOREIGN KEY ("scim_user_id") REFERENCES "public"."scim_users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "scim_identity_tombstones" ADD CONSTRAINT "scim_identity_tombstones_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -133,4 +135,5 @@ CREATE INDEX "scim_projection_grants_user_id_idx" ON "scim_projection_grants" US
 CREATE INDEX "scim_subjects_profile_source_id_idx" ON "scim_subjects" USING btree ("profile_source_id");--> statement-breakpoint
 CREATE INDEX "scim_users_connection_id_idx" ON "scim_users" USING btree ("connection_id");--> statement-breakpoint
 CREATE INDEX "scim_users_provisioning_domain_id_idx" ON "scim_users" USING btree ("provisioning_domain_id");--> statement-breakpoint
-CREATE INDEX "scim_users_user_id_idx" ON "scim_users" USING btree ("user_id");
+CREATE INDEX "scim_users_user_id_idx" ON "scim_users" USING btree ("user_id");--> statement-breakpoint
+ALTER TABLE "logs" ADD CONSTRAINT "log_subject_type_check" CHECK ("logs"."subject_type" IN ('application', 'context', 'feature-flag', 'rule', 'segment', 'team', 'user', 'variation', 'feature-flag-environment'));
