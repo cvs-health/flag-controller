@@ -38,6 +38,15 @@ describe('NaturalLanguageChange', () => {
     expect(screen.getByText(`with name of "${change.name}".`)).toBeInTheDocument();
   });
 
+  it(`renders ${SubjectType.User} change`, () => {
+    const change = { email: 'ada@example.com' };
+
+    render(<NaturalLanguageChange actionType={ActionType.Create} subjectType={SubjectType.User} change={change} />);
+
+    expect(screen.getByText('New user created')).toBeInTheDocument();
+    expect(screen.getByText(`with email of "${change.email}".`)).toBeInTheDocument();
+  });
+
   it(`renders ${SubjectType.Rule} change, variation serve`, () => {
     const change = {
       serveVariationKey: 'on',

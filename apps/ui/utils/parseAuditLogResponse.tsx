@@ -13,7 +13,8 @@ function parseAuditLogResponse(response: AuditEntry[] = []) {
   return response.map((entry) => {
     return {
       action: <ActionTag action={entry.action} />,
-      actorEmail: entry.actor.email,
+      // SCIM and other system actors have no email.
+      actorEmail: entry.actor.email || entry.actor.id,
       applicationName: entry.application ? (
         <Link href={`/applications/${entry.application.name}`}>{entry.application.name}</Link>
       ) : (

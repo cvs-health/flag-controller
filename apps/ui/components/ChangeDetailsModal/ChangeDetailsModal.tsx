@@ -43,7 +43,7 @@ export function ChangeDetailsModal({ auditEntry, open, onClose }: ChangeDetailsM
           </li>
           <li>
             <span className={styles.label}>Actor:</span>
-            <span>{auditEntry.actor.email}</span>
+            <span>{auditEntry.actor.email || auditEntry.actor.id}</span>
           </li>
           <li>
             <span className={styles.label}>Date:</span>

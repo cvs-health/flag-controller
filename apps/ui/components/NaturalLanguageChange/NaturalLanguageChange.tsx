@@ -120,6 +120,16 @@ export function NaturalLanguageChange({ subjectType, actionType, change }: Natur
           </p>
         );
       }
+      case SubjectType.User: {
+        const userChange = change as ChangeDataTypes['user'];
+
+        return (
+          <p>
+            <span className={styles.bold}>{`${adjectiveBasedOnAction()} ${preface}`}</span>{' '}
+            {`with email of "${userChange.email}".`}
+          </p>
+        );
+      }
       default:
         return '';
     }
