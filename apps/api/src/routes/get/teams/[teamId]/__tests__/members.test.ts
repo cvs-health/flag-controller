@@ -15,7 +15,7 @@ describe('get/teams/:teamId/members', () => {
 
     await app.close();
 
-    expect(app.services.teamsService.listMembers).toHaveBeenCalledWith({
+    expect(app.services.usersService.listUsers).toHaveBeenCalledWith({
       filters: {
         teamIds: ['team-1'],
       },

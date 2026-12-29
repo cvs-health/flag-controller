@@ -38,6 +38,7 @@ describe('createWithTransaction', () => {
         teamId: 'team-id',
         userId: 'user-id',
         membershipKey: 'key',
+        provisioned: false,
       });
       vi.spyOn(services.authorizationService, 'assertCanWrite').mockResolvedValue(undefined);
       vi.spyOn(repositories.logsRepository, 'create').mockResolvedValue({

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: © 2026 CVS Health and/or one of its affiliates.
 // SPDX-License-Identifier: Apache-2.0
 
+import { createHash } from 'node:crypto';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { teamMembers, teams } from 'db/schema/auth.js';
 import { and, count, countDistinct, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
 import getOrderByFromSort from 'utils/getOrderByFromSort.js';
-import { InternalError, NotFoundError } from '../errors/AppError.js';
+import { NotFoundError } from '../errors/AppError.js';
 import type { IncludeFilters } from '../types/common.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import withPagination from '../utils/withPagination.js';
@@ -46,6 +47,12 @@ function buildListConditions(filters?: ListTeamsFilters): SQL<unknown> | undefin
   return conditions.length ? and(...conditions) : undefined;
 }
 
+/** Better Auth's (team, user) key, which its own team member inserts set too. */
+const membershipKey = (teamId: string, userId: string) =>
+  createHash('sha256')
+    .update(JSON.stringify([teamId, userId]))
+    .digest('base64url');
+
 function createTeamsRepository(db: NodePgDatabase) {
   return {
     getAccessScope: async (userId: string) => {
@@ -57,25 +64,20 @@ function createTeamsRepository(db: NodePgDatabase) {
       return { teamIds: [...new Set(rows.map((row) => row.teamId))] };
     },
 
-    addMember: async (teamId: string, userId: string) => {
-      const [existing] = await db
-        .select()
-        .from(teamMembers)
-        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-        .limit(1);
-
-      if (existing) {
-        return existing;
-      }
-
-      const [inserted] = await db
+    /** Adds the user to the team. Null when they're already a member, and that membership stays as it is. */
+    addMember: async (teamId: string, userId: string, provisioned = false) => {
+      const [inserted = null] = await db
         .insert(teamMembers)
-        .values({ id: nanoid(), teamId, userId, createdAt: new Date() })
+        .values({
+          id: nanoid(),
+          teamId,
+          userId,
+          membershipKey: membershipKey(teamId, userId),
+          provisioned,
+          createdAt: new Date(),
+        })
+        .onConflictDoNothing()
         .returning();
-
-      if (!inserted) {
-        throw new InternalError({ message: 'Insert returned no team member row' });
-      }
 
       return inserted;
     },
@@ -87,6 +89,24 @@ function createTeamsRepository(db: NodePgDatabase) {
         .returning();
 
       return deleted;
+    },
+
+    /** The teams the user is in through SCIM. */
+    listProvisionedTeams: async (userId: string) =>
+      db
+        .select({ id: teams.id, name: teams.name })
+        .from(teamMembers)
+        .innerJoin(teams, eq(teams.id, teamMembers.teamId))
+        .where(and(eq(teamMembers.userId, userId), eq(teamMembers.provisioned, true))),
+
+    /** Removes the membership if SCIM made it. `left` says whether it did. */
+    removeProvisionedMember: async (teamId: string, userId: string) => {
+      const deleted = await db
+        .delete(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId), eq(teamMembers.provisioned, true)))
+        .returning({ id: teamMembers.id });
+
+      return { left: deleted.length > 0 };
     },
 
     list: async (params: RepositoryListParams<ListTeamsFilters>) => {
@@ -141,6 +161,26 @@ function createTeamsRepository(db: NodePgDatabase) {
         .limit(1);
 
       return team;
+    },
+    findByScimGroupId: async (scimGroupId: string) => {
+      const [team = null] = await db.select().from(teams).where(eq(teams.scimGroupId, scimGroupId)).limit(1);
+
+      return team;
+    },
+    findByExternalId: async (externalId: string) => {
+      const [team = null] = await db.select().from(teams).where(eq(teams.externalId, externalId)).limit(1);
+
+      return team;
+    },
+    /** The new team, or null when a team with this SCIM Group, external id or name already exists. */
+    createExternal: async (team: { organizationId: string; name: string; externalId: string; scimGroupId: string }) => {
+      const [inserted = null] = await db
+        .insert(teams)
+        .values({ id: nanoid(), ...team, createdAt: new Date() })
+        .onConflictDoNothing()
+        .returning();
+
+      return inserted;
     },
     getByName: async (name: string) => {
       const [team = null] = await db.select().from(teams).where(eq(teams.name, name)).limit(1);

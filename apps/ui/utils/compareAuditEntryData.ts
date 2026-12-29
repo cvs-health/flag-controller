@@ -68,6 +68,20 @@ function compareAuditEntryData(subjectType: SubjectType, oldData: Data, newData:
             : [{ property: 'active', oldValue: valueToString(oldActive), newValue: valueToString(newActive) }],
       };
     }
+
+    // A user joining or leaving a team, audited as `{ member: null }` on one side and their email on the other.
+    if (subjectType === SubjectType.Team && ('member' in oldData || 'member' in newData)) {
+      const oldValue = valueToString((oldData as ChangeDataTypes['teamMember']).member);
+      const newValue = valueToString((newData as ChangeDataTypes['teamMember']).member);
+      const change = { property: 'member', oldValue, newValue };
+
+      return {
+        ...baseChanges,
+        [DiffType.Add]: !oldValue && newValue ? [change] : [],
+        [DiffType.Change]: oldValue && newValue && oldValue !== newValue ? [change] : [],
+        [DiffType.Remove]: oldValue && !newValue ? [change] : [],
+      };
+    }
   }
 
   return baseChanges;

@@ -12,6 +12,8 @@ describe('get/teams/:teamName', () => {
       createdAt: new Date(),
       deletedAt: null,
       id: 'id',
+      externalId: null,
+      scimGroupId: null,
       memberCount: 0,
       name: 'team-1',
       organizationId: 'org-id',
@@ -29,8 +31,9 @@ describe('get/teams/:teamName', () => {
     await app.close();
 
     expect(response.statusCode).toEqual(200);
+    const { externalId: _externalId, scimGroupId: _scimGroupId, ...publicTeam } = team;
     expect(JSON.parse(response.body)).toEqual({
-      ...team,
+      ...publicTeam,
       updatedAt: team.updatedAt.toISOString(),
       createdAt: team.createdAt.toISOString(),
     });

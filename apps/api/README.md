@@ -272,7 +272,7 @@ An external mode also needs a configured provisioning source for that entity, or
 
 | Source | Provisions |
 | --- | --- |
-| SCIM (`SCIM_BEARER_TOKEN`) | users |
+| SCIM (`SCIM_BEARER_TOKEN`) | users, and teams through Groups |
 
 SSO sign-in isn't a provisioning source.
 
@@ -296,9 +296,19 @@ Configure the directory with:
 
 **Audit.** Provisioning, deactivating and reactivating a user each write an audit row with the actor `system:scim:<SCIM_CONNECTION_ID>`. Provisioning is recorded once per user and connection, whether SCIM created the account or linked an existing one.
 
-Groups are accepted and stored, but don't map to teams yet.
+##### SCIM Groups
 
-SCIM requests skip the sign-up refusal in `user.create.before` in `src/auth.ts`. User linking is in `src/utils/scimUser.ts`, and `src/routes/scim.ts` forwards SCIM writes, including `application/scim+json` bodies, to Better Auth.
+With `IDENTITY_TEAMS_MODE=external`, each Group becomes a team, and the Group's members become the team's members. With local teams, Groups are accepted but ignored, and a warning is logged at startup.
+
+**Mapping.** A team is bound to its Group by the Group's SCIM id (`teams.scim_group_id`), which never changes. The Group's `externalId` (its SCIM id if it has none) becomes the team's `external_id`. Its `displayName`, normalized like any team name (`Payments Team` becomes `payments-team`), becomes the team name. The name and `external_id` are set when the team is created and never change. A write that changes or removes the `externalId` of a Group that has a team is refused with `400`. A Group whose name or `externalId` another team already has is skipped, and a warning is logged once per request.
+
+**Membership.** A Group's team is created with its first member, so an empty Group has no team, and a Group that is emptied later keeps its team. Deleting a Group removes its members and keeps the team. A membership SCIM adds is marked `provisioned` in `team_members`, and SCIM removes only those. A membership made in Flag Controller is never taken over or removed by SCIM.
+
+**Audit.** Creating a team and adding or removing a member each write a `team` audit row as `system:scim:<SCIM_CONNECTION_ID>`, in the SCIM request's transaction.
+
+**Limits.** A Group can hold up to 1,000 direct members, Better Auth's limit. A request for a larger Group is refused with `400`.
+
+SCIM requests skip the sign-up refusal in `user.create.before` in `src/auth.ts`. User linking is in `src/utils/scimUser.ts`, Group mapping in `src/utils/scimGroups.ts`, and `src/routes/scim.ts` forwards SCIM writes, including `application/scim+json` bodies, to Better Auth.
 
 - [better-auth SCIM plugin](https://www.better-auth.com/docs/plugins/scim)
 - [RFC 7643 (SCIM schema)](https://www.rfc-editor.org/rfc/rfc7643) and [RFC 7644 (SCIM protocol)](https://www.rfc-editor.org/rfc/rfc7644)

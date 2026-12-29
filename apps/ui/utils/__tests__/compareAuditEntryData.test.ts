@@ -53,6 +53,20 @@ describe('compareAuditEntryData', () => {
     expect(compareAuditEntryData(SubjectType.User, oldData, newData)).toEqual({ add: [], change, remove: [] });
   });
 
+  it.each([
+    [{ member: null }, { member: 'ada@example.com' }, 'add'],
+    [{ member: 'ada@example.com' }, { member: null }, 'remove'],
+  ])('should compare team membership %o to %o', (oldData, newData, type) => {
+    const change = [{ property: 'member', oldValue: oldData.member ?? '', newValue: newData.member ?? '' }];
+
+    expect(compareAuditEntryData(SubjectType.Team, oldData, newData)).toEqual({
+      add: [],
+      change: [],
+      remove: [],
+      [type]: change,
+    });
+  });
+
   it('should compare segment data', () => {
     const oldData = { description: 'old', key: 'segment1' };
     const newData = { description: 'new', key: 'segment1' };

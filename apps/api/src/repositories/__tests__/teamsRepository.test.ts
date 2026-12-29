@@ -177,48 +177,130 @@ describe('teamsRepository', () => {
     });
   });
 
-  describe('addMember', () => {
-    it('returns the existing row without inserting when the user is already a member', async () => {
-      const existing = {
-        id: 'tm-1',
-        teamId: 'team-1',
-        userId: 'user-1',
-        membershipKey: null,
-        createdAt: new Date(),
-      };
+  describe('external teams', () => {
+    const external = { id: 'team-1', name: 'payments', externalId: 'grp-1', organizationId: 'org-1' };
+
+    it('finds a team by SCIM Group', async () => {
       const [db, methods] = mockDb();
-      const teamsRepository = createTeamsRepository(db);
-      methods.limit.mockResolvedValue([existing]);
+      methods.limit.mockResolvedValueOnce([external]);
 
-      const result = await teamsRepository.addMember('team-1', 'user-1');
-
-      expect(result).toEqual(existing);
-      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
-        and(eq(teamMembers.teamId, 'team-1'), eq(teamMembers.userId, 'user-1')),
-      );
-      expect(methods.insert).not.toHaveBeenCalled();
+      expect(await createTeamsRepository(db).findByScimGroupId('scim-1')).toEqual(external);
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(eq(teams.scimGroupId, 'scim-1'));
     });
 
-    it('inserts a membership row when the user is not yet a member', async () => {
-      const inserted = {
-        id: 'tm-1',
-        teamId: 'team-1',
-        userId: 'user-1',
-        membershipKey: null,
-        createdAt: new Date(),
-      };
+    it('finds a team by external id', async () => {
       const [db, methods] = mockDb();
-      const teamsRepository = createTeamsRepository(db);
-      methods.limit.mockResolvedValue([]);
-      methods.returning.mockResolvedValue([inserted]);
+      methods.limit.mockResolvedValueOnce([external]);
 
-      const result = await teamsRepository.addMember('team-1', 'user-1');
+      expect(await createTeamsRepository(db).findByExternalId('grp-1')).toEqual(external);
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(eq(teams.externalId, 'grp-1'));
+    });
 
-      expect(result).toEqual(inserted);
-      expect(methods.insert).toHaveBeenCalledExactlyOnceWith(teamMembers);
+    it('creates a team with its external id', async () => {
+      const [db, methods] = mockDb();
+      methods.returning.mockResolvedValueOnce([external]);
+
+      expect(
+        await createTeamsRepository(db).createExternal({
+          organizationId: 'org-1',
+          name: 'payments',
+          externalId: 'grp-1',
+          scimGroupId: 'scim-1',
+        }),
+      ).toEqual(external);
       expect(methods.values).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ teamId: 'team-1', userId: 'user-1' }),
+        expect.objectContaining({
+          organizationId: 'org-1',
+          name: 'payments',
+          externalId: 'grp-1',
+          scimGroupId: 'scim-1',
+        }),
       );
+      expect(methods.onConflictDoNothing).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('returns null when another request created the team first', async () => {
+      const [db, methods] = mockDb();
+      methods.returning.mockResolvedValueOnce([]);
+
+      expect(
+        await createTeamsRepository(db).createExternal({
+          organizationId: 'org-1',
+          name: 'payments',
+          externalId: 'grp-1',
+          scimGroupId: 'scim-1',
+        }),
+      ).toBeNull();
+    });
+  });
+
+  describe('provisioned members', () => {
+    it('lists the teams the user is in through SCIM', async () => {
+      const [db, methods] = mockDb();
+      methods.where.mockResolvedValueOnce([{ id: 'team-1', name: 'payments' }]);
+
+      expect(await createTeamsRepository(db).listProvisionedTeams('user-1')).toEqual([
+        { id: 'team-1', name: 'payments' },
+      ]);
+      expect(methods.innerJoin).toHaveBeenCalledExactlyOnceWith(teams, eq(teams.id, teamMembers.teamId));
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(eq(teamMembers.userId, 'user-1'), eq(teamMembers.provisioned, true)),
+      );
+    });
+
+    it.each([
+      [[{ id: 'tm-1' }], true],
+      [[], false],
+    ])('removes only a provisioned membership (%o)', async (deleted, left) => {
+      const [db, methods] = mockDb();
+      methods.returning.mockResolvedValueOnce(deleted);
+
+      expect(await createTeamsRepository(db).removeProvisionedMember('team-1', 'user-1')).toEqual({ left });
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(eq(teamMembers.teamId, 'team-1'), eq(teamMembers.userId, 'user-1'), eq(teamMembers.provisioned, true)),
+      );
+    });
+  });
+
+  describe('addMember', () => {
+    const inserted = {
+      id: 'tm-1',
+      teamId: 'team-1',
+      userId: 'user-1',
+      // Better Auth's computeTeamMembershipKey for ['team-1', 'user-1'].
+      membershipKey: 'q2l3Rfjg7lVPxWsiTmz4MdMdWfSfMMgiwE_nXwdpNRc',
+      createdAt: new Date(),
+      provisioned: false,
+    };
+
+    it.each([false, true])(
+      "inserts a membership (provisioned=%s) under Better Auth's (team, user) key",
+      async (provisioned) => {
+        const [db, methods] = mockDb();
+        methods.returning.mockResolvedValueOnce([{ ...inserted, provisioned }]);
+
+        expect(await createTeamsRepository(db).addMember('team-1', 'user-1', provisioned)).toEqual({
+          ...inserted,
+          provisioned,
+        });
+        expect(methods.insert).toHaveBeenCalledExactlyOnceWith(teamMembers);
+        expect(methods.values).toHaveBeenCalledExactlyOnceWith({
+          id: expect.any(String),
+          teamId: 'team-1',
+          userId: 'user-1',
+          membershipKey: inserted.membershipKey,
+          provisioned,
+          createdAt: expect.any(Date),
+        });
+        expect(methods.onConflictDoNothing).toHaveBeenCalledExactlyOnceWith();
+      },
+    );
+
+    it('returns null, and keeps the existing membership, when the user is already a member', async () => {
+      const [db, methods] = mockDb();
+      methods.returning.mockResolvedValueOnce([]);
+
+      expect(await createTeamsRepository(db).addMember('team-1', 'user-1', true)).toBeNull();
     });
   });
 

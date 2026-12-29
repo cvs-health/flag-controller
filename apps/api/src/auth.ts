@@ -31,6 +31,7 @@ import { SYSTEM } from './constants/common.js';
 import { assertCanSignUp } from 'utils/identityModes.js';
 import { currentDb, trackTransactions } from 'utils/authTransaction.js';
 import { createScimIdentity } from 'utils/scimUser.js';
+import { createScimProjection } from 'utils/scimGroups.js';
 import { createProvisionSsoUser, createResolveSsoUser } from 'utils/ssoUser.js';
 import { bindTransaction, createWithTransaction } from 'utils/withTransaction.js';
 import { getAuthConfig, type ScimConfig, type SsoConfig } from './utils/getAuthConfig.js';
@@ -117,6 +118,11 @@ function createSsoPlugin(config: SsoConfig) {
 }
 
 function createScimPlugin({ connectionId, token }: ScimConfig) {
+  const teamsExternal = authConfig.identity.modes.teams === IdentityMode.External;
+  if (!teamsExternal) {
+    console.warn('SCIM Groups are accepted but ignored, because IDENTITY_TEAMS_MODE is local.');
+  }
+
   return scim({
     connections: [{ id: connectionId, credentials: [{ type: 'bearer', id: `${connectionId}-token`, token }] }],
     identity: createScimIdentity(
@@ -124,6 +130,7 @@ function createScimPlugin({ connectionId, token }: ScimConfig) {
       () => currentServices().usersService,
       (userId) => joinDefaultOrganization(userId, current().repositories),
     ),
+    ...(teamsExternal ? { projection: createScimProjection(connectionId, currentServices) } : {}),
   });
 }
 
@@ -297,15 +304,12 @@ export const auth = betterAuth({
     ...getCorsOrigins(),
     ...(ssoConfig && !isPublicRoutableHost(new URL(ssoConfig.issuerOrigin).hostname) ? [ssoConfig.issuerOrigin] : []),
   ],
-  ...(process.env.AUTH_COOKIE_DOMAIN
-    ? {
-        advanced: {
-          crossSubDomainCookies: {
-            enabled: true,
-            domain: process.env.AUTH_COOKIE_DOMAIN,
-          },
-        },
-      }
-    : {}),
+  advanced: {
+    // Better Auth's default of 100 would cut off the SCIM plugin's reads, like a Group's up to 1,000 members.
+    ...(authConfig.scim ? { database: { defaultFindManyLimit: 100_000 } } : {}),
+    ...(process.env.AUTH_COOKIE_DOMAIN
+      ? { crossSubDomainCookies: { enabled: true, domain: process.env.AUTH_COOKIE_DOMAIN } }
+      : {}),
+  },
   socialProviders: 'socialProviders' in authConfig ? authConfig.socialProviders : {},
 });

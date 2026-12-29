@@ -8,9 +8,9 @@ import { SYSTEM } from '../constants/common.js';
 import type { UsersService } from 'services/usersService.js';
 
 /** Audit actor for changes made by a SCIM connection. */
-const scimActorId = (connectionId: string) => `${SYSTEM}:scim:${connectionId}`;
+export const scimActorId = (connectionId: string) => `${SYSTEM}:scim:${connectionId}`;
 
-const scimError = (scimType: 'invalidValue' | 'mutability', detail: string) =>
+export const scimError = (scimType: 'invalidValue' | 'mutability', detail: string) =>
   new APIError('BAD_REQUEST', {
     schemas: ['urn:ietf:params:scim:api:messages:2.0:Error'],
     status: '400',

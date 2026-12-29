@@ -8,6 +8,7 @@ import { SYSTEM } from '../constants/common.js';
 import { afterCreateTeam, auth, beforeCreateTeam, organizationRoles } from '../auth.js';
 import { mockRepositories } from 'test/testUtils.js';
 import { user } from 'test/setup.js';
+import { stubSsoEnv } from 'test/sso.js';
 
 const mocks = vi.hoisted(() => ({
   betterAuth: vi.fn(),
@@ -60,6 +61,8 @@ describe('auth database hooks', () => {
   };
   const defaultTeam = {
     ...team,
+    externalId: null,
+    scimGroupId: null,
     name: 'default',
     createdAt: new Date(),
     deletedAt: null,
@@ -218,6 +221,8 @@ describe('auth database hooks', () => {
         ...team,
         createdAt: new Date(),
         deletedAt: null,
+        externalId: null,
+        scimGroupId: null,
         memberCount: 0,
         updatedAt: null,
       });
@@ -275,6 +280,8 @@ describe('auth with identity modes', () => {
   async function loadAuth(env: Record<string, string>) {
     vi.resetModules();
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    // SCIM requires SSO sign-in.
+    if (env.SCIM_BEARER_TOKEN) stubSsoEnv(env);
     await (await import('../utils/getAuthConfig.js')).initializeAuthConfig();
 
     return (await import('../auth.js')).auth;
@@ -323,6 +330,33 @@ describe('auth with identity modes', () => {
       await expect(databaseHooks.user.create.before(user, { path: '/scim/v2/Users', body })).resolves.toBeUndefined();
     },
   );
+
+  it("raises Better Auth's read limit only for SCIM", async () => {
+    expect((await loadAuth({})).options.advanced.database).toBeUndefined();
+    expect(
+      (await loadAuth({ SCIM_BEARER_TOKEN: 'vJ7kQ2mN9pR4sT1wX6yZ3aB8cD5eF0gH2iK7lM4nO9pQ' })).options.advanced.database,
+    ).toEqual({ defaultFindManyLimit: 100_000 });
+  });
+
+  it('maps SCIM Groups to teams only when teams are external', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const token = 'vJ7kQ2mN9pR4sT1wX6yZ3aB8cD5eF0gH2iK7lM4nO9pQ';
+    const projection = async (env: Record<string, string>) =>
+      (
+        (await loadAuth(env)).options.plugins.find((plugin) => plugin.id === 'scim') as {
+          options: { projection?: unknown };
+        }
+      ).options.projection;
+
+    expect(await projection({ SCIM_BEARER_TOKEN: token })).toBeUndefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'SCIM Groups are accepted but ignored, because IDENTITY_TEAMS_MODE is local.',
+    );
+
+    expect(await projection({ SCIM_BEARER_TOKEN: token, IDENTITY_TEAMS_MODE: 'external' })).toBeDefined();
+
+    warn.mockRestore();
+  });
 
   it('refuses SCIM users until a sign-in has created the organization, so the directory cannot pick its owner', async () => {
     const { databaseHooks } = (await loadAuth({})).options;

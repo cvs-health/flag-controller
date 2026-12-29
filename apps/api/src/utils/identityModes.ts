@@ -29,7 +29,7 @@ export const AUTH_PATH_ENTITIES: ReadonlyMap<string, keyof IdentityModes> = new 
  * entity. Signing in through SSO doesn't provision anything.
  */
 export function provisionedEntities(sources: { scim: boolean }): ReadonlySet<keyof IdentityModes> {
-  return new Set(sources.scim ? ['users'] : []);
+  return new Set(sources.scim ? ['users', 'teams'] : []);
 }
 
 /**

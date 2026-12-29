@@ -105,6 +105,10 @@ export const teams = pgTable(
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
+    // Set on teams the identity provider owns, which it matches on. Null on teams made in Flag Controller.
+    externalId: text('external_id').unique(),
+    // The SCIM Group the team was created for. Unlike its externalId, a Group's SCIM id never changes.
+    scimGroupId: text('scim_group_id').unique(),
     memberCount: integer('member_count').default(0).notNull(),
     organizationId: text('organization_id')
       .notNull()
@@ -131,8 +135,14 @@ export const teamMembers = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     membershipKey: text('membership_key').unique(),
     createdAt: timestamp('created_at'),
+    // SCIM made this membership, so SCIM may remove it. A membership made in Flag Controller is never removed by SCIM.
+    provisioned: boolean('provisioned').default(false).notNull(),
   },
-  (table) => [index('teamMembers_teamId_idx').on(table.teamId), index('teamMembers_userId_idx').on(table.userId)],
+  (table) => [
+    index('teamMembers_teamId_idx').on(table.teamId),
+    index('teamMembers_userId_idx').on(table.userId),
+    uniqueIndex('teamMembers_teamId_userId_uidx').on(table.teamId, table.userId),
+  ],
 );
 
 export const members = pgTable(

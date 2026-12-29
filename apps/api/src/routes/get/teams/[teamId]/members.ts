@@ -47,7 +47,7 @@ async function getTeamMembers(fastify: FastifyInstance) {
     Params: FromSchema<typeof paramsSchema>;
     Querystring: FromSchema<typeof querystringSchema>;
   }>('/teams/:teamId/members', { schema }, async (request, reply) => {
-    const result = await fastify.services.teamsService.listMembers({
+    const result = await fastify.services.usersService.listUsers({
       filters: {
         teamIds: [request.params.teamId],
       },

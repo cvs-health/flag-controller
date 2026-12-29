@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorCode, IDENTITY_MANAGED_DETAILS, TeamDeleteErrorCode } from 'shared-types';
 
 import type { TeamsService } from '../teamsService.js';
-import { ForbiddenError, NotFoundError, UnprocessableError } from '../../errors/AppError.js';
+import { ForbiddenError, InternalError, NotFoundError, UnprocessableError } from '../../errors/AppError.js';
 import { ColumnSortingDirection } from '../../types/common.js';
 import {
   createServicesWithModes,
@@ -22,6 +22,8 @@ describe('createTeamsService', () => {
     createdAt: new Date(),
     deletedAt: null,
     id: 'team-1',
+    externalId: null,
+    scimGroupId: null,
     memberCount: 0,
     name: 'my-team',
     organizationId: 'org-1',
@@ -30,49 +32,6 @@ describe('createTeamsService', () => {
 
   beforeEach(() => {
     service = createServiceWithMocks.teams;
-  });
-
-  describe('listMembers', () => {
-    it('fetches members by team with pagination and sorting', async () => {
-      const members = [
-        {
-          id: 'user-1',
-          name: 'Ada Lovelace',
-          email: 'ada@example.com',
-          emailVerified: true,
-          image: null,
-          createdAt: new Date('2024-01-01T00:00:00.000Z'),
-          updatedAt: new Date('2024-01-02T00:00:00.000Z'),
-        },
-      ];
-      const filters = { teamIds: [team.id] };
-
-      vi.mocked(mockRepositories.usersRepository.list).mockResolvedValue(members);
-      vi.mocked(mockRepositories.usersRepository.count).mockResolvedValue(3);
-
-      const result = await service.listMembers({
-        filters,
-        pagination: { page: 2, rows: 2 },
-        sort: { field: 'name', direction: ColumnSortingDirection.ASC },
-      });
-
-      expect(mockRepositories.usersRepository.list).toHaveBeenCalledExactlyOnceWith({
-        filters,
-        pagination: { limit: 2, offset: 2 },
-        sort: { field: 'name', direction: ColumnSortingDirection.ASC },
-      });
-      expect(mockRepositories.usersRepository.count).toHaveBeenCalledExactlyOnceWith({ filters });
-      expect(result).toEqual({
-        data: members,
-        metadata: {
-          page: 2,
-          records: 1,
-          rows: 2,
-          totalPages: 2,
-          totalRecords: 3,
-        },
-      });
-    });
   });
 
   describe('listTeams', () => {
@@ -233,12 +192,198 @@ describe('createTeamsService', () => {
   });
 
   describe('getTeamByName', () => {
-    it('fetches team by name', async () => {
+    it('fetches team by name, counting its members', async () => {
       vi.mocked(mockRepositories.teamsRepository.getByName).mockResolvedValue(team);
+      vi.mocked(mockRepositories.usersRepository.count).mockResolvedValue(3);
 
-      await service.getTeamByName(team.name);
-
+      expect(await service.getTeamByName(team.name)).toEqual({ ...team, memberCount: 3 });
       expect(mockRepositories.teamsRepository.getByName).toHaveBeenCalledExactlyOnceWith(team.name);
+      expect(mockRepositories.usersRepository.count).toHaveBeenCalledExactlyOnceWith({
+        filters: { teamIds: [team.id] },
+      });
+    });
+  });
+
+  describe('provider sync', () => {
+    const repos = mockRepositories.teamsRepository;
+    const payments = {
+      ...team,
+      id: 'team-payments',
+      name: 'payments',
+      externalId: 'grp-payments',
+      scimGroupId: 'scim-payments',
+    };
+    const wantedPayments = { groupId: 'scim-payments', externalId: 'grp-payments', name: 'Payments' };
+    const actorId = 'system:scim:entra';
+    const sync = (teams: (typeof wantedPayments)[], synced = new Map()) =>
+      service.syncMemberships({ userId: 'user-1', teams, actorId, synced });
+
+    beforeEach(() => {
+      mockRepositories.organizationsRepository.getBySlug.mockResolvedValue({ id: 'org-1', name: 'Default' });
+      mockRepositories.usersRepository.list.mockResolvedValue([
+        { id: 'user-1', email: 'ada@example.com', name: 'Ada', createdAt: new Date(), updatedAt: new Date() },
+      ]);
+      repos.listProvisionedTeams.mockResolvedValue([]);
+      repos.findByScimGroupId.mockResolvedValue(null);
+      repos.findByExternalId.mockResolvedValue(null);
+      repos.createExternal.mockResolvedValue(payments);
+      repos.addMember.mockResolvedValue({
+        id: 'tm-1',
+        teamId: payments.id,
+        userId: 'user-1',
+        membershipKey: 'key',
+        createdAt: new Date(),
+        provisioned: true,
+      });
+      repos.removeProvisionedMember.mockResolvedValue({ left: true });
+    });
+
+    it('creates a missing team with a normalized name, and adds the user to it', async () => {
+      expect(await sync([wantedPayments])).toEqual([]);
+
+      expect(mockRepositories.organizationsRepository.getBySlug).toHaveBeenCalledExactlyOnceWith('default');
+      expect(repos.createExternal).toHaveBeenCalledExactlyOnceWith({
+        organizationId: 'org-1',
+        name: 'payments',
+        externalId: 'grp-payments',
+        scimGroupId: 'scim-payments',
+      });
+      expect(repos.listProvisionedTeams).toHaveBeenCalledExactlyOnceWith('user-1');
+      expect(repos.addMember).toHaveBeenCalledExactlyOnceWith('team-payments', 'user-1', true);
+      expect(mockRepositories.logsRepository.create).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ action: 'create', actorId, newData: { name: 'payments' } }),
+      );
+      expect(mockRepositories.logsRepository.create).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          action: 'edit',
+          subjectId: 'team-payments',
+          oldData: { member: null },
+          newData: { member: 'ada@example.com' },
+        }),
+      );
+    });
+
+    it("finds the Group's team by its SCIM id, without reading the organization", async () => {
+      repos.findByScimGroupId.mockResolvedValue(payments);
+
+      expect(await sync([wantedPayments])).toEqual([]);
+
+      expect(repos.findByScimGroupId).toHaveBeenCalledExactlyOnceWith('scim-payments');
+      expect(mockRepositories.organizationsRepository.getBySlug).not.toHaveBeenCalled();
+      expect(repos.createExternal).not.toHaveBeenCalled();
+      expect(repos.addMember).toHaveBeenCalledExactlyOnceWith('team-payments', 'user-1', true);
+    });
+
+    it('looks a Group up once per request', async () => {
+      const synced = new Map();
+      repos.findByScimGroupId.mockResolvedValue(payments);
+
+      await sync([wantedPayments], synced);
+      await sync([wantedPayments], synced);
+
+      expect(repos.findByScimGroupId).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['changed', 'grp-other'],
+      ['removed, so it falls back to the SCIM id', 'scim-payments'],
+    ])('refuses a Group whose externalId %s, before changing any membership', async (_, externalId) => {
+      repos.findByScimGroupId.mockResolvedValue(payments);
+
+      await expect(sync([{ ...wantedPayments, externalId }])).rejects.toBeInstanceOf(UnprocessableError);
+      expect(repos.listProvisionedTeams).not.toHaveBeenCalled();
+      expect(repos.addMember).not.toHaveBeenCalled();
+    });
+
+    it('uses the team another request created first, without auditing a create', async () => {
+      repos.createExternal.mockResolvedValue(null);
+      repos.findByScimGroupId.mockResolvedValueOnce(null).mockResolvedValueOnce(payments);
+
+      expect(await sync([wantedPayments])).toEqual([]);
+
+      expect(repos.createExternal).toHaveBeenCalledOnce();
+      expect(repos.addMember).toHaveBeenCalledExactlyOnceWith('team-payments', 'user-1', true);
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ newData: { member: 'ada@example.com' } }),
+      );
+    });
+
+    it.each([
+      ['name_taken', null],
+      ['external_id_taken', { ...payments, scimGroupId: 'scim-deleted' }],
+    ])('skips a team it cannot create, as %s', async (reason, holder) => {
+      repos.createExternal.mockResolvedValue(null);
+      repos.findByExternalId.mockResolvedValue(holder);
+
+      expect(await sync([wantedPayments])).toEqual([{ ...wantedPayments, reason }]);
+      expect(repos.addMember).not.toHaveBeenCalled();
+    });
+
+    it('skips a team whose name has no letters or digits', async () => {
+      expect(await sync([{ ...wantedPayments, name: '!!!' }])).toEqual([
+        { ...wantedPayments, name: '!!!', reason: 'name_invalid' },
+      ]);
+      expect(repos.createExternal).not.toHaveBeenCalled();
+      expect(repos.addMember).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when SCIM already made exactly these memberships', async () => {
+      repos.findByScimGroupId.mockResolvedValue(payments);
+      repos.listProvisionedTeams.mockResolvedValue([payments]);
+
+      expect(await sync([wantedPayments])).toEqual([]);
+
+      expect(repos.addMember).not.toHaveBeenCalled();
+      expect(repos.removeProvisionedMember).not.toHaveBeenCalled();
+      expect(mockRepositories.usersRepository.list).not.toHaveBeenCalled();
+      expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('removes the SCIM memberships of teams it no longer lists, and audits the user leaving', async () => {
+      repos.listProvisionedTeams.mockResolvedValue([payments]);
+
+      await sync([]);
+
+      expect(repos.removeProvisionedMember).toHaveBeenCalledExactlyOnceWith('team-payments', 'user-1');
+      expect(repos.findById).not.toHaveBeenCalled();
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          action: 'edit',
+          subjectKey: 'payments',
+          oldData: { member: 'ada@example.com' },
+          newData: { member: null },
+        }),
+      );
+    });
+
+    it('audits nothing when a local membership already makes the user a member', async () => {
+      repos.findByScimGroupId.mockResolvedValue(payments);
+      repos.addMember.mockResolvedValue(null);
+      await sync([wantedPayments]);
+
+      repos.listProvisionedTeams.mockResolvedValue([payments]);
+      repos.removeProvisionedMember.mockResolvedValue({ left: false });
+      await sync([]);
+
+      expect(repos.addMember).toHaveBeenCalledOnce();
+      expect(repos.removeProvisionedMember).toHaveBeenCalledOnce();
+      expect(mockRepositories.logsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps the name a team was created with', async () => {
+      repos.findByScimGroupId.mockResolvedValue(payments);
+
+      expect(await sync([{ ...wantedPayments, name: '!!!' }])).toEqual([]);
+      expect(repos.addMember).toHaveBeenCalledExactlyOnceWith('team-payments', 'user-1', true);
+    });
+
+    it('fails to create a team before the default organization exists', async () => {
+      mockRepositories.organizationsRepository.getBySlug.mockResolvedValue(null);
+
+      await expect(sync([wantedPayments])).rejects.toBeInstanceOf(InternalError);
+      expect(repos.createExternal).not.toHaveBeenCalled();
     });
   });
 
@@ -260,6 +405,7 @@ describe('createTeamsService', () => {
         userId: 'user-1',
         membershipKey: null,
         createdAt: new Date(),
+        provisioned: false,
       };
       vi.mocked(mockRepositories.teamsRepository.removeMember).mockResolvedValue(membership);
 
