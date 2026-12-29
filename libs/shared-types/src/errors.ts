@@ -14,6 +14,7 @@ export const ErrorCode = {
   IdentityManaged: 'IDENTITY_MANAGED',
   NotFound: 'NOT_FOUND',
   Conflict: 'CONFLICT',
+  PayloadTooLarge: 'PAYLOAD_TOO_LARGE',
   Unprocessable: 'UNPROCESSABLE',
   Internal: 'INTERNAL',
 } as const;
@@ -80,6 +81,7 @@ export const PROBLEM_TITLES: Record<ErrorCode, string> = {
   [ErrorCode.IdentityManaged]: 'Managed by Identity Provider',
   [ErrorCode.NotFound]: 'Not Found',
   [ErrorCode.Conflict]: 'Conflict',
+  [ErrorCode.PayloadTooLarge]: 'Payload Too Large',
   [ErrorCode.Unprocessable]: 'Unprocessable Content',
   [ErrorCode.Internal]: 'Internal Server Error',
 };
@@ -91,6 +93,7 @@ export const PROBLEM_STATUSES: Record<ErrorCode, number> = {
   [ErrorCode.IdentityManaged]: 403,
   [ErrorCode.NotFound]: 404,
   [ErrorCode.Conflict]: 409,
+  [ErrorCode.PayloadTooLarge]: 413,
   [ErrorCode.Unprocessable]: 422,
   [ErrorCode.Internal]: 500,
 };
@@ -103,6 +106,7 @@ export const PROBLEM_TYPES: Record<ErrorCode, string> = {
   [ErrorCode.IdentityManaged]: 'urn:fliposs:error:identity-managed',
   [ErrorCode.NotFound]: 'urn:fliposs:error:not-found',
   [ErrorCode.Conflict]: 'urn:fliposs:error:conflict',
+  [ErrorCode.PayloadTooLarge]: 'urn:fliposs:error:payload-too-large',
   [ErrorCode.Unprocessable]: 'urn:fliposs:error:unprocessable',
   [ErrorCode.Internal]: 'urn:fliposs:error:internal',
 };

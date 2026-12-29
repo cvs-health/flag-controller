@@ -133,15 +133,15 @@ describe('error contract', () => {
     expect(JSON.parse(response.body)).toMatchObject({ status: 400, code: ErrorCode.Validation });
   });
 
-  it('normalizes an oversized body to a validation problem', async () => {
+  it('answers an oversized body with a 413 problem', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/validated',
       payload: { key: 'x', padding: 'y'.repeat(200) },
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(JSON.parse(response.body)).toMatchObject({ status: 400, code: ErrorCode.Validation });
+    expect(response.statusCode).toBe(413);
+    expect(JSON.parse(response.body)).toMatchObject({ status: 413, code: ErrorCode.PayloadTooLarge });
   });
 
   it('never leaks internals from any error exit', async () => {

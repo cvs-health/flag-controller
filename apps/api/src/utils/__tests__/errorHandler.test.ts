@@ -141,7 +141,19 @@ describe('handleRouteError', () => {
       });
     });
 
-    it.each([413, 415, 400])('normalizes transport status %i to validation', (statusCode) => {
+    it('keeps 413 for a body over the size limit', () => {
+      const error = Object.assign(new Error('Request body is too large'), {
+        statusCode: 413,
+        code: 'FST_ERR_CTP_BODY_TOO_LARGE',
+      });
+
+      handleRouteError(error, ctx.request, ctx.reply);
+
+      expect(ctx.reply.code).toHaveBeenCalledWith(413);
+      expect(sentBody(ctx.reply)).toMatchObject({ status: 413, code: ErrorCode.PayloadTooLarge });
+    });
+
+    it.each([415, 400])('normalizes transport status %i to validation', (statusCode) => {
       const error = Object.assign(new Error('transport'), { statusCode, code: 'FST_ERR_CTP_SOMETHING' });
 
       handleRouteError(error, ctx.request, ctx.reply);

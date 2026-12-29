@@ -80,6 +80,12 @@ export class ConflictError extends AppError {
   readonly status = 409;
 }
 
+/** The request body is over the route's size limit. */
+export class PayloadTooLargeError extends AppError {
+  readonly code = Code.PayloadTooLarge;
+  readonly status = 413;
+}
+
 /** Well-formed request that violates a domain rule. The shape was fine; the meaning was not. */
 export class UnprocessableError extends AppError {
   readonly code = Code.Unprocessable;

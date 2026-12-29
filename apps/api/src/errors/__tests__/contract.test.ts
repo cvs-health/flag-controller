@@ -14,6 +14,7 @@ import {
   IdentityManagedError,
   InternalError,
   NotFoundError,
+  PayloadTooLargeError,
   UnauthorizedError,
   UnprocessableError,
   ValidationError,
@@ -31,6 +32,7 @@ const ERROR_FOR_CODE = {
   [ErrorCode.IdentityManaged]: () => new IdentityManagedError({ message: 'x' }),
   [ErrorCode.NotFound]: () => new NotFoundError({ message: 'x' }),
   [ErrorCode.Conflict]: () => new ConflictError({ message: 'x' }),
+  [ErrorCode.PayloadTooLarge]: () => new PayloadTooLargeError({ message: 'x' }),
   [ErrorCode.Unprocessable]: () => new UnprocessableError({ message: 'x' }),
   [ErrorCode.Internal]: () => new InternalError({ message: 'x' }),
 } satisfies Record<ErrorCode, () => AppError>;

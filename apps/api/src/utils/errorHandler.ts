@@ -5,7 +5,14 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { SpanStatusCode } from '@opentelemetry/api';
 import { FieldErrorCode } from 'shared-types';
 
-import { type AppError, InternalError, isAppError, NotFoundError, ValidationError } from '../errors/AppError.js';
+import {
+  type AppError,
+  InternalError,
+  isAppError,
+  NotFoundError,
+  PayloadTooLargeError,
+  ValidationError,
+} from '../errors/AppError.js';
 import { sendAppError } from '../errors/problem.js';
 
 /**
@@ -44,6 +51,10 @@ function toAppError(error: unknown) {
       detail: 'The request is invalid.',
       errors: fieldErrorsFromFastify(error),
     });
+  }
+
+  if (isFastifyClientError(error) && error.statusCode === 413) {
+    return new PayloadTooLargeError({ message: error.message, detail: 'The request body is too large.', cause: error });
   }
 
   if (isFastifyClientError(error)) {
