@@ -28,8 +28,11 @@ export const AUTH_PATH_ENTITIES: ReadonlyMap<string, keyof IdentityModes> = new 
  * Entities the configured provisioning sources can manage. Startup refuses an external mode for any other
  * entity. Signing in through SSO doesn't provision anything.
  */
-export function provisionedEntities(sources: { scim: boolean }): ReadonlySet<keyof IdentityModes> {
-  return new Set(sources.scim ? ['users', 'teams'] : []);
+export function provisionedEntities(sources: { scim: boolean; sync: boolean }): ReadonlySet<keyof IdentityModes> {
+  return new Set([
+    ...(sources.scim ? (['users', 'teams'] as const) : []),
+    ...(sources.sync ? (['applications'] as const) : []),
+  ]);
 }
 
 /**

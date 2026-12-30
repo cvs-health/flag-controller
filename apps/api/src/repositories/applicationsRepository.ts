@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, count, eq, ilike, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, count, eq, getTableColumns, ilike, inArray, isNull, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { FieldErrorCode } from 'shared-types';
 
 import { applications } from 'db/schema/applications.js';
@@ -133,6 +133,19 @@ function createApplicationsRepository(db: NodePgDatabase) {
         .limit(1);
 
       return application;
+    },
+
+    /** Deleted applications included, since their external ids and names stay taken. */
+    listByExternalIdsOrNames: async (externalIds: string[], names: string[]) =>
+      db
+        .select({ ...getTableColumns(applications), teamName: teams.name })
+        .from(applications)
+        .leftJoin(teams, eq(applications.teamId, teams.id))
+        .where(or(inArray(applications.externalId, externalIds), inArray(applications.name, names))),
+
+    /** Makes a second sync wait for the first to commit, so it reads what the first wrote. */
+    lockSync: async () => {
+      await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext('sync:applications'))`);
     },
 
     findByName: async (name: string) => {

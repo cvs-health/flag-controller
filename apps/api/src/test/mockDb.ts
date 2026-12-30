@@ -75,6 +75,7 @@ function mockDb(): [NodePgDatabase, MockMethods] {
     insert: methods.insert,
     update: methods.update,
     delete: methods.delete,
+    execute: methods.execute,
     transaction: methods.transaction,
   } as unknown as NodePgDatabase;
 

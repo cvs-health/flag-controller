@@ -80,6 +80,12 @@ export class ConflictError extends AppError {
   readonly status = 409;
 }
 
+/** The sync endpoint writes applications only when IDENTITY_APPLICATIONS_MODE is external. */
+export class ApplicationsModeLocalError extends AppError {
+  readonly code = Code.ApplicationsModeLocal;
+  readonly status = 409;
+}
+
 /** The request body is over the route's size limit. */
 export class PayloadTooLargeError extends AppError {
   readonly code = Code.PayloadTooLarge;

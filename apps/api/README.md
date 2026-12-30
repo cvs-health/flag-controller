@@ -266,13 +266,14 @@ The checks live in `src/utils/identityModes.ts`. The team and application servic
 | --- | --- | --- |
 | `IDENTITY_USERS_MODE` | Creating an account at sign-in, except the first, `/update-user` | Nothing to disable; the login page explains the refusal |
 | `IDENTITY_TEAMS_MODE` | Creating, renaming and deleting a team, adding and removing team members | Create team, Add members, Remove member, Remove team |
-| `IDENTITY_APPLICATIONS_MODE` | Creating, editing, moving and deleting an application | Create application, Remove application |
+| `IDENTITY_APPLICATIONS_MODE` | Creating, moving and deleting an application. Its description stays editable | Create application, Remove application |
 
 An external mode also needs a configured provisioning source for that entity, or startup fails and names the variable. `provisionedEntities` in `src/utils/identityModes.ts` lists them:
 
 | Source | Provisions |
 | --- | --- |
 | SCIM (`SCIM_BEARER_TOKEN`) | users, and teams through Groups |
+| Registry sync (`SYNC_BEARER_TOKEN`) | applications |
 
 SSO sign-in isn't a provisioning source.
 
@@ -314,6 +315,32 @@ SCIM requests skip the sign-up refusal in `user.create.before` in `src/auth.ts`.
 - [RFC 7643 (SCIM schema)](https://www.rfc-editor.org/rfc/rfc7643) and [RFC 7644 (SCIM protocol)](https://www.rfc-editor.org/rfc/rfc7644)
 - [Entra ID SCIM provisioning](https://learn.microsoft.com/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
 - [Okta SCIM](https://developer.okta.com/docs/concepts/scim/)
+
+#### Application sync
+
+SCIM has no resource for applications. So a registry that knows which team owns which application, such as App Registry, sends its full list to `PUT /sync/applications`. Set `SYNC_BEARER_TOKEN` (at least 32 characters) to turn the endpoint on. Without it, the endpoint returns `404`. Writes need `IDENTITY_APPLICATIONS_MODE=external`, otherwise it returns `409` with `APPLICATIONS_MODE_LOCAL`. The request and response schemas, and the `400`, `401` and `413` cases, are in the Swagger documentation at `/documentation`.
+
+**Prerequisite.** Sync attaches each application to a team by the team's `external_id`, and only SCIM Groups give teams one. So sync also needs SCIM (`SCIM_BEARER_TOKEN`) with `IDENTITY_TEAMS_MODE=external`. With external applications and local teams, startup logs a warning. Sync then gives applications only to teams left over from an earlier external setup whose SCIM Group still exists, and skips every other row with `team_missing`.
+
+```
+PUT /sync/applications?dryRun=true
+Authorization: Bearer <SYNC_BEARER_TOKEN>
+
+{ "source": "app-registry", "applications": [{ "externalId": "A-113", "name": "checkout-web", "teamExternalId": "4182", "description": "Checkout" }] }
+```
+
+- Applications are matched on `externalId` (`applications.external_id`). Applications without one are never touched. A repeated `externalId` refuses the whole request with `400`.
+- A new `externalId` creates the application with its development and production environments. A different `teamExternalId` moves it.
+- `name` never changes, because flagd serves the application's flags under `flagSetId: <name>-<environment>`. A row with a different `name` is skipped with `name_changed`.
+- `description` is set at creation, and later only if it is empty, so a description edited in Flag Controller is kept.
+- Nothing is deleted. A deleted application is reported `unchanged` and stays deleted.
+- A row that can't apply is skipped with a reason, and the rest still apply:
+  - `team_missing`: no team has that `external_id` while its SCIM Group exists. A Group's team appears with its first member, so resend the row then.
+  - `name_taken`: another application has the name, a deleted one included.
+  - `name_changed`: see `name` above.
+  - `name_invalid`: a new name that isn't lowercase kebab-case of at most 50 characters.
+- All writes commit in one transaction, and a second sync waits for the first. `dryRun=true` returns the response a real run would, and writes nothing.
+- Each create and update writes an `application` audit row as `system:sync:<source>`.
 
 #### Auth route handler (passthrough to better-auth)
 

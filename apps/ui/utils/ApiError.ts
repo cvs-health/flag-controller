@@ -39,6 +39,7 @@ const GENERIC_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.IdentityManaged]: 'Managed by your identity provider.',
   [ErrorCode.NotFound]: 'The requested item could not be found.',
   [ErrorCode.Conflict]: 'This conflicts with something that already exists.',
+  [ErrorCode.ApplicationsModeLocal]: 'Applications are managed in Flag Controller.',
   [ErrorCode.PayloadTooLarge]: 'The request is too large.',
   [ErrorCode.Unprocessable]: 'This change could not be applied.',
   [ErrorCode.Internal]: 'Something went wrong on our end. Try again in a moment.',

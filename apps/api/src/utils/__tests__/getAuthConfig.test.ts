@@ -305,3 +305,43 @@ describe('SCIM config', () => {
     await expect(initializeAuthConfig()).rejects.toThrow(message);
   });
 });
+
+describe('SYNC_BEARER_TOKEN', () => {
+  const token = 'vJ7kQ2mN9pR4sT1wX6yZ3aB8cD5eF0gH2iK7lM4nO9pQ';
+
+  it('is off when unset', async () => {
+    expect((await initializeAuthConfig()).syncToken).toBeUndefined();
+  });
+
+  it('reads the token', async () => {
+    vi.stubEnv('SYNC_BEARER_TOKEN', token);
+
+    expect((await initializeAuthConfig()).syncToken).toBe(token);
+  });
+
+  it('fails startup on a short token', async () => {
+    vi.stubEnv('SYNC_BEARER_TOKEN', 'too-short');
+
+    await expect(initializeAuthConfig()).rejects.toThrow('SYNC_BEARER_TOKEN must be at least 32 characters, got 9');
+  });
+
+  it('is a provisioning source for IDENTITY_APPLICATIONS_MODE=external, and warns while teams are local', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('SYNC_BEARER_TOKEN', token);
+    vi.stubEnv('IDENTITY_APPLICATIONS_MODE', 'external');
+
+    await expect(initializeAuthConfig()).resolves.toBeDefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('IDENTITY_TEAMS_MODE is local'));
+    warn.mockRestore();
+  });
+
+  it.each(['IDENTITY_USERS_MODE', 'IDENTITY_TEAMS_MODE'])(
+    'is not a provisioning source for %s=external',
+    async (name) => {
+      vi.stubEnv('SYNC_BEARER_TOKEN', token);
+      vi.stubEnv(name, 'external');
+
+      await expect(initializeAuthConfig()).rejects.toThrow(`${name}=external needs a provisioning source`);
+    },
+  );
+});

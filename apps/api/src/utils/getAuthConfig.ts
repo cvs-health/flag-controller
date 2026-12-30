@@ -13,7 +13,7 @@ const DEFAULT_SSO_SCOPES = ['openid', 'profile', 'email'];
 // Entra ID sends oid; other IdPs only send sub.
 const DEFAULT_EXTERNAL_ID_CLAIMS = ['oid', 'sub'];
 const DEFAULT_SCIM_CONNECTION_ID = 'scim';
-const MIN_SCIM_TOKEN_LENGTH = 32;
+const MIN_TOKEN_LENGTH = 32;
 
 const AUTH_PROVIDERS = {
   github: readGithubConfig,
@@ -156,22 +156,34 @@ function readIdentityConfig(provisioned: ReadonlySet<keyof IdentityModes>) {
       fail(`${IDENTITY_MODE_ENV[entity]}=external needs a provisioning source, and nothing provisions ${entity}`);
     }
   }
+  if (modes.applications === IdentityMode.External && modes.teams === IdentityMode.Local) {
+    console.warn(
+      'IDENTITY_APPLICATIONS_MODE is external but IDENTITY_TEAMS_MODE is local. Sync gives applications only to teams that still have a SCIM Group, so a row naming any other team is skipped as team_missing.',
+    );
+  }
 
   return { modes, defaultTeam };
 }
 
+function readToken(name: string) {
+  const token = readEnv(name);
+
+  if (token && token.length < MIN_TOKEN_LENGTH) {
+    fail(
+      `${name} must be at least ${MIN_TOKEN_LENGTH} characters, got ${token.length}. Generate one with: openssl rand -base64 48`,
+    );
+  }
+
+  return token;
+}
+
 /** SCIM is on only when SCIM_BEARER_TOKEN is set. */
 function readScimConfig() {
-  const token = readEnv('SCIM_BEARER_TOKEN');
+  const token = readToken('SCIM_BEARER_TOKEN');
   const connectionId = readEnv('SCIM_CONNECTION_ID') ?? DEFAULT_SCIM_CONNECTION_ID;
 
   if (!token) {
     return undefined;
-  }
-  if (token.length < MIN_SCIM_TOKEN_LENGTH) {
-    fail(
-      `SCIM_BEARER_TOKEN must be at least ${MIN_SCIM_TOKEN_LENGTH} characters, got ${token.length}. Generate one with: openssl rand -base64 48`,
-    );
   }
   if (!/^[a-z0-9-]+$/.test(connectionId)) {
     fail(`SCIM_CONNECTION_ID may only contain lowercase letters, numbers and hyphens, got "${connectionId}"`);
@@ -194,11 +206,15 @@ async function readAuthConfig() {
   if (scim && id !== SSO_PROVIDER_ID) {
     fail('SCIM_BEARER_TOKEN requires AUTH_PROVIDER=sso');
   }
+  // PUT /sync/applications is on only when this is set. It attaches applications to teams by their external_id,
+  // which only SCIM Groups set, so in practice it also needs SCIM and IDENTITY_TEAMS_MODE=external.
+  const syncToken = readToken('SYNC_BEARER_TOKEN');
 
   return {
     ...(await AUTH_PROVIDERS[id]()),
-    identity: readIdentityConfig(provisionedEntities({ scim: Boolean(scim) })),
+    identity: readIdentityConfig(provisionedEntities({ scim: Boolean(scim), sync: Boolean(syncToken) })),
     scim,
+    syncToken,
   };
 }
 

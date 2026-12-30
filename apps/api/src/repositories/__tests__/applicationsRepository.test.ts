@@ -3,7 +3,8 @@
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { applications } from 'db/schema/applications.js';
-import { and, eq, ilike, inArray, isNull } from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import createApplicationsRepository from 'repositories/applicationsRepository.js';
@@ -50,6 +51,28 @@ describe('applicationsRepository', () => {
       methods.limit.mockResolvedValue([]);
 
       expect(await applicationsRepository.findOwningTeamId('ghost')).toBeNull();
+    });
+  });
+
+  describe('listByExternalIdsOrNames', () => {
+    it('matches either, deleted applications included', async () => {
+      methods.where.mockResolvedValue([mockApplication]);
+
+      const result = await applicationsRepository.listByExternalIdsOrNames(['A-1'], ['test-app']);
+
+      expect(result).toEqual([mockApplication]);
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        or(inArray(applications.externalId, ['A-1']), inArray(applications.name, ['test-app'])),
+      );
+    });
+  });
+
+  describe('lockSync', () => {
+    it('takes the transaction-scoped sync lock', async () => {
+      await applicationsRepository.lockSync();
+
+      const [[query]] = vi.mocked(methods.execute).mock.calls as [[SQL]];
+      expect(new PgDialect().sqlToQuery(query).sql).toBe("SELECT pg_advisory_xact_lock(hashtext('sync:applications'))");
     });
   });
 

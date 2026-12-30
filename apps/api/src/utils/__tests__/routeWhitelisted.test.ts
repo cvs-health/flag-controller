@@ -14,6 +14,7 @@ describe('routeWhitelisted', () => {
     expect(routeWhitelisted('/documentation')).toEqual(true);
     expect(routeWhitelisted('/documentation/static/index.html')).toEqual(true);
     expect(routeWhitelisted('/api/auth/session')).toEqual(true);
+    expect(routeWhitelisted('/sync/applications?dryRun=true')).toEqual(true);
   });
 
   it('returns false for non-whitelisted routes', () => {
@@ -27,5 +28,6 @@ describe('routeWhitelisted', () => {
     expect(routeWhitelisted('/flagd-admin')).toEqual(false);
     expect(routeWhitelisted('/api/auth-bypass')).toEqual(false);
     expect(routeWhitelisted('/api/config/extra')).toEqual(false);
+    expect(routeWhitelisted('/sync/applications/extra')).toEqual(false);
   });
 });

@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { teamMembers, teams } from 'db/schema/auth.js';
+import { scimGroups } from 'db/schema/scim.js';
 import { and, count, countDistinct, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 
@@ -167,6 +168,13 @@ function createTeamsRepository(db: NodePgDatabase) {
 
       return team;
     },
+    /** Only teams whose SCIM Group still exists. Deleting a Group keeps its team. */
+    listWithScimGroupByExternalIds: async (externalIds: string[]) =>
+      db
+        .select({ id: teams.id, externalId: teams.externalId, name: teams.name })
+        .from(teams)
+        .innerJoin(scimGroups, eq(scimGroups.id, teams.scimGroupId))
+        .where(and(inArray(teams.externalId, externalIds), isNull(teams.deletedAt))),
     findByExternalId: async (externalId: string) => {
       const [team = null] = await db.select().from(teams).where(eq(teams.externalId, externalId)).limit(1);
 

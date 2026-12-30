@@ -11,6 +11,8 @@ export const applications = pgTable('applications', {
     .$defaultFn(() => nanoid()),
   name: text('name').notNull().unique(),
   description: text('description'),
+  /** Set by the bulk sync, which matches applications on it. */
+  externalId: text('external_id').unique(),
   teamId: text('team_id')
     .notNull()
     .references(() => teams.id),

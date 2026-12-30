@@ -12,6 +12,7 @@ describe('patch/applications/[applicationId]', () => {
     id: 'app-1',
     name: 'test-app',
     description: 'Updated',
+    externalId: null,
     teamId: 'team-1',
     createdAt: new Date('2024-01-01T00:00:00Z'),
     updatedAt: new Date('2024-01-01T00:00:00Z'),

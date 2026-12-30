@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ApplicationsService } from '../applicationsService.js';
+import { type ApplicationsService, planRow } from '../applicationsService.js';
 import { ColumnSortingDirection } from '../../types/common.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
@@ -25,6 +25,7 @@ describe('createApplicationsService', () => {
     createdAt: new Date('2024-01-01T00:00:00Z'),
     deletedAt: null,
     description: 'A test application',
+    externalId: null,
     id: 'app-1',
     name: 'test-app',
     teamId: 'team-1',
@@ -324,11 +325,6 @@ describe('createApplicationsService', () => {
         mockRepositories.applicationsRepository.createMany,
       ],
       [
-        'updateApplication',
-        () => applications.updateApplication(mockApplication.id, { teamId: 'team-9' }, user.id),
-        mockRepositories.applicationsRepository.updateById,
-      ],
-      [
         'deleteApplication',
         () => applications.deleteApplication(mockApplication.id, user.id),
         mockRepositories.applicationsRepository.softDeleteById,
@@ -346,6 +342,193 @@ describe('createApplicationsService', () => {
       mockAssertCanWrite.mockRejectedValueOnce(notAMemberError());
 
       await expect(applications.createApplication(input, user.id)).rejects.toBeInstanceOf(ForbiddenError);
+    });
+
+    it('lets a team member edit the description, with the team named in the audit row', async () => {
+      vi.mocked(mockRepositories.applicationsRepository.findById).mockResolvedValue(mockApplication);
+      vi.mocked(mockRepositories.applicationsRepository.updateById).mockResolvedValue(mockApplication);
+
+      await applications.updateApplication(mockApplication.id, { description: 'Edited' }, user.id);
+
+      expect(mockAssertCanWrite).toHaveBeenCalledWith(user.id, 'application', mockApplication.id);
+      expect(mockRepositories.applicationsRepository.updateById).toHaveBeenCalledExactlyOnceWith(mockApplication.id, {
+        description: 'Edited',
+      });
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ newData: expect.objectContaining({ teamName: 'team-name' }) }),
+      );
+    });
+  });
+
+  const synced = {
+    createdAt: new Date('2024-01-01T00:00:00Z'),
+    deletedAt: null as Date | null,
+    description: null as string | null,
+    externalId: 'A-1' as string | null,
+    id: 'app-1',
+    name: 'checkout-web',
+    teamId: 'team-1',
+    teamName: 'storefront' as string | null,
+    updatedAt: new Date('2024-01-01T00:00:00Z'),
+  };
+  const row = (overrides: Partial<typeof synced> = {}) => ({ ...synced, ...overrides });
+  const sent = { externalId: 'A-1', name: 'checkout-web', teamExternalId: '4182', description: 'Checkout' };
+
+  describe('planRow', () => {
+    const none = new Set<string>();
+    const taken = new Set(['checkout-web']);
+    const unchanged = { result: 'unchanged' };
+    const skipped = (reason: string) => ({ result: 'skipped', reason });
+    const updated = (changes: object) => ({ result: 'updated', changes });
+
+    it.each([
+      ['creates a new application', undefined, 'team-1', none, { result: 'created', teamId: 'team-1' }],
+      ['skips a new name another application has', undefined, 'team-1', taken, skipped('name_taken')],
+      ['skips a new application without its team', undefined, undefined, none, skipped('team_missing')],
+      ['moves an application', row({ description: 'Checkout' }), 'team-2', none, updated({ teamId: 'team-2' })],
+      ['fills an empty description', row(), 'team-1', none, updated({ description: 'Checkout' })],
+      ['keeps a description set in Flag Controller', row({ description: 'Edited' }), 'team-1', none, unchanged],
+      ['skips a renamed application', row({ name: 'old' }), 'team-2', none, skipped('name_changed')],
+      ['reports name_changed before team_missing', row({ name: 'old' }), undefined, none, skipped('name_changed')],
+      ['stays deleted, before any skip', row({ name: 'old', deletedAt: new Date() }), undefined, none, unchanged],
+      ['does not count its own name as taken', row({ description: 'Checkout' }), 'team-1', taken, unchanged],
+    ])('%s', (_, current, teamId, takenNames, plan) => {
+      expect(planRow(sent, current, teamId, takenNames)).toEqual(plan);
+    });
+
+    it.each(['Not_Valid', 'a'.repeat(51), 'nul-\u0000'])('skips the invalid new name %j', (name) => {
+      expect(planRow({ ...sent, name }, undefined, 'team-1', none)).toEqual(skipped('name_invalid'));
+    });
+
+    it('keeps an existing name the current rules would refuse', () => {
+      const legacy = row({ name: 'a'.repeat(51), description: 'x' });
+
+      expect(planRow({ ...sent, name: legacy.name }, legacy, 'team-1', none)).toEqual(unchanged);
+    });
+  });
+
+  describe('syncApplications', () => {
+    const { applications } = createServicesWithModes({ applications: 'external' });
+    const team = { id: 'team-1', externalId: '4182' as string | null, name: 'storefront' };
+
+    function given({ existing = [] as (typeof synced)[], teams = [team] }) {
+      vi.mocked(mockRepositories.applicationsRepository.listByExternalIdsOrNames).mockResolvedValue(existing);
+      vi.mocked(mockRepositories.teamsRepository.listWithScimGroupByExternalIds).mockResolvedValue(teams);
+      vi.mocked(mockRepositories.applicationsRepository.createMany).mockImplementation(async (payloads) =>
+        payloads.map((payload) =>
+          row({ ...payload, id: `new-${payload.externalId}`, description: payload.description ?? null }),
+        ),
+      );
+      vi.mocked(mockRepositories.applicationsRepository.updateById).mockImplementation(async (id, changes) =>
+        row({ ...existing.find((app) => app.id === id), ...changes }),
+      );
+    }
+
+    const sync = (rows: (typeof sent)[]) =>
+      applications.syncApplications({ source: 'app-registry', applications: rows, dryRun: false });
+
+    it('refuses with APPLICATIONS_MODE_LOCAL and reads nothing when applications are local', async () => {
+      await expect(
+        createServiceWithMocks.applications.syncApplications({ source: 's', applications: [sent], dryRun: false }),
+      ).rejects.toMatchObject({ code: ErrorCode.ApplicationsModeLocal, status: 409 });
+      expect(mockRepositories.applicationsRepository.listByExternalIdsOrNames).not.toHaveBeenCalled();
+    });
+
+    it('refuses a repeated externalId with 400 before reading anything', async () => {
+      await expect(sync([sent, { ...sent, name: 'other-web' }])).rejects.toMatchObject({
+        status: 400,
+        errors: [{ field: 'applications.1.externalId', code: 'DUPLICATE' }],
+      });
+      expect(mockRepositories.applicationsRepository.lockSync).not.toHaveBeenCalled();
+      expect(mockRepositories.applicationsRepository.listByExternalIdsOrNames).not.toHaveBeenCalled();
+    });
+
+    it('locks, then reads every match in one query, and looks up only valid names', async () => {
+      given({});
+
+      await sync([sent, { ...sent, externalId: 'A-2', name: 'Not_Valid' }]);
+
+      expect(mockRepositories.applicationsRepository.lockSync).toHaveBeenCalledBefore(
+        vi.mocked(mockRepositories.applicationsRepository.listByExternalIdsOrNames),
+      );
+      expect(mockRepositories.applicationsRepository.listByExternalIdsOrNames).toHaveBeenCalledExactlyOnceWith(
+        ['A-1', 'A-2'],
+        ['checkout-web'],
+      );
+      expect(mockRepositories.teamsRepository.listWithScimGroupByExternalIds).toHaveBeenCalledExactlyOnceWith([
+        '4182',
+        '4182',
+      ]);
+    });
+
+    it('creates new applications with environments and audit rows from the sync actor', async () => {
+      given({});
+
+      const result = await sync([sent, { ...sent, externalId: 'A-2', name: 'cart-web' }]);
+
+      expect(result).toEqual({
+        dryRun: false,
+        counts: { created: 2, updated: 0, unchanged: 0, skipped: 0 },
+        results: [
+          { externalId: 'A-1', result: 'created' },
+          { externalId: 'A-2', result: 'created' },
+        ],
+      });
+      expect(mockRepositories.applicationsRepository.createMany).toHaveBeenCalledExactlyOnceWith([
+        { externalId: 'A-1', name: 'checkout-web', teamId: 'team-1', description: 'Checkout' },
+        { externalId: 'A-2', name: 'cart-web', teamId: 'team-1', description: 'Checkout' },
+      ]);
+      expect(vi.mocked(mockRepositories.environmentsRepository.createMany).mock.calls[0]?.[0]).toHaveLength(4);
+      expect(mockRepositories.logsRepository.createMany).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({ action: 'create', actorId: 'system:sync:app-registry', subjectKey: 'checkout-web' }),
+        expect.objectContaining({ action: 'create', actorId: 'system:sync:app-registry', subjectKey: 'cart-web' }),
+      ]);
+    });
+
+    it('creates in batches of 1,000', async () => {
+      given({});
+
+      await sync(
+        Array.from({ length: 1001 }, (_, index) => ({ ...sent, externalId: `A-${index}`, name: `app-${index}` })),
+      );
+
+      expect(
+        vi.mocked(mockRepositories.applicationsRepository.createMany).mock.calls.map(([payloads]) => payloads.length),
+      ).toEqual([1000, 1]);
+      expect(mockRepositories.logsRepository.createMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips the second of two new rows with the same name', async () => {
+      given({});
+
+      const result = await sync([sent, { ...sent, externalId: 'A-2' }]);
+
+      expect(result.results).toEqual([
+        { externalId: 'A-1', result: 'created' },
+        { externalId: 'A-2', result: 'skipped', reason: 'name_taken' },
+      ]);
+    });
+
+    it('moves an application with one audit row naming the old and new owner', async () => {
+      given({
+        existing: [row({ description: 'Checkout' })],
+        teams: [{ id: 'team-2', externalId: '5555', name: 'payments' }],
+      });
+
+      const result = await sync([{ ...sent, teamExternalId: '5555' }]);
+
+      expect(result.results).toEqual([{ externalId: 'A-1', result: 'updated' }]);
+      expect(mockRepositories.applicationsRepository.updateById).toHaveBeenCalledExactlyOnceWith('app-1', {
+        teamId: 'team-2',
+      });
+      expect(mockRepositories.logsRepository.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          action: 'edit',
+          oldData: expect.objectContaining({ teamId: 'team-1', teamName: 'storefront' }),
+          newData: expect.objectContaining({ teamId: 'team-2', teamName: 'payments' }),
+        }),
+      );
+      expect(mockRepositories.applicationsRepository.createMany).not.toHaveBeenCalled();
     });
   });
 });

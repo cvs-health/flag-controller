@@ -7,6 +7,8 @@ function routeWhitelisted(route?: string) {
     path === '/flagd' ||
     path === '/healthz' ||
     path === '/api/config' ||
+    // Authenticated with SYNC_BEARER_TOKEN instead of a session.
+    path === '/sync/applications' ||
     path === '/documentation' ||
     path.startsWith('/documentation/') ||
     path.startsWith('/api/auth/')

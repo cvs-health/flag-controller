@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { problemSchema } from '../../schemas/responses.js';
 import {
   type AppError,
+  ApplicationsModeLocalError,
   ConflictError,
   ForbiddenError,
   IdentityManagedError,
@@ -32,6 +33,7 @@ const ERROR_FOR_CODE = {
   [ErrorCode.IdentityManaged]: () => new IdentityManagedError({ message: 'x' }),
   [ErrorCode.NotFound]: () => new NotFoundError({ message: 'x' }),
   [ErrorCode.Conflict]: () => new ConflictError({ message: 'x' }),
+  [ErrorCode.ApplicationsModeLocal]: () => new ApplicationsModeLocalError({ message: 'x' }),
   [ErrorCode.PayloadTooLarge]: () => new PayloadTooLargeError({ message: 'x' }),
   [ErrorCode.Unprocessable]: () => new UnprocessableError({ message: 'x' }),
   [ErrorCode.Internal]: () => new InternalError({ message: 'x' }),

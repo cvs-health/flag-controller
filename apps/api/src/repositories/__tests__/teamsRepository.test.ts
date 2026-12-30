@@ -8,6 +8,7 @@ import createTeamsRepository from 'repositories/teamsRepository.js';
 import mockDb from 'test/mockDb.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
 import { teamMembers, teams } from 'db/schema/auth.js';
+import { scimGroups } from 'db/schema/scim.js';
 import { NotFoundError } from '../../errors/AppError.js';
 
 describe('teamsRepository', () => {
@@ -35,6 +36,22 @@ describe('teamsRepository', () => {
       const result = await teamsRepository.getAccessScope('user-1');
 
       expect(result).toEqual({ teamIds: [] });
+    });
+  });
+
+  describe('listWithScimGroupByExternalIds', () => {
+    it('keeps only live teams whose SCIM Group still exists', async () => {
+      const [db, methods] = mockDb();
+      const teamsRepository = createTeamsRepository(db);
+      methods.where.mockResolvedValue([{ id: 'team-1', externalId: '4182' }]);
+
+      const result = await teamsRepository.listWithScimGroupByExternalIds(['4182']);
+
+      expect(result).toEqual([{ id: 'team-1', externalId: '4182' }]);
+      expect(methods.innerJoin).toHaveBeenCalledExactlyOnceWith(scimGroups, eq(scimGroups.id, teams.scimGroupId));
+      expect(methods.where).toHaveBeenCalledExactlyOnceWith(
+        and(inArray(teams.externalId, ['4182']), isNull(teams.deletedAt)),
+      );
     });
   });
 
