@@ -5,6 +5,7 @@ import { SubjectType } from 'shared-types';
 import { describe, expect, it } from 'vitest';
 
 import compareAuditEntryData from '../compareAuditEntryData';
+import valueToString from '../valueToString';
 
 describe('compareAuditEntryData', () => {
   it('should compare feature flag data', () => {
@@ -76,6 +77,28 @@ describe('compareAuditEntryData', () => {
     expect(result).toEqual({
       add: [],
       change: [{ property: 'description', oldValue: 'old', newValue: 'new' }],
+      remove: [],
+    });
+  });
+
+  it('should compare an application by its team and description only, naming the team where the row has it', () => {
+    const oldData = { name: 'checkout', teamId: 'team-1', description: null, updatedAt: '2026-01-01' };
+    const newData = {
+      name: 'checkout',
+      teamId: 'team-2',
+      teamName: 'payments',
+      description: 'Checkout',
+      updatedAt: '2026-01-02',
+    };
+
+    const result = compareAuditEntryData(SubjectType.Application, oldData, newData);
+
+    expect(result).toEqual({
+      add: [],
+      change: [
+        { property: 'teamId', oldValue: 'team-1', newValue: 'payments' },
+        { property: 'description', oldValue: valueToString(null), newValue: 'Checkout' },
+      ],
       remove: [],
     });
   });

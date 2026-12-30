@@ -27,6 +27,7 @@ const propertiesTranslation = {
   serveVariationKey: 'Serve variation',
   serve: 'Serve',
   serveType: 'Serve type',
+  teamId: 'Team',
   values: 'Values',
 };
 

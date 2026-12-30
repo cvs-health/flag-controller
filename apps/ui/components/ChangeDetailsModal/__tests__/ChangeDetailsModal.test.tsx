@@ -41,4 +41,21 @@ describe('ChangeDetailsModal', () => {
 
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('shows a synced application moving to another team, and the sync as its actor', () => {
+    const auditEntry = {
+      ...baseAuditEntry,
+      actor: { email: '', id: 'system:sync:registry' },
+      environment: null,
+      subject: { id: 'application-id', key: 'checkout', type: SubjectType.Application },
+      oldData: { name: 'checkout', teamId: 'team-1', teamName: 'storefront', description: 'Checkout' },
+      newData: { name: 'checkout', teamId: 'team-2', teamName: 'payments', description: 'Checkout' },
+    };
+
+    render(<ChangeDetailsModal auditEntry={auditEntry} open onClose={vi.fn()} />);
+
+    expect(screen.getByText('system:sync:registry')).toBeInTheDocument();
+    expect(screen.getByText(/^Team from/)).toHaveTextContent('Team from "storefront" to "payments"');
+    expect(screen.queryByText(/^Description from/)).not.toBeInTheDocument();
+  });
 });

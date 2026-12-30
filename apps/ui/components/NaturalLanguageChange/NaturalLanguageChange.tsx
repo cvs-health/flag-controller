@@ -120,6 +120,21 @@ export function NaturalLanguageChange({ subjectType, actionType, change }: Natur
           </p>
         );
       }
+      case SubjectType.Application: {
+        const applicationChange = change as ChangeDataTypes['application'];
+
+        return (
+          <>
+            <p>
+              <span className={styles.bold}>{`${adjectiveBasedOnAction()} ${preface}`}</span>{' '}
+              {`with name of "${applicationChange.name}".`}
+            </p>
+            {applicationChange.description ? (
+              <p>{`The ${subject} has a description of: "${applicationChange.description}".`}</p>
+            ) : null}
+          </>
+        );
+      }
       case SubjectType.User: {
         const userChange = change as ChangeDataTypes['user'];
 

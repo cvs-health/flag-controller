@@ -3,6 +3,7 @@
 
 import type {
   ActionType,
+  ApplicationsTableColumns,
   AuditEntry,
   ContextRuleCondition,
   EnvironmentKey,
@@ -38,6 +39,7 @@ type Rule = Omit<RulesJoined, 'conditions'> & {
 };
 
 export interface ChangeDataTypes {
+  application: ApplicationsTableColumns & { teamName?: string };
   entry: AuditEntry['oldData'];
   flag: FeatureFlagsTableColumns;
   flagEnvironment: FeatureFlagEnvironmentsJoined;

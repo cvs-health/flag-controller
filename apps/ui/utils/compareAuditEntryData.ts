@@ -56,6 +56,26 @@ function compareAuditEntryData(subjectType: SubjectType, oldData: Data, newData:
       };
     }
 
+    // A sync or an edit moving the application to another team, or setting its description.
+    if (subjectType === SubjectType.Application) {
+      const oldApplication = oldData as ChangeDataTypes['application'];
+      const newApplication = newData as ChangeDataTypes['application'];
+      // Older audit rows have no teamName, so they show the team's id.
+      const shown = (application: ChangeDataTypes['application'], property: 'teamId' | 'description') =>
+        valueToString(property === 'teamId' ? (application.teamName ?? application.teamId) : application[property]);
+
+      return {
+        ...baseChanges,
+        [DiffType.Change]: (['teamId', 'description'] as const)
+          .filter((property) => oldApplication[property] !== newApplication[property])
+          .map((property) => ({
+            property,
+            oldValue: shown(oldApplication, property),
+            newValue: shown(newApplication, property),
+          })),
+      };
+    }
+
     if (subjectType === SubjectType.User) {
       const { active: oldActive } = oldData as ChangeDataTypes['user'];
       const { active: newActive } = newData as ChangeDataTypes['user'];

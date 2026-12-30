@@ -38,6 +38,31 @@ describe('NaturalLanguageChange', () => {
     expect(screen.getByText(`with name of "${change.name}".`)).toBeInTheDocument();
   });
 
+  it(`renders ${SubjectType.Application} change`, () => {
+    const change = { name: 'checkout', description: 'Checkout' };
+
+    render(
+      <NaturalLanguageChange actionType={ActionType.Create} subjectType={SubjectType.Application} change={change} />,
+    );
+
+    expect(screen.getByText('New application created')).toBeInTheDocument();
+    expect(screen.getByText(`with name of "${change.name}".`)).toBeInTheDocument();
+    expect(screen.getByText(`The application has a description of: "${change.description}".`)).toBeInTheDocument();
+  });
+
+  it(`renders ${SubjectType.Application} change without a description`, () => {
+    render(
+      <NaturalLanguageChange
+        actionType={ActionType.Create}
+        subjectType={SubjectType.Application}
+        change={{ name: 'checkout', description: null }}
+      />,
+    );
+
+    expect(screen.getByText('with name of "checkout".')).toBeInTheDocument();
+    expect(screen.queryByText(/has a description/)).not.toBeInTheDocument();
+  });
+
   it(`renders ${SubjectType.User} change`, () => {
     const change = { email: 'ada@example.com' };
 
