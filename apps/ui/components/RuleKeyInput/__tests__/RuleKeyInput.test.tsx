@@ -38,6 +38,10 @@ describe('RuleKeyInput', () => {
 
     fireEvent.change(input, { target: { value: 'rule-key-1' } });
 
+    expect(screen.queryByText('Rule keys must be unique.')).not.toBeInTheDocument();
+
+    fireEvent.blur(input);
+
     expect(screen.getByText('Rule keys must be unique.')).toBeInTheDocument();
   });
 

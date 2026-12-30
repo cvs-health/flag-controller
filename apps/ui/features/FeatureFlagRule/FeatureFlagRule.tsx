@@ -169,12 +169,17 @@ export function FeatureFlagRule({
   }
 
   function handleFieldsetChange(event: ChangeEvent<HTMLFieldSetElement>) {
-    const fieldsetInvalid = event.currentTarget.matches(':invalid');
-
-    setFormInvalid(fieldsetInvalid);
+    // Errors are only shown on blur or submit, so a change can clear the error but never show it
+    if (!event.currentTarget.matches(':invalid')) {
+      setFormInvalid(false);
+    }
   }
 
   function handleBlur(event: FocusEvent<HTMLFieldSetElement>) {
+    if (event.target.matches(':invalid')) {
+      setFormInvalid(true);
+    }
+
     if (event.currentTarget.form) {
       const formData = new FormData(event.currentTarget.form);
       const rule = parseFeatureFlagRule(formData, assignedKey, orderPosition);

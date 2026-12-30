@@ -21,7 +21,6 @@ export function RuleKeyInput({ newRule, defaultValue, ruleId }: RuleKeyProps) {
   }
   const inputValidation = useInputValidation({
     schema: z.string().min(1, 'Rule key is required.'),
-    onChange: duplicateKeyCheck,
     onBlur: duplicateKeyCheck,
   });
 
