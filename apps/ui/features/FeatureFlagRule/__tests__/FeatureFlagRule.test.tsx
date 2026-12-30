@@ -4,12 +4,32 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Clause, Operator, RuleConditionValueType, RuleConditionType, EnvironmentKey } from 'shared-types';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeatureFlagRule } from '../FeatureFlagRule';
 import TestProviders from '../../../test/TestProviders';
 
+// happy-dom does not support the :invalid selector
+function mockInvalidSelector() {
+  const matches = Element.prototype.matches;
+
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+    if (selector !== ':invalid') {
+      return matches.call(this, selector);
+    }
+
+    const controls =
+      this instanceof HTMLFieldSetElement ? Array.from(this.querySelectorAll('input, select, textarea')) : [this];
+
+    return controls.some((control) => (control as HTMLInputElement).validity?.valid === false);
+  });
+}
+
 describe('FeatureFlagRule', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   const environment = {
     key: EnvironmentKey.Development,
     id: 'environment-id',
@@ -195,5 +215,96 @@ describe('FeatureFlagRule', () => {
 
     expect(screen.getByText('Rule incomplete.')).toBeInTheDocument();
     expect(screen.getByText('Please edit and complete the rule.')).toBeInTheDocument();
+  });
+
+  it('should not show the error banner while typing a rule key', async () => {
+    mockInvalidSelector();
+
+    render(
+      <TestProviders>
+        <form>
+          <FeatureFlagRule
+            assignedKey=""
+            copyToEnvironment={environment}
+            defaultConditions={[]}
+            id="rule-1"
+            newRule
+            onRemoveRule={vi.fn()}
+            onCopyRule={vi.fn()}
+            orderPosition={0}
+            serveVariationId="variation-1"
+            serveFractional={null}
+            variations={[]}
+            segments={[]}
+          />
+        </form>
+      </TestProviders>,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Rule key' });
+
+    await userEvent.type(input, 'one-');
+
+    expect(input).toHaveValue('one-');
+    expect(screen.queryByText('Rule incomplete.')).not.toBeInTheDocument();
+
+    // Leaving the field with an invalid key shows the banner
+    await userEvent.tab();
+
+    expect(screen.getByText('Rule incomplete.')).toBeInTheDocument();
+
+    // The banner is removed as soon as the key is valid, and stays away on the next dash
+    await userEvent.type(input, '1');
+
+    expect(screen.queryByText('Rule incomplete.')).not.toBeInTheDocument();
+
+    await userEvent.type(input, '-');
+
+    expect(screen.queryByText('Rule incomplete.')).not.toBeInTheDocument();
+  });
+
+  it('should show the error banner when leaving an invalid condition attribute', async () => {
+    mockInvalidSelector();
+
+    render(
+      <TestProviders>
+        <form>
+          <FeatureFlagRule
+            assignedKey="rule-key"
+            copyToEnvironment={environment}
+            defaultConditions={[
+              {
+                id: 'condition-1',
+                attribute: 'address',
+                clause: Clause.If,
+                context: 'user',
+                operator: Operator.In,
+                type: RuleConditionType.Context,
+                values: 'US',
+                valuesType: RuleConditionValueType.String,
+              },
+            ]}
+            id="rule-1"
+            onRemoveRule={vi.fn()}
+            onCopyRule={vi.fn()}
+            orderPosition={0}
+            serveVariationId="variation-1"
+            serveFractional={null}
+            variations={[]}
+            segments={[]}
+          />
+        </form>
+      </TestProviders>,
+    );
+
+    const input = screen.getByDisplayValue('address');
+
+    await userEvent.type(input, '.');
+
+    expect(screen.queryByText('Rule incomplete.')).not.toBeInTheDocument();
+
+    await userEvent.tab();
+
+    expect(screen.getByText('Rule incomplete.')).toBeInTheDocument();
   });
 });
