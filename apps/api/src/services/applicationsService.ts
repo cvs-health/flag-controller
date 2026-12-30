@@ -2,17 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { listById } from 'shared-utils';
-import { ActionType, EnvironmentKey, FieldErrorCode, SubjectType } from 'shared-types';
+import { ActionType, EnvironmentKey, SubjectType } from 'shared-types';
 
 import type { ServiceDependencies, ServiceListParams } from '../types/services.js';
 import type { With } from '../types/common.js';
-import type { applications } from 'db/schema/applications.js';
-import { ConflictError, NotFoundError } from '../errors/AppError.js';
+import type { ApplicationInsert, ApplicationSelect } from 'repositories/applicationsRepository.js';
+import type { Repositories } from 'utils/createRepositories.js';
+import { NotFoundError } from '../errors/AppError.js';
 import { PAGINATION_NO_LIMIT } from '../constants/pagination.js';
 import { assertLocallyManaged } from '../utils/identityModes.js';
 
-export type ApplicationSelect = typeof applications.$inferSelect;
-export type ApplicationInsert = Omit<typeof applications.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>;
 export type ApplicationsService = ReturnType<typeof createApplicationsService>;
 
 interface ListApplicationsWith extends With {
@@ -23,6 +22,59 @@ interface ListApplicationFilters {
   teamIds?: string[];
 }
 
+/** Creates applications with a development and a production environment each, and audits them. */
+async function createWithEnvironments(repos: Repositories, payloads: ApplicationInsert[], actorId: string) {
+  const created = await repos.applicationsRepository.createMany(payloads);
+
+  await repos.environmentsRepository.createMany(
+    created.flatMap((application) => [
+      { applicationId: application.id, key: EnvironmentKey.Development },
+      { applicationId: application.id, key: EnvironmentKey.Production },
+    ]),
+  );
+  await repos.logsRepository.createMany(
+    created.map((application) => ({
+      action: ActionType.Create,
+      actorId,
+      applicationId: application.id,
+      newData: application,
+      oldData: null,
+      subjectId: application.id,
+      subjectKey: application.name,
+      subjectType: SubjectType.Application,
+    })),
+  );
+
+  return created;
+}
+
+async function updateWithAudit(
+  repos: Repositories,
+  previous: Record<string, unknown> | null,
+  id: string,
+  payload: Partial<ApplicationInsert>,
+  actorId: string,
+) {
+  const application = await repos.applicationsRepository.updateById(id, payload);
+
+  if (!application) {
+    throw new NotFoundError({ message: 'Application not found', detail: 'Application not found.', context: { id } });
+  }
+
+  await repos.logsRepository.create({
+    action: ActionType.Edit,
+    actorId,
+    applicationId: application.id,
+    newData: application,
+    oldData: previous,
+    subjectId: application.id,
+    subjectKey: application.name,
+    subjectType: SubjectType.Application,
+  });
+
+  return application;
+}
+
 function createApplicationsService({
   repositories,
   withTransaction,
@@ -31,7 +83,7 @@ function createApplicationsService({
 }: ServiceDependencies<'applicationsService'>) {
   return {
     listApplications: async (
-      params: ServiceListParams<typeof applications.$inferSelect, ListApplicationFilters, ListApplicationsWith>,
+      params: ServiceListParams<ApplicationSelect, ListApplicationFilters, ListApplicationsWith>,
     ) => {
       const [applicationsResult, countResult] = await Promise.all([
         repositories.applicationsRepository.list({
@@ -87,46 +139,14 @@ function createApplicationsService({
         data: applicationsResult,
       };
     },
-    createApplication: async (payload: ApplicationInsert, actorId: string) => {
+    createApplication: async (payload: Pick<ApplicationInsert, 'name' | 'description' | 'teamId'>, actorId: string) => {
       await services.authorizationService.assertCanWrite(actorId, 'team', payload.teamId);
       assertLocallyManaged(identityModes, 'applications');
 
-      const existing = await repositories.applicationsRepository.findByName(payload.name);
+      // A taken name fails the insert's unique constraint, which createMany maps to a 409.
+      const [application] = await withTransaction((repos) => createWithEnvironments(repos, [payload], actorId));
 
-      if (existing) {
-        throw new ConflictError({
-          message: 'Application with this name already exists',
-          detail: 'An application with this name already exists.',
-          errors: [{ field: 'name', code: FieldErrorCode.Duplicate }],
-          context: { name: payload.name },
-        });
-      }
-
-      return withTransaction(async (repos) => {
-        const application = await repos.applicationsRepository.create(payload);
-        await repos.environmentsRepository.createMany([
-          {
-            applicationId: application.id,
-            key: EnvironmentKey.Development,
-          },
-          {
-            applicationId: application.id,
-            key: EnvironmentKey.Production,
-          },
-        ]);
-        await repos.logsRepository.create({
-          action: ActionType.Create,
-          actorId,
-          applicationId: application.id,
-          newData: application,
-          oldData: null,
-          subjectId: application.id,
-          subjectKey: application.name,
-          subjectType: SubjectType.Application,
-        });
-
-        return application;
-      });
+      return application;
     },
 
     findById: async (id: string) => {
@@ -155,30 +175,7 @@ function createApplicationsService({
 
       const existingApplication = await repositories.applicationsRepository.findById(id);
 
-      return withTransaction(async (repos) => {
-        const application = await repos.applicationsRepository.updateById(id, payload);
-
-        if (!application) {
-          throw new NotFoundError({
-            message: 'Application not found',
-            detail: 'Application not found.',
-            context: { id },
-          });
-        }
-
-        await repos.logsRepository.create({
-          action: ActionType.Edit,
-          actorId,
-          applicationId: application.id,
-          newData: application,
-          oldData: existingApplication,
-          subjectId: application.id,
-          subjectKey: application.name,
-          subjectType: SubjectType.Application,
-        });
-
-        return application;
-      });
+      return withTransaction((repos) => updateWithAudit(repos, existingApplication, id, payload, actorId));
     },
 
     deleteApplication: async (applicationId: string, actorId: string) => {

@@ -82,7 +82,18 @@ function createEnvironmentsRepository(db: NodePgDatabase) {
     },
 
     createMany: async (payloads: EnvironmentInsert[]) => {
-      return await Promise.all(payloads.map((payload) => repository.create(payload)));
+      if (!payloads.length) {
+        return [];
+      }
+
+      try {
+        return await db.insert(environments).values(payloads).returning();
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw environmentKeyConflict({ applicationIds: payloads.map((payload) => payload.applicationId) }, error);
+        }
+        throw error;
+      }
     },
 
     findById: async (id: string) => {

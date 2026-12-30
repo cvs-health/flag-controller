@@ -37,25 +37,29 @@ describe('createApplicationsService', () => {
   });
 
   describe('create', () => {
-    it('should create when name is available', async () => {
-      vi.mocked(mockRepositories.applicationsRepository.findByName).mockResolvedValue(null);
-      vi.mocked(mockRepositories.applicationsRepository.create).mockResolvedValue(mockApplication);
+    it('creates the application with both environments and audits it', async () => {
+      vi.mocked(mockRepositories.applicationsRepository.createMany).mockResolvedValue([mockApplication]);
 
       const input = { name: 'test-app', description: 'A test application', teamId: 'team-1' };
       const result = await service.createApplication(input, user.id);
 
       expect(result).toEqual(mockApplication);
-      expect(mockRepositories.applicationsRepository.findByName).toHaveBeenCalledWith('test-app');
-      expect(mockRepositories.applicationsRepository.create).toHaveBeenCalledWith(input);
+      expect(mockRepositories.applicationsRepository.createMany).toHaveBeenCalledExactlyOnceWith([input]);
+      expect(mockRepositories.environmentsRepository.createMany).toHaveBeenCalledExactlyOnceWith([
+        { applicationId: 'app-1', key: EnvironmentKey.Development },
+        { applicationId: 'app-1', key: EnvironmentKey.Production },
+      ]);
+      expect(mockRepositories.logsRepository.createMany).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({ actorId: user.id, newData: mockApplication, oldData: null, subjectId: 'app-1' }),
+      ]);
     });
 
-    it('should throw ConflictError when name already exists', async () => {
-      vi.mocked(mockRepositories.applicationsRepository.findByName).mockResolvedValue(mockApplication);
+    it('passes on the conflict for a taken name', async () => {
+      const conflict = new ConflictError({ message: 'Application with this name already exists' });
+      vi.mocked(mockRepositories.applicationsRepository.createMany).mockRejectedValue(conflict);
 
-      await expect(service.createApplication({ name: 'test-app', teamId: 'team-1' }, user.id)).rejects.toThrow(
-        ConflictError,
-      );
-      expect(mockRepositories.applicationsRepository.create).not.toHaveBeenCalled();
+      await expect(service.createApplication({ name: 'test-app', teamId: 'team-1' }, user.id)).rejects.toBe(conflict);
+      expect(mockRepositories.environmentsRepository.createMany).not.toHaveBeenCalled();
     });
   });
 
@@ -285,7 +289,7 @@ describe('createApplicationsService', () => {
           ForbiddenError,
         );
         expect(mockAssertCanWrite).toHaveBeenCalledWith('user-1', 'team', 'team-1');
-        expect(mockRepositories.applicationsRepository.create).not.toHaveBeenCalled();
+        expect(mockRepositories.applicationsRepository.createMany).not.toHaveBeenCalled();
       });
     });
 
@@ -317,7 +321,7 @@ describe('createApplicationsService', () => {
       [
         'createApplication',
         () => applications.createApplication(input, user.id),
-        mockRepositories.applicationsRepository.create,
+        mockRepositories.applicationsRepository.createMany,
       ],
       [
         'updateApplication',

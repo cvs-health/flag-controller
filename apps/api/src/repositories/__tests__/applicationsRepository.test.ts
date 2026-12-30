@@ -10,7 +10,7 @@ import createApplicationsRepository from 'repositories/applicationsRepository.js
 import mockDb, { type MockMethods } from 'test/mockDb.js';
 import type { ApplicationsRepository } from '../applicationsRepository.js';
 import { PAGINATION_NO_LIMIT } from '../../constants/pagination.js';
-import { ConflictError, InternalError, NotFoundError } from '../../errors/AppError.js';
+import { ConflictError, NotFoundError } from '../../errors/AppError.js';
 
 const mockApplication = {
   id: 'app-1',
@@ -209,21 +209,22 @@ describe('applicationsRepository', () => {
     });
   });
 
-  describe('create', () => {
+  describe('createMany', () => {
     const payload = { name: 'name', teamId: 'team-1' };
 
-    it('handles a successful create', async () => {
+    it('inserts every payload in one statement', async () => {
       const application = { id: 'application-id' };
 
       methods.returning.mockResolvedValueOnce([application]);
-      const result = await applicationsRepository.create(payload);
+      const result = await applicationsRepository.createMany([payload]);
 
-      expect(methods.values).toHaveBeenCalledExactlyOnceWith(payload);
-      expect(result).toEqual(application);
+      expect(methods.values).toHaveBeenCalledExactlyOnceWith([payload]);
+      expect(result).toEqual([application]);
     });
 
-    it('handles a failed create', async () => {
-      await expect(applicationsRepository.create(payload)).rejects.toThrow(InternalError);
+    it('skips the insert when there is nothing to create', async () => {
+      expect(await applicationsRepository.createMany([])).toEqual([]);
+      expect(methods.insert).not.toHaveBeenCalled();
     });
 
     it('maps a unique violation to a 409 naming the field', async () => {
@@ -231,7 +232,7 @@ describe('applicationsRepository', () => {
       uniqueError.code = '23505';
       methods.returning.mockRejectedValueOnce(uniqueError);
 
-      const error = await applicationsRepository.create(payload).catch((e: unknown) => e);
+      const error = await applicationsRepository.createMany([payload]).catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(ConflictError);
       expect(error).toMatchObject({

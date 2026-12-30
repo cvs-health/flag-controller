@@ -11,7 +11,7 @@ import withPagination from 'utils/withPagination.js';
 import type { IncludeFilters } from '../types/common.js';
 import type { RepositoryListParams } from '../types/repositories.js';
 import { isUniqueViolation } from '../utils/pgErrors.js';
-import { ConflictError, InternalError, NotFoundError } from '../errors/AppError.js';
+import { ConflictError, NotFoundError } from '../errors/AppError.js';
 
 export type ApplicationSelect = typeof applications.$inferSelect;
 export type ApplicationInsert = Omit<typeof applications.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>;
@@ -70,22 +70,20 @@ function createApplicationsRepository(db: NodePgDatabase) {
 
       return result.count;
     },
-    create: async (payload: ApplicationInsert) => {
+    createMany: async (payloads: ApplicationInsert[]) => {
+      if (!payloads.length) {
+        return [];
+      }
+
       try {
-        const [application] = await db.insert(applications).values(payload).returning();
-
-        if (!application) {
-          throw new InternalError({ message: 'Insert returned no application row' });
-        }
-
-        return application;
+        return await db.insert(applications).values(payloads).returning();
       } catch (error) {
         if (isUniqueViolation(error)) {
           throw new ConflictError({
             message: 'Application with this name already exists',
             detail: 'An application with this name already exists.',
             errors: [{ field: 'name', code: FieldErrorCode.Duplicate }],
-            context: { name: payload.name },
+            context: { names: payloads.map((payload) => payload.name) },
             cause: error,
           });
         }
@@ -163,12 +161,7 @@ function createApplicationsRepository(db: NodePgDatabase) {
     },
 
     getByName: async (name: string) => {
-      const [application] = await db
-        .select(APPLICATION_TABLE_COLUMNS_JOINED)
-        .from(applications)
-        .leftJoin(teams, eq(applications.teamId, teams.id))
-        .where(eq(applications.name, name))
-        .limit(1);
+      const application = await repository.findByName(name);
 
       if (!application) {
         throw new NotFoundError({

@@ -85,13 +85,13 @@ describe('environmentsRepository', () => {
   });
 
   describe('createMany', () => {
-    it('creates each payload and returns the inserted rows', async () => {
+    it('inserts every payload in one statement and returns the inserted rows', async () => {
       const productionEnvironment = {
         ...baseEnvironment,
         id: '2',
         key: EnvironmentKey.Production,
       };
-      methods.returning.mockResolvedValueOnce([baseEnvironment]).mockResolvedValueOnce([productionEnvironment]);
+      methods.returning.mockResolvedValueOnce([baseEnvironment, productionEnvironment]);
 
       const payloads = [
         { applicationId: 'app-1', key: EnvironmentKey.Development },
@@ -101,8 +101,19 @@ describe('environmentsRepository', () => {
       const result = await repository.createMany(payloads);
 
       expect(result).toEqual([baseEnvironment, productionEnvironment]);
-      expect(methods.values).toHaveBeenNthCalledWith(1, payloads[0]);
-      expect(methods.values).toHaveBeenNthCalledWith(2, payloads[1]);
+      expect(methods.values).toHaveBeenCalledExactlyOnceWith(payloads);
+    });
+
+    it('maps a unique violation to a 409 naming the key', async () => {
+      const uniqueError = Object.assign(new Error('unique violation'), { code: '23505' });
+      methods.returning.mockRejectedValueOnce(uniqueError);
+
+      const error = await repository
+        .createMany([{ applicationId: 'app-1', key: EnvironmentKey.Development }])
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ConflictError);
+      expect(error).toMatchObject({ errors: [{ field: 'key', code: 'DUPLICATE' }] });
     });
 
     it('returns empty when no payloads are provided', async () => {
