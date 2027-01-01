@@ -6,7 +6,7 @@
 import { z } from 'zod';
 
 import patchFeatureFlag from '../api/requests/patchFeatureFlag';
-import { updateFeatureFlagDetailsSchema, type UpdateFeatureFlagDetailsForm } from '../schemas/updateDetails';
+import { updateFeatureFlagDetailsSchema, type UpdateFeatureFlagDetailsForm } from '../schemas/updateFeatureFlagDetails';
 import { type ActionState, ActionStatus } from '../typings/common';
 import { actionErrorsFrom } from '../utils/actionErrorsFrom';
 

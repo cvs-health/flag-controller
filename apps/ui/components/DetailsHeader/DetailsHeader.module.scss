@@ -21,7 +21,15 @@
   @extend .cds--type-fluid-heading-06;
 }
 
-.divided {
-  padding-right: layout.$spacing-07;
-  border-right: 1px solid colors.$gray-20;
+.description {
+  min-width: 0;
+}
+
+.details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  > :not(:last-child) {
+    padding-right: layout.$spacing-07;
+    border-right: 1px solid colors.$gray-20;
+  }
 }

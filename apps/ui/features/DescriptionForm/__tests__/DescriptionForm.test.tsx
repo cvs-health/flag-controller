@@ -5,15 +5,24 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { patchSegmentUrl } from '../../../api/requests/patchSegment';
 import resolvePromiseWithData from '../../../test/resolvePromiseWithData';
-import { SegmentDescription } from '../SegmentDescription';
+import updateSegmentDetails from '../../../actions/updateSegmentDetails';
+import { DescriptionForm } from '../DescriptionForm';
+import { patchSegmentUrl } from '../../../api/requests/patchSegment';
 
-describe('SegmentDescription', () => {
+describe('DescriptionForm', () => {
   it('should handle the editing of a description', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(resolvePromiseWithData({}));
 
-    render(<SegmentDescription description="description" segmentId="segment-id" readOnly={false} />);
+    render(
+      <DescriptionForm
+        defaultDescription="description"
+        identityField={{ segmentId: 'segment-id' }}
+        readOnly={false}
+        subjectLabel="Segment"
+        action={updateSegmentDetails}
+      />,
+    );
     const data = {
       segmentId: 'segment-id',
     };
@@ -45,7 +54,15 @@ describe('SegmentDescription', () => {
       throw new Error('Failed to save changes');
     });
 
-    render(<SegmentDescription description="description" segmentId="segment-id" readOnly={false} />);
+    render(
+      <DescriptionForm
+        defaultDescription="description"
+        identityField={{ segmentId: 'segment-id' }}
+        readOnly={false}
+        subjectLabel="Segment"
+        action={updateSegmentDetails}
+      />,
+    );
 
     await userEvent.click(screen.getByLabelText('Edit description'));
 

@@ -4,8 +4,9 @@
 import { FeatureFlagType } from 'shared-types';
 import { z } from 'zod';
 
-import { lowercaseKebabCasePattern } from '../constants/common';
 import validObject from '../utils/validObject';
+import { descriptionFieldSchema } from './common';
+import { lowercaseKebabCasePattern } from '../constants/common';
 
 const variationKeySchema = z
   .string()
@@ -17,7 +18,7 @@ export const objectVariationValueSchema = variationValueSchema.refine(validObjec
 export const createFeatureFlagFieldsSchema = z.object({
   applicationId: z.string().min(1, 'Application is required.'),
   defaultVariationKey: z.string().min(1, 'Default variation is required.'),
-  description: z.string().min(1, 'Description is required.'),
+  description: descriptionFieldSchema,
   key: z
     .string()
     .min(1, 'Flag key is required.')
