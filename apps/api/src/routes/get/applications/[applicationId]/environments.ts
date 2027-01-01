@@ -36,7 +36,7 @@ async function getApplicationEnvironments(fastify: FastifyInstance) {
   }>('/applications/:applicationId/environments', { schema }, async (request, reply) => {
     const result = await fastify.services.environmentsService.listEnvironments({
       filters: {
-        applicationId: request.params.applicationId,
+        applicationIds: [request.params.applicationId],
       },
       pagination: {
         page: 1,

@@ -6,6 +6,11 @@ export enum ColumnSortingDirection {
   DESC = 'desc',
 }
 
+export enum RuleType {
+  FeatureFlag = 'featureFlag',
+  Segment = 'segment',
+}
+
 export interface Sort<F> {
   direction: ColumnSortingDirection;
   field: keyof F;

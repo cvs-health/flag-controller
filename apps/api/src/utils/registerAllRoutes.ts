@@ -50,6 +50,7 @@ import postApiAuth from '../routes/post/application/[applicationId]/api/auth.js'
 import postApplicationEnvironment from '../routes/post/applications/[applicationId]/environment.js';
 import postApplicationFeatureFlag from '../routes/post/applications/[applicationId]/feature-flag.js';
 import postApplications from '../routes/post/applications.js';
+import postCopyFeatureFlag from '../routes/post/feature-flags/[featureFlagId]/copy.js';
 import postCopyRule from '../routes/post/rules/[ruleId]/copy.js';
 import postRules from '../routes/post/rules.js';
 import postSegments from '../routes/post/segments.js';
@@ -105,6 +106,7 @@ function registerAllRoutes(fastify: FastifyInstance) {
   fastify.register(postApplications);
   fastify.register(postApplicationEnvironment);
   fastify.register(postApplicationFeatureFlag);
+  fastify.register(postCopyFeatureFlag);
   fastify.register(postRules);
   fastify.register(postSegments);
   fastify.register(postTeamMembers);

@@ -9,12 +9,25 @@ import {
   type ResolvedSegmentRuleCondition,
   type SegmentRuleCondition,
   type TimeRuleCondition,
+  type RulesTableColumns,
   FieldErrorCode,
   PROBLEM_STATUSES,
   RuleConditionType,
 } from 'shared-types';
 
 type Condition = ContextRuleCondition | TimeRuleCondition | SegmentRuleCondition;
+type RuleParentIds = Pick<RulesTableColumns, 'flagId' | 'segmentId'>;
+
+type FeatureFlagRule<T extends RuleParentIds> = T & { flagId: NonNullable<T['flagId']>; segmentId: null };
+type SegmentRule<T extends RuleParentIds> = T & { segmentId: NonNullable<T['segmentId']>; flagId: null };
+
+export function isFeatureFlagRule<T extends RuleParentIds>(rule: T): rule is FeatureFlagRule<T> {
+  return rule.flagId !== null && rule.segmentId === null;
+}
+
+export function isSegmentRule<T extends RuleParentIds>(rule: T): rule is SegmentRule<T> {
+  return rule.segmentId !== null && rule.flagId === null;
+}
 
 export function isResolvedSegmentRuleCondition(
   condition: ContextRuleCondition | TimeRuleCondition | ResolvedSegmentRuleCondition,

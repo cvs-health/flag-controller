@@ -15,15 +15,15 @@ import {
   TileBelowTheFoldContent,
 } from '@carbon/react';
 import {
-  type FlagVariationsTableColumns,
-  type FractionalsTableColumns,
+  Clause,
   FractionalType,
   Operator,
+  RuleConditionType,
   RuleConditionValueType,
   RuleServeType,
+  type FlagVariationsTableColumns,
+  type RulesJoined,
   type SegmentsTableColumns,
-  RuleConditionType,
-  Clause,
 } from 'shared-types';
 import { type ChangeEvent, type FocusEvent, useMemo, useState } from 'react';
 import { Delete, Edit, Copy } from '@carbon/icons-react';
@@ -62,7 +62,7 @@ interface FeatureFlagRuleProps {
   onRemoveRule: (ruleId: string) => void;
   orderPosition: number;
   segments: SegmentsTableColumns[];
-  serveFractional: FractionalsTableColumns | null;
+  serveFractional: RulesJoined['serveFractional'];
   serveVariationId: string | null;
   variations: FlagVariationsTableColumns[];
 }

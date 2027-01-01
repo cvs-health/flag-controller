@@ -83,9 +83,8 @@ async function postApplicationFeatureFlag(fastify: FastifyInstance) {
     '/applications/:applicationId/feature-flag',
     { schema, validatorCompiler: ({ schema }) => ajv.compile(schema) },
     async (request, reply) => {
-      const actor = { id: request.user.id, email: request.user.email };
       const result = await fastify.services.featureFlagService.createFeatureFlag({
-        actor,
+        actorId: request.user.id,
         applicationId: request.params.applicationId,
         ...request.body,
       });

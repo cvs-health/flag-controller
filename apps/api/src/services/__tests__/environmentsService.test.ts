@@ -146,7 +146,7 @@ describe('environmentsService', () => {
       vi.mocked(mockRepositories.environmentsRepository.count).mockResolvedValue(1);
 
       const result = await service.listEnvironments({
-        filters: { applicationId: 'app-1' },
+        filters: { applicationIds: ['app-1'] },
         pagination: { page: 1, rows: 10 },
         sort: {
           direction: ColumnSortingDirection.ASC,
@@ -165,12 +165,12 @@ describe('environmentsService', () => {
         },
       });
       expect(mockRepositories.environmentsRepository.list).toHaveBeenCalledWith({
-        filters: { applicationId: 'app-1' },
+        filters: { applicationIds: ['app-1'] },
         pagination: { limit: 10, offset: 0 },
         sort: { direction: ColumnSortingDirection.ASC, field: 'createdAt' },
       });
       expect(mockRepositories.environmentsRepository.count).toHaveBeenCalledWith({
-        applicationId: 'app-1',
+        applicationIds: ['app-1'],
       });
     });
 
@@ -179,7 +179,7 @@ describe('environmentsService', () => {
       vi.mocked(mockRepositories.environmentsRepository.count).mockResolvedValue(0);
 
       const result = await service.listEnvironments({
-        filters: { applicationId: 'app-1', search: 'dev' },
+        filters: { applicationIds: ['app-1'], search: 'dev' },
         pagination: { page: 2, rows: 10 },
         sort: { field: 'createdAt', direction: ColumnSortingDirection.ASC },
       });
@@ -195,12 +195,12 @@ describe('environmentsService', () => {
         },
       });
       expect(mockRepositories.environmentsRepository.list).toHaveBeenCalledWith({
-        filters: { applicationId: 'app-1', search: 'dev' },
+        filters: { applicationIds: ['app-1'], search: 'dev' },
         pagination: { limit: 10, offset: 10 },
         sort: { field: 'createdAt', direction: ColumnSortingDirection.ASC },
       });
       expect(mockRepositories.environmentsRepository.count).toHaveBeenCalledWith({
-        applicationId: 'app-1',
+        applicationIds: ['app-1'],
         search: 'dev',
       });
     });

@@ -26,14 +26,16 @@ export type FlagdTargeting =
       | MissingSomeOperation
       | BinaryOperation
       | BinaryOrTernaryRule
-      | MathematicallyAssociativeOperation
       | UnaryOperation
       | VariadicRule
       | ReduceRule
       | StringCompareRule
       | RuleSemVer
       | FractionalRule
-    );
+    )
+  | ResolveRule
+  | TerminalIfRule
+  | TerminalFractionalRule;
 /**
  * The if statement takes 1 or more arguments: a condition ("if"), what to do if its true ("then", optional, defaults to returning true), and what to do if its false ("else", optional, defaults to returning false). Note that the else condition can be used as an else-if statement by adding additional arguments.
  *
@@ -41,38 +43,40 @@ export type FlagdTargeting =
  */
 export type IfOperator = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   )[],
@@ -92,38 +96,40 @@ export type Reference1 = string;
  */
 export type LoseEqualityOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -136,38 +142,40 @@ export type LoseEqualityOperation = [
  */
 export type StrictEqualityOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -180,38 +188,40 @@ export type StrictEqualityOperation = [
  */
 export type LoseInequalityOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -224,38 +234,40 @@ export type LoseInequalityOperation = [
  */
 export type StrictInequalityOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -266,40 +278,48 @@ export type StrictInequalityOperation = [
  */
 export type GreaterThanOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
 ];
 /**
@@ -308,40 +328,48 @@ export type GreaterThanOperation = [
  */
 export type GreaterThanOrEqualToOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
 ];
 /**
@@ -352,40 +380,48 @@ export type GreaterThanOrEqualToOperation = [
  */
 export type ModuloOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
 ];
 /**
@@ -394,40 +430,48 @@ export type ModuloOperation = [
  */
 export type DivisionOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
 ];
 /**
@@ -438,38 +482,40 @@ export type DivisionOperation = [
  */
 export type MapOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -482,42 +528,47 @@ export type MapOperation = [
  */
 export type FilterOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
+  Condition,
 ];
+/**
+ * The test applied to each array element; a rule, reference, or boolean.
+ */
+export type Condition =
+  | (
+      | Reference
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        )
+    )
+  | boolean;
 /**
  * Perform a test on each member of that array, returning true if all pass. Inside the test code, var operations are relative to the array element being tested.
  *
@@ -526,41 +577,25 @@ export type FilterOperation = [
  */
 export type AllOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
+  Condition,
 ];
 /**
  * Perform a test on each member of that array, returning true if none pass. Inside the test code, var operations are relative to the array element being tested.
@@ -570,41 +605,25 @@ export type AllOperation = [
  */
 export type NoneOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
+  Condition,
 ];
 /**
  * Perform a test on each member of that array, returning true if some pass. Inside the test code, var operations are relative to the array element being tested.
@@ -614,41 +633,25 @@ export type NoneOperation = [
  */
 export type SomeOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
+  Condition,
 ];
 /**
  * If the second argument is an array, tests that the first argument is a member of the array.
@@ -658,143 +661,109 @@ export type SomeOperation = [
  */
 export type InOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
+  Haystack,
 ];
+/**
+ * The string or array to search; a string, array, rule, or reference.
+ */
+export type Haystack =
+  | (
+      | Reference
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        )
+    )
+  | string
+  | unknown[];
 /**
  * Get a portion of a string. Give a positive start position to return everything beginning at that index. Give a negative start position to work backwards from the end of the string, then return everything. Give a positive length to express how many characters to return.
  *
  * @minItems 2
  * @maxItems 3
  */
-export type SubstringOperation =
-  | [
-      (
-        | Reference
-        | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
-          )
-        | (null | boolean | number | string | unknown[])
-      ),
-      (
-        | Reference
-        | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
-          )
-        | (null | boolean | number | string | unknown[])
-      ),
-    ]
-  | [
-      (
-        | Reference
-        | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
-          )
-        | (null | boolean | number | string | unknown[])
-      ),
-      (
-        | Reference
-        | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
-          )
-        | (null | boolean | number | string | unknown[])
-      ),
-      (
-        | Reference
-        | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
-          )
-        | (null | boolean | number | string | unknown[])
-      ),
-    ];
+export type SubstringOperation = [Source, Start] | [Source, Start, Length];
+export type Source =
+  | (
+      | Reference
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        )
+    )
+  | string;
+export type Start =
+  | (
+      | Reference
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        )
+    )
+  | number;
+export type Length =
+  | (
+      | Reference
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        )
+    )
+  | number;
 /**
  * @minItems 2
  * @maxItems 3
@@ -802,96 +771,116 @@ export type SubstringOperation =
 export type LessThanBetweenOperationCanBeUsedToTestThatOneValueIsBetweenTwoOthers =
   | [
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
     ]
   | [
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
     ];
 /**
@@ -901,196 +890,157 @@ export type LessThanBetweenOperationCanBeUsedToTestThatOneValueIsBetweenTwoOther
 export type LessThanOrEqualToBetweenOperationCanBeUsedToTestThatOneValueIsBetweenTwoOthers =
   | [
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
     ]
   | [
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
-        | (null | boolean | number | string | unknown[])
+        | null
+        | boolean
+        | number
+        | string
       ),
     ];
-/**
- * Multiplication; associative, will accept and unlimited amount of arguments.
- *
- * @minItems 2
- */
-export type MultiplicationOperation = [
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
-  ...(
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  )[],
-];
 /**
  * Logical negation (“not”). Takes just one argument.
  */
 export type NegationOperation =
   | [
-      | Reference
       | (
-          | VarOperation
-          | MissingOperation
-          | MissingSomeOperation
-          | BinaryOperation
-          | BinaryOrTernaryRule
-          | MathematicallyAssociativeOperation
-          | UnaryOperation
-          | VariadicRule
-          | ReduceRule
-          | StringCompareRule
-          | RuleSemVer
-          | FractionalRule
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
         )
       | (null | boolean | number | string | unknown[]),
     ]
   | (
-      | Reference
       | (
-          | VarOperation
-          | MissingOperation
-          | MissingSomeOperation
-          | BinaryOperation
-          | BinaryOrTernaryRule
-          | MathematicallyAssociativeOperation
-          | UnaryOperation
-          | VariadicRule
-          | ReduceRule
-          | StringCompareRule
-          | RuleSemVer
-          | FractionalRule
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
         )
       | (null | boolean | number | string | unknown[])
     );
@@ -1099,38 +1049,40 @@ export type NegationOperation =
  */
 export type DoubleNegationOperation =
   | [
-      | Reference
       | (
-          | VarOperation
-          | MissingOperation
-          | MissingSomeOperation
-          | BinaryOperation
-          | BinaryOrTernaryRule
-          | MathematicallyAssociativeOperation
-          | UnaryOperation
-          | VariadicRule
-          | ReduceRule
-          | StringCompareRule
-          | RuleSemVer
-          | FractionalRule
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
         )
       | (null | boolean | number | string | unknown[]),
     ]
   | (
-      | Reference
       | (
-          | VarOperation
-          | MissingOperation
-          | MissingSomeOperation
-          | BinaryOperation
-          | BinaryOrTernaryRule
-          | MathematicallyAssociativeOperation
-          | UnaryOperation
-          | VariadicRule
-          | ReduceRule
-          | StringCompareRule
-          | RuleSemVer
-          | FractionalRule
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
         )
       | (null | boolean | number | string | unknown[])
     );
@@ -1141,38 +1093,40 @@ export type DoubleNegationOperation =
  */
 export type OrOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   )[],
@@ -1184,38 +1138,40 @@ export type OrOperation = [
  */
 export type VariadicOp = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   )[],
@@ -1227,83 +1183,174 @@ export type VariadicOp = [
  */
 export type AdditionOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
+  )[],
+];
+/**
+ * Multiplication; associative, will accept and unlimited amount of arguments.
+ *
+ * @minItems 1
+ */
+export type MultiplicationOperation = [
+  (
+    | (
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      )
+    | null
+    | boolean
+    | number
+    | string
+  ),
+  ...(
+    | (
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      )
+    | null
+    | boolean
+    | number
+    | string
   )[],
 ];
 /**
  * @minItems 1
+ * @maxItems 2
  */
-export type SubtractionOperation = [
-  (
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  ),
-  ...(
-    | Reference
-    | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
-      )
-    | (null | boolean | number | string | unknown[])
-  )[],
-];
+export type SubtractionOperation =
+  | [
+      | (
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
+        )
+      | null
+      | boolean
+      | number
+      | string,
+    ]
+  | [
+      (
+        | (
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
+          )
+        | null
+        | boolean
+        | number
+        | string
+      ),
+      (
+        | (
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
+          )
+        | null
+        | boolean
+        | number
+        | string
+      ),
+    ];
 /**
  * Return the maximum from a list of values.
  *
@@ -1311,40 +1358,48 @@ export type SubtractionOperation = [
  */
 export type MaximumOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   )[],
 ];
 /**
@@ -1354,40 +1409,48 @@ export type MaximumOperation = [
  */
 export type MinimumOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
-    | (null | boolean | number | string | unknown[])
+    | null
+    | boolean
+    | number
+    | string
   )[],
 ];
 /**
@@ -1397,38 +1460,40 @@ export type MinimumOperation = [
  */
 export type MergeOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   )[],
@@ -1440,38 +1505,40 @@ export type MergeOperation = [
  */
 export type ConcatenateOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   ...(
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   )[],
@@ -1484,56 +1551,59 @@ export type ConcatenateOperation = [
  */
 export type ReduceOperation = [
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
   (
-    | Reference
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
     | (null | boolean | number | string | unknown[])
   ),
@@ -1548,35 +1618,39 @@ export type StartsWithOperation = [
   (
     | string
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
   ),
   (
     | string
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
   ),
 ];
@@ -1590,35 +1664,39 @@ export type EndsWithOperation = [
   (
     | string
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
   ),
   (
     | string
     | (
-        | VarOperation
-        | MissingOperation
-        | MissingSomeOperation
-        | BinaryOperation
-        | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
-        | UnaryOperation
-        | VariadicRule
-        | ReduceRule
-        | StringCompareRule
-        | RuleSemVer
-        | FractionalRule
+        | Reference
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
       )
   ),
 ];
@@ -1651,7 +1729,6 @@ export type FractionalOp =
       | MissingSomeOperation
       | BinaryOperation
       | BinaryOrTernaryRule
-      | MathematicallyAssociativeOperation
       | UnaryOperation
       | VariadicRule
       | ReduceRule
@@ -1666,7 +1743,6 @@ export type FractionalOp =
         | MissingSomeOperation
         | BinaryOperation
         | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
         | UnaryOperation
         | VariadicRule
         | ReduceRule
@@ -1683,7 +1759,6 @@ export type FractionalOp =
         | MissingSomeOperation
         | BinaryOperation
         | BinaryOrTernaryRule
-        | MathematicallyAssociativeOperation
         | UnaryOperation
         | VariadicRule
         | ReduceRule
@@ -1703,39 +1778,41 @@ export type FractionalOp =
  */
 export type FractionalWeightArg =
   | [
-      | Reference
       | (
-          | VarOperation
-          | MissingOperation
-          | MissingSomeOperation
-          | BinaryOperation
-          | BinaryOrTernaryRule
-          | MathematicallyAssociativeOperation
-          | UnaryOperation
-          | VariadicRule
-          | ReduceRule
-          | StringCompareRule
-          | RuleSemVer
-          | FractionalRule
+          | Reference
+          | (
+              | VarOperation
+              | MissingOperation
+              | MissingSomeOperation
+              | BinaryOperation
+              | BinaryOrTernaryRule
+              | UnaryOperation
+              | VariadicRule
+              | ReduceRule
+              | StringCompareRule
+              | RuleSemVer
+              | FractionalRule
+            )
         )
       | (null | boolean | number | string | unknown[]),
     ]
   | [
       (
-        | Reference
         | (
-            | VarOperation
-            | MissingOperation
-            | MissingSomeOperation
-            | BinaryOperation
-            | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
-            | UnaryOperation
-            | VariadicRule
-            | ReduceRule
-            | StringCompareRule
-            | RuleSemVer
-            | FractionalRule
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
           )
         | (null | boolean | number | string | unknown[])
       ),
@@ -1747,7 +1824,6 @@ export type FractionalWeightArg =
             | MissingSomeOperation
             | BinaryOperation
             | BinaryOrTernaryRule
-            | MathematicallyAssociativeOperation
             | UnaryOperation
             | VariadicRule
             | ReduceRule
@@ -1761,6 +1837,377 @@ export type FractionalWeightArg =
  * @minItems 1
  */
 export type FractionalShorthandOp = [FractionalWeightArg, ...FractionalWeightArg[]];
+/**
+ * Terminates targeting with a variant, and optionally a custom reason and metadata for the branch that fired. Only valid as the whole targeting rule, as a result of an "if", or as a "fractional" bucket variant.
+ *
+ * @minItems 1
+ * @maxItems 3
+ */
+export type ResolveOperation =
+  | [
+      | string
+      | boolean
+      | null
+      | (
+          | VarOperation
+          | MissingOperation
+          | MissingSomeOperation
+          | BinaryOperation
+          | BinaryOrTernaryRule
+          | UnaryOperation
+          | VariadicRule
+          | ReduceRule
+          | StringCompareRule
+          | RuleSemVer
+          | FractionalRule
+        ),
+    ]
+  | [
+      (
+        | string
+        | boolean
+        | null
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      ),
+      (
+        | (string | null)
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      ),
+    ]
+  | [
+      (
+        | string
+        | boolean
+        | null
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      ),
+      (
+        | (string | null)
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      ),
+      (
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+        | (
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
+            | [
+                (
+                  | string
+                  | (
+                      | VarOperation
+                      | MissingOperation
+                      | MissingSomeOperation
+                      | BinaryOperation
+                      | BinaryOrTernaryRule
+                      | UnaryOperation
+                      | VariadicRule
+                      | ReduceRule
+                      | StringCompareRule
+                      | RuleSemVer
+                      | FractionalRule
+                    )
+                ),
+                (
+                  | (string | number | boolean)
+                  | (
+                      | VarOperation
+                      | MissingOperation
+                      | MissingSomeOperation
+                      | BinaryOperation
+                      | BinaryOrTernaryRule
+                      | UnaryOperation
+                      | VariadicRule
+                      | ReduceRule
+                      | StringCompareRule
+                      | RuleSemVer
+                      | FractionalRule
+                    )
+                ),
+              ]
+          )[]
+      ),
+    ];
+/**
+ * The if statement takes 1 or more arguments: a condition ("if"), what to do if its true ("then", optional, defaults to returning true), and what to do if its false ("else", optional, defaults to returning false). Note that the else condition can be used as an else-if statement by adding additional arguments. The "then" and "else" results may also be a "resolve". The first condition can't be a "resolve", unless it's the only argument (which is returned as the result).
+ *
+ * @minItems 1
+ */
+export type IfOperator1 = (
+  | []
+  | [
+      | (
+          | (
+              | Reference
+              | (
+                  | VarOperation
+                  | MissingOperation
+                  | MissingSomeOperation
+                  | BinaryOperation
+                  | BinaryOrTernaryRule
+                  | UnaryOperation
+                  | VariadicRule
+                  | ReduceRule
+                  | StringCompareRule
+                  | RuleSemVer
+                  | FractionalRule
+                )
+            )
+          | (null | boolean | number | string | unknown[])
+        )
+      | ResolveRule
+      | TerminalIfRule
+      | TerminalFractionalRule,
+    ]
+  | [
+      (
+        | (
+            | Reference
+            | (
+                | VarOperation
+                | MissingOperation
+                | MissingSomeOperation
+                | BinaryOperation
+                | BinaryOrTernaryRule
+                | UnaryOperation
+                | VariadicRule
+                | ReduceRule
+                | StringCompareRule
+                | RuleSemVer
+                | FractionalRule
+              )
+          )
+        | (null | boolean | number | string | unknown[])
+      ),
+      ...(
+        | (
+            | (
+                | Reference
+                | (
+                    | VarOperation
+                    | MissingOperation
+                    | MissingSomeOperation
+                    | BinaryOperation
+                    | BinaryOrTernaryRule
+                    | UnaryOperation
+                    | VariadicRule
+                    | ReduceRule
+                    | StringCompareRule
+                    | RuleSemVer
+                    | FractionalRule
+                  )
+              )
+            | (null | boolean | number | string | unknown[])
+          )
+        | ResolveRule
+        | TerminalIfRule
+        | TerminalFractionalRule
+      )[],
+    ]
+) &
+  [unknown, ...unknown[]];
+/**
+ * Deterministic, pseudorandom fractional distribution. Bucket variants may also be a "resolve".
+ */
+export type FractionalOperation1 = TerminalFractionalOp | TerminalFractionalShorthandOp;
+/**
+ * @minItems 1
+ */
+export type TerminalFractionalOp =
+  | [
+      | VarOperation
+      | MissingOperation
+      | MissingSomeOperation
+      | BinaryOperation
+      | BinaryOrTernaryRule
+      | UnaryOperation
+      | VariadicRule
+      | ReduceRule
+      | StringCompareRule
+      | RuleSemVer
+      | FractionalRule,
+    ]
+  | [
+      (
+        | VarOperation
+        | MissingOperation
+        | MissingSomeOperation
+        | BinaryOperation
+        | BinaryOrTernaryRule
+        | UnaryOperation
+        | VariadicRule
+        | ReduceRule
+        | StringCompareRule
+        | RuleSemVer
+        | FractionalRule
+      ),
+      TerminalFractionalWeightArg,
+    ]
+  | [
+      (
+        | VarOperation
+        | MissingOperation
+        | MissingSomeOperation
+        | BinaryOperation
+        | BinaryOrTernaryRule
+        | UnaryOperation
+        | VariadicRule
+        | ReduceRule
+        | StringCompareRule
+        | RuleSemVer
+        | FractionalRule
+      ),
+      TerminalFractionalWeightArg,
+      TerminalFractionalWeightArg,
+      ...TerminalFractionalWeightArg[],
+    ];
+/**
+ * Distribution for all possible variants, with their associated weighting. The variant may also be a "resolve".
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+export type TerminalFractionalWeightArg =
+  | [
+      | (
+          | (
+              | Reference
+              | (
+                  | VarOperation
+                  | MissingOperation
+                  | MissingSomeOperation
+                  | BinaryOperation
+                  | BinaryOrTernaryRule
+                  | UnaryOperation
+                  | VariadicRule
+                  | ReduceRule
+                  | StringCompareRule
+                  | RuleSemVer
+                  | FractionalRule
+                )
+            )
+          | (null | boolean | number | string | unknown[])
+        )
+      | ResolveRule
+      | TerminalIfRule
+      | TerminalFractionalRule,
+    ]
+  | [
+      (
+        | (
+            | (
+                | Reference
+                | (
+                    | VarOperation
+                    | MissingOperation
+                    | MissingSomeOperation
+                    | BinaryOperation
+                    | BinaryOrTernaryRule
+                    | UnaryOperation
+                    | VariadicRule
+                    | ReduceRule
+                    | StringCompareRule
+                    | RuleSemVer
+                    | FractionalRule
+                  )
+              )
+            | (null | boolean | number | string | unknown[])
+          )
+        | ResolveRule
+        | TerminalIfRule
+        | TerminalFractionalRule
+      ),
+      (
+        | number
+        | (
+            | VarOperation
+            | MissingOperation
+            | MissingSomeOperation
+            | BinaryOperation
+            | BinaryOrTernaryRule
+            | UnaryOperation
+            | VariadicRule
+            | ReduceRule
+            | StringCompareRule
+            | RuleSemVer
+            | FractionalRule
+          )
+      ),
+    ];
+/**
+ * @minItems 1
+ */
+export type TerminalFractionalShorthandOp = [TerminalFractionalWeightArg, ...TerminalFractionalWeightArg[]];
 /**
  * This interface was referenced by `Flags`'s JSON-Schema definition
  * via the `patternProperty` "^.{1,}$".
@@ -1789,14 +2236,16 @@ export type FlagdTargeting1 =
       | MissingSomeOperation
       | BinaryOperation
       | BinaryOrTernaryRule
-      | MathematicallyAssociativeOperation
       | UnaryOperation
       | VariadicRule
       | ReduceRule
       | StringCompareRule
       | RuleSemVer
       | FractionalRule
-    );
+    )
+  | ResolveRule
+  | TerminalIfRule
+  | TerminalFractionalRule;
 /**
  * A flag having numeric values.
  */
@@ -1880,12 +2329,6 @@ export interface BinaryOrTernaryRule {
   '<='?: LessThanOrEqualToBetweenOperationCanBeUsedToTestThatOneValueIsBetweenTwoOthers;
 }
 /**
- * Operation applicable to 2 or more parameters.
- */
-export interface MathematicallyAssociativeOperation {
-  '*'?: MultiplicationOperation;
-}
-/**
  * Any primitive JSONLogic operation with 1 operands.
  */
 export interface UnaryOperation {
@@ -1896,6 +2339,7 @@ export interface VariadicRule {
   or?: OrOperation;
   and?: VariadicOp;
   '+'?: AdditionOperation;
+  '*'?: MultiplicationOperation;
   '-'?: SubtractionOperation;
   max?: MaximumOperation;
   min?: MinimumOperation;
@@ -1914,6 +2358,15 @@ export interface RuleSemVer {
 }
 export interface FractionalRule {
   fractional?: FractionalOperation;
+}
+export interface ResolveRule {
+  resolve: ResolveOperation;
+}
+export interface TerminalIfRule {
+  if?: IfOperator1;
+}
+export interface TerminalFractionalRule {
+  fractional?: FractionalOperation1;
 }
 /**
  * Metadata about the flag set, with keys of type string, and values of type boolean, string, or number.

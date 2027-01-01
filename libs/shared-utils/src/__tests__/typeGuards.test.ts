@@ -4,10 +4,26 @@
 import { ErrorCode, FieldErrorCode, PROBLEM_STATUSES } from 'shared-types';
 import { describe, expect, it } from 'vitest';
 
-import { isErrorCode, isFieldErrorCode, isProblem } from '../typeGuards.js';
+import { isErrorCode, isFeatureFlagRule, isFieldErrorCode, isProblem, isSegmentRule } from '../typeGuards.js';
 
 const ALL_CODES = Object.values(ErrorCode);
 const ALL_FIELD_CODES = Object.values(FieldErrorCode);
+
+describe('rule type guards', () => {
+  it('identifies feature flag rules by their parent IDs', () => {
+    expect(isFeatureFlagRule({ flagId: 'flag-1', segmentId: null })).toBe(true);
+    expect(isFeatureFlagRule({ flagId: null, segmentId: 'segment-1' })).toBe(false);
+    expect(isFeatureFlagRule({ flagId: 'flag-1', segmentId: 'segment-1' })).toBe(false);
+    expect(isFeatureFlagRule({ flagId: null, segmentId: null })).toBe(false);
+  });
+
+  it('identifies segment rules by their parent IDs', () => {
+    expect(isSegmentRule({ flagId: null, segmentId: 'segment-1' })).toBe(true);
+    expect(isSegmentRule({ flagId: 'flag-1', segmentId: null })).toBe(false);
+    expect(isSegmentRule({ flagId: 'flag-1', segmentId: 'segment-1' })).toBe(false);
+    expect(isSegmentRule({ flagId: null, segmentId: null })).toBe(false);
+  });
+});
 
 describe('isErrorCode', () => {
   it.each(ALL_CODES)('accepts %s', (code) => {

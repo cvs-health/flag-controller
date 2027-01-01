@@ -114,7 +114,7 @@ export interface RulesTableColumns {
 }
 
 export interface RulesJoined extends RulesTableColumns {
-  serveFractional: FractionalsTableColumns | null;
+  serveFractional: Pick<FractionalsTableColumns, 'id' | 'type' | 'var' | 'weights'> | null;
   serveVariationKey: string | null;
 }
 
