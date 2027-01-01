@@ -272,7 +272,7 @@ describe('featureFlagService', () => {
         metadata: { page: 1, records: 2, rows: 2, totalPages: 1, totalRecords: 2 },
       });
       vi.mocked(mockServices.rulesService.duplicateManyRules).mockResolvedValue([]);
-      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue(new Map());
+      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue([]);
     });
 
     it('preserves different environment defaults when copying within the same application', async () => {
@@ -477,12 +477,7 @@ describe('featureFlagService', () => {
         baseEnvironment,
         { ...baseEnvironment, id: 'target-env', applicationId: 'target-application-id' },
       ]);
-      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue(
-        new Map([
-          ['source-a', 'target-a'],
-          ['source-b', 'target-b'],
-        ]),
-      );
+      vi.mocked(mockServices.segmentsService.duplicateManySegments).mockResolvedValue([]);
 
       await service.duplicateFeatureFlag(
         baseFlag.id,

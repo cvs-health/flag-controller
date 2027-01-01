@@ -5,7 +5,6 @@
 
 import { OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import { ArchiveFeatureFlagModal } from '../ArchiveFeatureFlagModal/ArchiveFeatureFlagModal';
-import postCopyFeatureFlag from '../../api/requests/postCopyFeatureFlag';
 
 interface FeatureFlagsTableActionsProps {
   applicationId: string;
