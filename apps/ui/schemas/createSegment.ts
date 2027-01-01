@@ -4,10 +4,11 @@
 import { z } from 'zod';
 
 import { lowercaseKebabCasePattern } from '../constants/common';
+import { descriptionFieldSchema } from './common';
 
 export const createSegmentSchema = z.object({
   applicationId: z.string().min(1, 'Application is required.'),
-  description: z.string().min(1, 'Description is required.'),
+  description: descriptionFieldSchema,
   key: z
     .string()
     .min(1, 'Segment key is required.')

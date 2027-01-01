@@ -3,19 +3,22 @@
 
 import { Activity } from 'react';
 
-import ApplicationHero from '../../../features/ApplicationHero/ApplicationHero';
 import getApplication from '../../../api/requests/getApplication';
 import getSession from '../../../api/requests/getSession';
 import getUserApplications from '../../../api/requests/getUserApplications';
 import styles from './page.module.scss';
 import tryCatchApiRequest from '../../../utils/tryCatchApiRequest';
-import { throwPageError } from '../../../utils/throwPageError';
+import updateApplicationDetails from '../../../actions/updateApplicationDetails';
 import userAssociatedApplication from '../../../utils/userAssociatedApplication';
+import { ApplicationActions } from '../../../features/ApplicationActionsMenu/ApplicationActions';
 import { ApplicationFeatureFlagsTable } from '../../../features/ApplicationFeatureFlagsTable/ApplicationFeatureFlagsTable';
 import { ApplicationLogTable } from '../../../features/ApplicationLogTable/ApplicationLogTable';
 import { ApplicationSegmentsTable } from '../../../features/ApplicationSegmentsTable/ApplicationSegmentsTable';
+import { DescriptionForm } from '../../../features/DescriptionForm/DescriptionForm';
+import { DetailsHeader } from '../../../components/DetailsHeader/DetailsHeader';
 import { InlineNotification, Layer, TabList, TabPanel, TabPanels, Tabs } from '../../../components/Carbon';
 import { TabLink } from '../../../components/TabLink/TabLink';
+import { throwPageError } from '../../../utils/throwPageError';
 
 enum Tab {
   Flags = 'flags',
@@ -60,11 +63,20 @@ async function Application({ searchParams, params }: ApplicationProps) {
           title="You do not have permission to act on this application"
         />
       )}
-      <ApplicationHero
-        applicationId={applicationId}
-        applicationName={parameters.applicationName}
-        actionsEnabled={userCanActOnApplication}
+      <DetailsHeader
+        actions={<ApplicationActions applicationId={applicationId} />}
+        description={
+          <DescriptionForm
+            action={updateApplicationDetails}
+            defaultDescription={application.description}
+            identityField={{ applicationId: application.id }}
+            readOnly={!userCanActOnApplication}
+            subjectLabel="Application"
+          />
+        }
+        label="Application"
         teamName={application.teamName}
+        title={parameters.applicationName}
       />
       <Tabs selectedIndex={selectedIndex}>
         <TabList aria-label="List of tabs" contained role="tablist">

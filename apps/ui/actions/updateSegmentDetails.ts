@@ -6,7 +6,7 @@
 import { z } from 'zod';
 
 import patchSegment from '../api/requests/patchSegment';
-import { updateSegmentDetailsSchema, type UpdateSegmentDetailsForm } from '../schemas/updateDetails';
+import { updateSegmentDetailsSchema, type UpdateSegmentDetailsForm } from '../schemas/updateSegmentDetails';
 import { type ActionState, ActionStatus } from '../typings/common';
 import { actionErrorsFrom } from '../utils/actionErrorsFrom';
 

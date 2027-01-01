@@ -11,14 +11,19 @@ import getSession from '../../../../../api/requests/getSession';
 import getUserApplications from '../../../../../api/requests/getUserApplications';
 import styles from './page.module.scss';
 import tryCatchApiRequest from '../../../../../utils/tryCatchApiRequest';
-import { throwPageError } from '../../../../../utils/throwPageError';
+import updateSegmentDetails from '../../../../../actions/updateSegmentDetails';
 import userAssociatedApplication from '../../../../../utils/userAssociatedApplication';
-import { InlineNotification, Layer, TabList, TabPanel, TabPanels, Tabs } from '../../../../../components/Carbon';
+import { DescriptionForm } from '../../../../../features/DescriptionForm/DescriptionForm';
+import { DetailsHeader } from '../../../../../components/DetailsHeader/DetailsHeader';
+import { FlagsTargetedEnvironmentCount } from '../../../../../components/FlagsTargetedEnvironmentCount/FlagsTargetedEnvironmentCount';
+import { InlineNotification, Layer, Stack, TabList, TabPanel, TabPanels, Tabs } from '../../../../../components/Carbon';
+import { Labeled } from '../../../../../components/Labeled/Labeled';
 import { ReadOnlySegmentRules } from '../../../../../components/ReadOnlySegmentRules/ReadOnlySegmentRules';
-import { SegmentDetails } from '../../../../../features/SegmentDetails/SegmentDetails';
 import { SegmentLogTable } from '../../../../../features/SegmentLogTable/SegmentLogTable';
 import { SegmentRules } from '../../../../../features/SegmentRules/SegmentRules';
 import { TabLink } from '../../../../../components/TabLink/TabLink';
+import { environmentLabels } from '../../../../../constants/common';
+import { throwPageError } from '../../../../../utils/throwPageError';
 
 interface Params {
   applicationName: string;
@@ -76,15 +81,33 @@ async function Segment({ searchParams, params }: SegmentProps) {
           title="You do not have permission to edit this segment"
         />
       )}
-      <SegmentDetails
+      <DetailsHeader
         applicationName={parameters.applicationName}
-        description={applicationSegment.description || ''}
-        environments={applicationEnvironments}
-        flagTargetCounts={applicationSegment.flagTargetCounts}
-        readOnly={!userCanActOnSegment}
-        segmentId={segmentId}
-        segmentKey={parameters.segmentKey}
+        aside={
+          <Labeled label="Flags targeting">
+            <Stack gap={4} className={styles.flagsTargeting}>
+              {applicationEnvironments?.map((environment) => (
+                <FlagsTargetedEnvironmentCount
+                  key={environment.id}
+                  count={applicationSegment.flagTargetCounts[environment.key] ?? 0}
+                  environment={environmentLabels[environment.key]}
+                />
+              ))}
+            </Stack>
+          </Labeled>
+        }
+        description={
+          <DescriptionForm
+            defaultDescription={applicationSegment.description}
+            readOnly={!userCanActOnSegment}
+            identityField={{ segmentId }}
+            subjectLabel="Segment"
+            action={updateSegmentDetails}
+          />
+        }
+        label="Segment"
         teamName={teamName}
+        title={parameters.segmentKey}
       />
       <Tabs selectedIndex={selectedIndex}>
         <TabList aria-label="List of tabs" contained role="tablist">

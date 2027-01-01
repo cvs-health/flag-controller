@@ -2,37 +2,50 @@
 // SPDX-License-Identifier: Apache-2.0
 
 'use client';
-
 import { Edit } from '@carbon/icons-react';
 import { startTransition, useActionState, useEffect, useState } from 'react';
 
-import styles from './SegmentDescription.module.scss';
-import updateSegmentDetails, { type UpdateSegmentDetailsState } from '../../actions/updateSegmentDetails';
+import styles from './DescriptionForm.module.scss';
 import useInputValidation from '../../hooks/useInputValidation';
 import { Form, IconButton, InlineNotification, TextArea } from '../../components/Carbon';
-import { updateSegmentDetailsSchema } from '../../schemas/updateDetails';
-import { ActionStatus } from '../../typings/common';
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton';
+import { descriptionFieldSchema } from '../../schemas/common';
+import { type ActionState, ActionStatus } from '../../typings/common';
 
-interface SegmentDescriptionProps {
-  description: string;
+type DescriptionFormData<F extends Record<string, string>> = F & { description: string };
+
+type DescriptionFormAction<F extends Record<string, string>> = (
+  state: ActionState<DescriptionFormData<F>>,
+  formData?: FormData,
+) => Promise<ActionState<DescriptionFormData<F>>>;
+
+interface DescriptionFormProps<F extends Record<string, string>> {
+  defaultDescription: string;
   readOnly?: boolean;
-  segmentId: string;
+  subjectLabel: string;
+  action: DescriptionFormAction<F>;
+  identityField: F;
 }
 
-export function SegmentDescription({ description, readOnly = true, segmentId }: SegmentDescriptionProps) {
-  const initialState: UpdateSegmentDetailsState = {
+export function DescriptionForm<F extends Record<string, string>>({
+  defaultDescription,
+  identityField,
+  readOnly = true,
+  action,
+  subjectLabel,
+}: DescriptionFormProps<F>) {
+  const initialState: ActionState<DescriptionFormData<F>> = {
     status: ActionStatus.Idle,
     form: {
-      description,
-      segmentId,
+      description: defaultDescription,
+      ...identityField,
     },
   };
   const [editing, setEditing] = useState(false);
-  const [formState, formAction] = useActionState(updateSegmentDetails, initialState);
+  const [formState, formAction] = useActionState(action, initialState);
   const descriptionInputValidation = useInputValidation({
     serverError: formState.errors?.fieldErrors?.description,
-    schema: updateSegmentDetailsSchema.shape.description,
+    schema: descriptionFieldSchema,
   });
 
   function handleEdit() {
@@ -53,17 +66,17 @@ export function SegmentDescription({ description, readOnly = true, segmentId }: 
   }, [formState.status, formAction]);
 
   return (
-    <Form action={formAction} name="segment-description">
+    <Form action={formAction} name="description">
       <div className={styles.description}>
         <TextArea
-          defaultValue={formState.form.description || description}
+          defaultValue={formState.form.description}
           enableCounter
           id="description"
           invalid={!!descriptionInputValidation.error}
           invalidText={descriptionInputValidation.error}
-          labelText="Segment description"
+          labelText={`${subjectLabel} description`}
           name="description"
-          onBlur={descriptionInputValidation.handleBlur}
+          onBlur={editing && !readOnly ? descriptionInputValidation.handleBlur : undefined}
           onChange={descriptionInputValidation.handleChange}
           onInvalid={descriptionInputValidation.handleInvalid}
           placeholder=""
@@ -89,7 +102,9 @@ export function SegmentDescription({ description, readOnly = true, segmentId }: 
           title={formState.errors.actionError.title}
         />
       ) : null}
-      <input type="hidden" name="segmentId" value={segmentId} readOnly />
+      {Object.entries(identityField).map(([key, value]) => (
+        <input key={key} type="hidden" name={key} value={value} readOnly />
+      ))}
     </Form>
   );
 }
